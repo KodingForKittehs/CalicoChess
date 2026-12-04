@@ -3,16 +3,16 @@ import Chessboard from './components/Chessboard'
 import Menu from './components/Menu'
 import MoveExplorer from './components/MoveExplorer'
 import SettingsModal from './components/SettingsModal'
-import RepertoireManager from './components/RepertoireManager'
-import RepertoireSelector from './components/RepertoireSelector'
+import TagManager from './components/TagManager'
+import TagSelector from './components/TagSelector'
 import { useAppState } from './contexts/AppStateContext'
 import './App.css'
 import versionFile from './version.json'
 
 function App() {
   const [isSettingsOpen, setIsSettingsOpen] = useState(false)
-  const [isRepertoireManagerOpen, setIsRepertoireManagerOpen] = useState(false)
-  const [isRepertoireSelectorOpen, setIsRepertoireSelectorOpen] = useState(false)
+  const [isTagManagerOpen, setIsTagManagerOpen] = useState(false)
+  const [isTagSelectorOpen, setIsTagSelectorOpen] = useState(false)
   const { state, currentTheme, updateBoardSize } = useAppState()
 
   const handleSettings = () => {
@@ -23,20 +23,20 @@ function App() {
     setIsSettingsOpen(false)
   }
 
-  const handleRepertoires = () => {
-    setIsRepertoireManagerOpen(true)
+  const handleTags = () => {
+    setIsTagManagerOpen(true)
   }
 
-  const handleCloseRepertoireManager = () => {
-    setIsRepertoireManagerOpen(false)
+  const handleCloseTagManager = () => {
+    setIsTagManagerOpen(false)
   }
 
-  const handleSelectRepertoire = () => {
-    setIsRepertoireSelectorOpen(true)
+  const handleSelectTag = () => {
+    setIsTagSelectorOpen(true)
   }
 
-  const handleCloseRepertoireSelector = () => {
-    setIsRepertoireSelectorOpen(false)
+  const handleCloseTagSelector = () => {
+    setIsTagSelectorOpen(false)
   }
 
   return (
@@ -50,8 +50,8 @@ function App() {
       <div className="app-container">
         <Menu
           onSettings={handleSettings}
-          onRepertoires={handleRepertoires}
-          onSelectRepertoire={handleSelectRepertoire}
+          onTags={handleTags}
+          onSelectTag={handleSelectTag}
         />
         <div className="main-content">
           {state.preferences.swapBoardExplorer ? (
@@ -80,13 +80,13 @@ function App() {
           isOpen={isSettingsOpen}
           onClose={handleCloseSettings}
         />
-        <RepertoireManager
-          isOpen={isRepertoireManagerOpen}
-          onClose={handleCloseRepertoireManager}
+        <TagManager
+          isOpen={isTagManagerOpen}
+          onClose={handleCloseTagManager}
         />
-        <RepertoireSelector
-          isOpen={isRepertoireSelectorOpen}
-          onClose={handleCloseRepertoireSelector}
+        <TagSelector
+          isOpen={isTagSelectorOpen}
+          onClose={handleCloseTagSelector}
         />
         <div style={{textAlign: 'center', marginTop: '12px', fontSize: '0.8rem', opacity: 0.8}}>
           Version {versionFile.version}

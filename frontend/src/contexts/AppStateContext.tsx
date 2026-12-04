@@ -1,6 +1,6 @@
 import { createContext, useContext, useState, useEffect } from 'react'
 import type { ReactNode } from 'react'
-import type { AppState, Theme, Repertoire, RepertoireMode } from '../utils/appState'
+import type { AppState, Theme } from '../utils/appState'
 import { 
   loadState, 
   saveState, 
@@ -9,8 +9,7 @@ import {
   resetState, 
   getCurrentTheme, 
   THEMES,
-  createEmptyRepertoire,
-  selectRepertoire,
+  positionIdFromFen,
   updateSwapBoardExplorer as persistUpdateSwap
   ,
   updateLockWindowResizing as persistUpdateLock
@@ -27,11 +26,13 @@ interface AppStateContextType {
   updateBoardOrientation: (orientation: 'white' | 'black') => void
   updateMoveExplorerDimensions: (width: number, height: number) => void
   updateLockWindowResizing: (locked: boolean) => void
-  addRepertoire: (name: string, perspective: 'white' | 'black') => void
-  updateRepertoire: (id: string, updates: Partial<Omit<Repertoire, 'id'>>) => void
-  deleteRepertoire: (id: string) => void
-  selectRepertoire: (id: string | null, mode: RepertoireMode | null) => void
-  navigateToPosition: (nodeId: string) => void
+  addTag: (name: string) => void
+  updateTag: (id: string, name: string) => void
+  deleteTag: (id: string) => void
+  selectTag: (id: string | null) => void
+  togglePositionTag: (positionId: string, tagId: string) => void
+  addMove: (fromPositionId: string, targetFen: string, san: string, uci: string) => string
+  navigateToPosition: (positionId: string) => void
   exportAppState: () => void
   importAppState: () => Promise<void>
   resetAppState: () => void
@@ -151,58 +152,123 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     setState(loadState())
   }
 
-  const addRepertoire = (name: string, perspective: 'white' | 'black') => {
-    const newRepertoire = createEmptyRepertoire(name, perspective)
+  const addTag = (name: string) => {
+    const now = new Date().toISOString()
+    const tag = {
+      id: `tag_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`,
+      name,
+      createdAt: now,
+      updatedAt: now
+    }
     setState(prev => ({
       ...prev,
-      repertoires: [...prev.repertoires, newRepertoire]
+      tags: [...prev.tags, tag]
     }))
   }
 
-  const updateRepertoire = (id: string, updates: Partial<Omit<Repertoire, 'id'>>) => {
+  const updateTag = (id: string, name: string) => {
     setState(prev => ({
       ...prev,
-      repertoires: prev.repertoires.map(rep =>
-        rep.id === id ? { ...rep, ...updates, updatedAt: new Date().toISOString() } : rep
+      tags: prev.tags.map(tag =>
+        tag.id === id ? { ...tag, name, updatedAt: new Date().toISOString() } : tag
       )
     }))
   }
 
-  const deleteRepertoire = (id: string) => {
+  const deleteTag = (id: string) => {
     setState(prev => ({
       ...prev,
-      repertoires: prev.repertoires.filter(rep => rep.id !== id),
-      // Clear selection if deleted repertoire was selected
-      selectedRepertoireId: prev.selectedRepertoireId === id ? null : prev.selectedRepertoireId,
-      repertoireMode: prev.selectedRepertoireId === id ? null : prev.repertoireMode
+      tags: prev.tags.filter(tag => tag.id !== id),
+      positionTags: Object.fromEntries(
+        Object.entries(prev.positionTags).map(([positionId, tagIds]) => [
+          positionId,
+          tagIds.filter(tagId => tagId !== id)
+        ])
+      ),
+      selectedTagId: prev.selectedTagId === id ? null : prev.selectedTagId
     }))
   }
 
-  const handleSelectRepertoire = (id: string | null, mode: RepertoireMode | null) => {
-    selectRepertoire(id, mode) // Also save to localStorage
+  const selectTag = (id: string | null) => {
+    setState(prev => ({
+      ...prev,
+      selectedTagId: id && prev.tags.some(tag => tag.id === id) ? id : null
+    }))
+  }
+
+  const togglePositionTag = (positionId: string, tagId: string) => {
     setState(prev => {
-      // Find the repertoire to get its root node
-      const repertoire = prev.repertoires.find(rep => rep.id === id);
-      // If repertoire has a perspective, set board orientation accordingly
-      const orientation = repertoire?.perspective || prev.preferences.boardOrientation || 'white'
+      if (!prev.positions[positionId] || !prev.tags.some(tag => tag.id === tagId)) {
+        return prev
+      }
+      const currentTagIds = prev.positionTags[positionId] || []
+      const tagIds = currentTagIds.includes(tagId)
+        ? currentTagIds.filter(id => id !== tagId)
+        : [...currentTagIds, tagId]
       return {
         ...prev,
-        selectedRepertoireId: id,
-        repertoireMode: mode,
-        currentPositionNodeId: repertoire?.rootNodeId || null,
-        preferences: {
-          ...prev.preferences,
-          boardOrientation: orientation
+        positionTags: {
+          ...prev.positionTags,
+          [positionId]: tagIds
         }
-      };
-    });
+      }
+    })
   }
 
-  const navigateToPosition = (nodeId: string) => {
-    setState(prev => ({
-      ...prev,
-      currentPositionNodeId: nodeId
-    }))
+  const addMove = (fromPositionId: string, targetFen: string, san: string, uci: string): string => {
+    const targetPositionId = positionIdFromFen(targetFen)
+    setState(prev => {
+      const sourcePosition = prev.positions[fromPositionId]
+      if (!sourcePosition) {
+        throw new Error(`Position "${fromPositionId}" does not exist`)
+      }
+      const existingMove = sourcePosition.moves.find(move => move.uci === uci)
+      if (existingMove && existingMove.targetPositionId !== targetPositionId) {
+        throw new Error(`Move "${uci}" points to an inconsistent position`)
+      }
+      const positions = {
+        ...prev.positions,
+        [targetPositionId]: prev.positions[targetPositionId] || {
+          id: targetPositionId,
+          fen: targetFen,
+          moves: []
+        },
+        [fromPositionId]: existingMove
+          ? sourcePosition
+          : {
+              ...sourcePosition,
+              moves: [
+                ...sourcePosition.moves,
+                {
+                  san,
+                  uci,
+                  targetPositionId,
+                  isMainLine: sourcePosition.moves.length === 0
+                }
+              ]
+            }
+      }
+      const positionTags = prev.selectedTagId
+        ? {
+            ...prev.positionTags,
+            [targetPositionId]: Array.from(new Set([
+              ...(prev.positionTags[targetPositionId] || []),
+              prev.selectedTagId
+            ]))
+          }
+        : prev.positionTags
+      return { ...prev, positions, positionTags }
+    })
+    return targetPositionId
+  }
+
+  const navigateToPosition = (positionId: string) => {
+    setState(prev => {
+      if (!prev.positions[positionId]) {
+        throw new Error(`Position "${positionId}" does not exist`)
+      }
+      return { ...prev, currentPositionId: positionId }
+    })
   }
 
   return (
@@ -218,10 +284,12 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
         updateBoardOrientation,
         updateMoveExplorerDimensions,
         updateLockWindowResizing,
-        addRepertoire,
-        updateRepertoire,
-        deleteRepertoire,
-        selectRepertoire: handleSelectRepertoire,
+        addTag,
+        updateTag,
+        deleteTag,
+        selectTag,
+        togglePositionTag,
+        addMove,
         navigateToPosition,
         exportAppState,
         importAppState,

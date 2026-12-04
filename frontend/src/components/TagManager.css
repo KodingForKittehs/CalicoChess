@@ -1,4 +1,4 @@
-.repertoire-manager-overlay {
+.tag-manager-overlay {
   position: fixed;
   top: 0;
   left: 0;
@@ -11,7 +11,7 @@
   z-index: 1000;
 }
 
-.repertoire-manager {
+.tag-manager {
   width: 90%;
   max-width: 700px;
   max-height: 90vh;
@@ -22,7 +22,7 @@
   overflow: hidden;
 }
 
-.repertoire-manager-header {
+.tag-manager-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -30,7 +30,7 @@
   border-bottom: 1px solid rgba(0, 0, 0, 0.1);
 }
 
-.repertoire-manager-header h2 {
+.tag-manager-header h2 {
   margin: 0;
   font-size: 1.5rem;
 }
@@ -56,20 +56,20 @@
   opacity: 1;
 }
 
-.repertoire-manager-content {
+.tag-manager-content {
   padding: 20px;
   overflow-y: auto;
   flex: 1;
 }
 
-.create-repertoire-form {
+.create-tag-form {
   background-color: rgba(0, 0, 0, 0.05);
   padding: 20px;
   border-radius: 8px;
   margin-bottom: 30px;
 }
 
-.create-repertoire-form h3 {
+.create-tag-form h3 {
   margin-top: 0;
   margin-bottom: 15px;
 }
@@ -112,49 +112,44 @@
   filter: brightness(1.1);
 }
 
-.repertoire-list h3 {
+.tag-list h3 {
   margin-top: 0;
   margin-bottom: 15px;
 }
 
-.repertoire-list ul {
+.tag-list ul {
   list-style: none;
   padding: 0;
   margin: 0;
 }
 
-.repertoire-item {
+.tag-item {
   background-color: rgba(0, 0, 0, 0.05);
   padding: 15px;
   border-radius: 4px;
   margin-bottom: 10px;
 }
 
-.repertoire-info {
+.tag-info {
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: 15px;
 }
 
-.repertoire-details {
+.tag-details {
   display: flex;
   align-items: center;
   gap: 10px;
   flex: 1;
 }
 
-.repertoire-name {
+.tag-name {
   font-weight: 600;
   font-size: 1.1rem;
 }
 
-.repertoire-perspective {
-  color: rgba(0, 0, 0, 0.6);
-  font-size: 0.9rem;
-}
-
-.repertoire-actions {
+.tag-actions {
   display: flex;
   gap: 10px;
 }
@@ -207,25 +202,25 @@
 }
 
 /* If the app adds a dark theme class on body or root, prefer darker text on inputs to keep readability */
-.dark .repertoire-manager .form-group input,
-.dark .repertoire-manager .form-group select,
-.dark .repertoire-manager .edit-input,
-.dark .repertoire-manager .edit-select {
+.dark .tag-manager .form-group input,
+.dark .tag-manager .form-group select,
+.dark .tag-manager .edit-input,
+.dark .tag-manager .edit-select {
   background-color: rgba(255, 255, 255, 0.06); /* subtle dark input background */
   color: #e6e6e6; /* light text for dark inputs */
   border: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 /* Make placeholder color explicit for both themes */
-.repertoire-manager input::placeholder,
-.repertoire-manager select::placeholder,
-.repertoire-manager .edit-input::placeholder {
+.tag-manager input::placeholder,
+.tag-manager select::placeholder,
+.tag-manager .edit-input::placeholder {
   color: rgba(0, 0, 0, 0.45);
 }
 
-.dark .repertoire-manager input::placeholder,
-.dark .repertoire-manager select::placeholder,
-.dark .repertoire-manager .edit-input::placeholder {
+.dark .tag-manager input::placeholder,
+.dark .tag-manager select::placeholder,
+.dark .tag-manager .edit-input::placeholder {
   color: rgba(230, 230, 230, 0.5);
 }
 
@@ -242,12 +237,12 @@
 }
 
 @media (max-width: 600px) {
-  .repertoire-info {
+  .tag-info {
     flex-direction: column;
     align-items: flex-start;
   }
 
-  .repertoire-actions {
+  .tag-actions {
     width: 100%;
     justify-content: flex-start;
   }

@@ -256,7 +256,7 @@ function SettingsModal({
               </button>
             </div>
             <p className="state-info">
-              Export your preferences and repertoires as a JSON file, or import a previously saved state.
+              Export your preferences, positions, and tags as a JSON file, or import a previously saved state.
             </p>
           </div>
 

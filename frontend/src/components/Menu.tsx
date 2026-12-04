@@ -3,22 +3,15 @@ import './Menu.css'
 
 interface MenuProps {
   onSettings?: () => void
-  onRepertoires?: () => void
-  onSelectRepertoire?: () => void
+  onTags?: () => void
+  onSelectTag?: () => void
 }
 
-function Menu({ onSettings, onRepertoires, onSelectRepertoire }: MenuProps) {
+function Menu({ onSettings, onTags, onSelectTag }: MenuProps) {
   const { state, currentTheme } = useAppState()
-  
-  // Get the currently selected repertoire if any
-  const selectedRepertoire = state.selectedRepertoireId 
-    ? state.repertoires.find(r => r.id === state.selectedRepertoireId)
+  const selectedTag = state.selectedTagId
+    ? state.tags.find(tag => tag.id === state.selectedTagId)
     : null
-
-  const getModeLabel = () => {
-    if (!selectedRepertoire || !state.repertoireMode) return ''
-    return state.repertoireMode === 'training' ? '🎯 Training' : '✏️ Editing'
-  }
 
   return (
     <div 
@@ -30,34 +23,27 @@ function Menu({ onSettings, onRepertoires, onSelectRepertoire }: MenuProps) {
     >
       <div className="menu-section">
         <button 
-          className="menu-button active-repertoire-button" 
-          onClick={onSelectRepertoire}
+          className="menu-button active-tag-button"
+          onClick={onSelectTag}
           style={{
             backgroundColor: currentTheme.accent,
             borderColor: currentTheme.accent,
             color: '#ffffff'
           }}
         >
-          {selectedRepertoire ? (
-            <>
-              <span className="active-repertoire-name">{selectedRepertoire.name}</span>
-              <span className="active-repertoire-mode">{getModeLabel()}</span>
-            </>
-          ) : (
-            'Select Repertoire'
-          )}
+          {selectedTag ? `Active tag: ${selectedTag.name}` : 'No active tag'}
         </button>
         
         <button 
           className="menu-button" 
-          onClick={onRepertoires}
+          onClick={onTags}
           style={{
             backgroundColor: currentTheme.accent,
             borderColor: currentTheme.accent,
             color: '#ffffff'
           }}
         >
-          Manage Repertoires
+          Manage Tags
         </button>
         <button 
           className="menu-button" 

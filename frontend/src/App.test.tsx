@@ -6,12 +6,12 @@ import App from './App'
 describe('App', () => {
   it('renders without crashing', () => {
     renderWithProvider(<App />)
-    expect(screen.getByText('Select Repertoire')).toBeInTheDocument()
+    expect(screen.getByText('No active tag')).toBeInTheDocument()
   })
 
   it('renders Menu component', () => {
     renderWithProvider(<App />)
-    expect(screen.getByText('Manage Repertoires')).toBeInTheDocument()
+    expect(screen.getByText('Manage Tags')).toBeInTheDocument()
     expect(screen.getByText('Settings')).toBeInTheDocument()
   })
 
@@ -39,31 +39,31 @@ describe('App', () => {
     expect(container.querySelector('.settings-header')).toBeInTheDocument()
   })
 
-  it('opens repertoire manager when Manage Repertoires button is clicked', () => {
+  it('opens tag manager when Manage Tags button is clicked', () => {
     const { container } = renderWithProvider(<App />)
     
     // Modal should not be visible initially
-    expect(container.querySelector('.repertoire-manager')).not.toBeInTheDocument()
+    expect(container.querySelector('.tag-manager')).not.toBeInTheDocument()
     
-    // Click Manage Repertoires button
-    fireEvent.click(screen.getByText('Manage Repertoires'))
+    // Click Manage Tags button
+    fireEvent.click(screen.getByText('Manage Tags'))
     
     // Modal should now be visible
-    expect(container.querySelector('.repertoire-manager')).toBeInTheDocument()
-    expect(screen.getByText('Repertoire Manager')).toBeInTheDocument()
+    expect(container.querySelector('.tag-manager')).toBeInTheDocument()
+    expect(screen.getByText('Tag Manager')).toBeInTheDocument()
   })
 
-  it('opens repertoire selector when Select Repertoire button is clicked', () => {
+  it('opens tag selector when active tag button is clicked', () => {
     const { container } = renderWithProvider(<App />)
     
     // Modal should not be visible initially
-    expect(container.querySelector('.repertoire-selector')).not.toBeInTheDocument()
+    expect(container.querySelector('.tag-selector')).not.toBeInTheDocument()
     
-    // Click Select Repertoire button
-    fireEvent.click(screen.getByText('Select Repertoire'))
+    // Click the active tag selector
+    fireEvent.click(screen.getByText('No active tag'))
     
     // Modal should now be visible
-    expect(container.querySelector('.repertoire-selector')).toBeInTheDocument()
+    expect(container.querySelector('.tag-selector')).toBeInTheDocument()
   })
 
   it('closes modals when their close handlers are called', () => {

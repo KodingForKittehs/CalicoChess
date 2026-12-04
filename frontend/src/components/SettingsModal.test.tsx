@@ -239,7 +239,7 @@ describe('SettingsModal', () => {
     // Select right (board on right)
     fireEvent.click(rightRadio)
 
-    const saved = JSON.parse(localStorage.getItem('calicoChessState')!)
+    const saved = JSON.parse(localStorage.getItem('calicoChessGraphState')!)
     expect(saved.preferences.swapBoardExplorer).toBe(true)
   })
 })

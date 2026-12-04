@@ -1,0 +1,40 @@
+import { describe, it, expect, vi } from 'vitest'
+import { screen, fireEvent, waitFor } from '@testing-library/react'
+import TagManager from './TagManager'
+import { renderWithProvider } from '../test/testUtils'
+
+describe('TagManager', () => {
+  it('does not render when closed', () => {
+    const { container } = renderWithProvider(<TagManager isOpen={false} onClose={vi.fn()} />)
+    expect(container.firstChild).toBeNull()
+  })
+
+  it('creates, renames, and deletes tags', async () => {
+    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true)
+    renderWithProvider(<TagManager isOpen onClose={vi.fn()} />)
+
+    expect(screen.getByText('No tags yet. Create one above!')).toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText('Name:'), { target: { value: 'Sicilian Defense' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Create Tag' }))
+    expect(await screen.findByText('Sicilian Defense')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Edit' }))
+    fireEvent.change(screen.getByDisplayValue('Sicilian Defense'), { target: { value: 'Sicilian' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    expect(await screen.findByText('Sicilian')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
+    await waitFor(() => expect(screen.queryByText('Sicilian')).not.toBeInTheDocument())
+    confirmSpy.mockRestore()
+  })
+
+  it('cancels tag deletion when confirmation is declined', () => {
+    vi.spyOn(window, 'confirm').mockReturnValue(false)
+    renderWithProvider(<TagManager isOpen onClose={vi.fn()} />, {
+      tags: [{ id: 'tag-1', name: 'Opening', createdAt: '', updatedAt: '' }]
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
+    expect(screen.getByText('Opening')).toBeInTheDocument()
+    vi.restoreAllMocks()
+  })
+})

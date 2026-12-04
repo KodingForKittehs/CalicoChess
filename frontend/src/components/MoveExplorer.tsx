@@ -1,9 +1,16 @@
 import React, { useRef } from 'react'
 import { useAppState } from '../contexts/AppStateContext'
+import { INITIAL_POSITION_ID } from '../utils/appState'
 import './MoveExplorer.css'
 
 const MoveExplorer: React.FC = () => {
-  const { currentTheme, state, updateMoveExplorerDimensions, navigateToPosition } = useAppState()
+  const {
+    currentTheme,
+    state,
+    updateMoveExplorerDimensions,
+    navigateToPosition,
+    togglePositionTag
+  } = useAppState()
   const dimensions = {
     width: state.preferences.moveExplorerWidth,
     height: state.preferences.moveExplorerHeight
@@ -12,9 +19,9 @@ const MoveExplorer: React.FC = () => {
   const isDraggingRef = useRef(false)
   const startPosRef = useRef({ x: 0, y: 0, width: 0, height: 0 })
 
-  const selectedRepertoire = state.repertoires.find(rep => rep.id === state.selectedRepertoireId)
-  const currentNodeId = state.currentPositionNodeId || selectedRepertoire?.rootNodeId || null
-  const currentNode = currentNodeId && selectedRepertoire ? selectedRepertoire.nodes[currentNodeId] : null
+  const currentPositionId = state.currentPositionId
+  const currentPosition = state.positions[currentPositionId]
+  const currentPositionTagIds = state.positionTags[currentPositionId] || []
 
   const handleResizeStart = (e: React.MouseEvent) => {
     e.preventDefault()
@@ -50,7 +57,7 @@ const MoveExplorer: React.FC = () => {
   }
 
   const handleBackToRoot = () => {
-    if (selectedRepertoire) navigateToPosition(selectedRepertoire.rootNodeId)
+    navigateToPosition(INITIAL_POSITION_ID)
   }
 
   const renderMoveTree = (
@@ -59,10 +66,9 @@ const MoveExplorer: React.FC = () => {
     depth: number = 0,
     visited: Set<string> = new Set()
   ): React.ReactNode => {
-    if (!selectedRepertoire) return null
     if (visited.has(nodeId)) return null
 
-    const node = selectedRepertoire.nodes[nodeId]
+    const node = state.positions[nodeId]
     if (!node || node.moves.length === 0) return null
 
     const isWhiteToMove = node.fen.split(' ')[1] === 'w'
@@ -73,10 +79,10 @@ const MoveExplorer: React.FC = () => {
       <div className="move-tree-node" style={{ marginLeft: `${depth * 16}px` }}>
         {node.moves.map((move, index) => {
           const isMainLine = move.isMainLine
-          const isCurrentPosition = move.targetNodeId === currentNodeId
+          const isCurrentPosition = move.targetPositionId === currentPositionId
 
           return (
-            <div key={`${move.targetNodeId}-${index}`} className="move-line">
+            <div key={`${nodeId}-${move.uci}-${index}`} className="move-line">
               <span className="move-entry">
                 {(isWhiteToMove || index > 0) && (
                   <span className="move-number" style={{ color: currentTheme.foreground }}>
@@ -85,7 +91,7 @@ const MoveExplorer: React.FC = () => {
                 )}
                 <span
                   className={`move-text ${isMainLine ? 'main-line' : 'variation'} ${isCurrentPosition ? 'current-position' : ''}`}
-                  onClick={() => handleMoveClick(move.targetNodeId)}
+                  onClick={() => handleMoveClick(move.targetPositionId)}
                   style={{
                     color: isCurrentPosition ? currentTheme.accent : currentTheme.foreground,
                     fontWeight: isMainLine ? 'bold' : 'normal',
@@ -102,7 +108,7 @@ const MoveExplorer: React.FC = () => {
                 )}
               </span>
               {renderMoveTree(
-                move.targetNodeId,
+                move.targetPositionId,
                 isWhiteToMove ? moveNumber + 1 : moveNumber,
                 isMainLine ? depth : depth + 1,
                 newVisited
@@ -126,7 +132,7 @@ const MoveExplorer: React.FC = () => {
     >
       <div className="move-explorer-header" style={{ backgroundColor: currentTheme.headerBackground }}>
         <h3>Move Explorer</h3>
-        {selectedRepertoire && currentNodeId !== selectedRepertoire.rootNodeId && (
+        {currentPositionId !== INITIAL_POSITION_ID && (
           <button
             className="back-button"
             onClick={handleBackToRoot}
@@ -139,30 +145,37 @@ const MoveExplorer: React.FC = () => {
       </div>
 
       <div className="move-explorer-content">
-        {!selectedRepertoire ? (
-          <p className="placeholder-text" style={{ color: currentTheme.foreground }}>
-            Select a repertoire to view moves
-          </p>
-        ) : (
-          <>
-            {currentNode && (
-              <div className="position-info" style={{ color: currentTheme.foreground }}>
-                <div className="current-position-label">Current Position:</div>
-                {currentNode.comment && <div className="position-comment">{currentNode.comment}</div>}
-                {currentNode.evaluation && <div className="position-evaluation">Eval: {currentNode.evaluation}</div>}
+        {currentPosition && (
+          <div className="position-info" style={{ color: currentTheme.foreground }}>
+            <div className="current-position-label">Current Position:</div>
+            {currentPosition.comment && <div className="position-comment">{currentPosition.comment}</div>}
+            {currentPosition.evaluation && <div className="position-evaluation">Eval: {currentPosition.evaluation}</div>}
+            {state.tags.length > 0 && (
+              <div className="position-tags">
+                <div className="current-position-label">Tags:</div>
+                {state.tags.map(tag => (
+                  <label key={tag.id} className="position-tag">
+                    <input
+                      type="checkbox"
+                      checked={currentPositionTagIds.includes(tag.id)}
+                      onChange={() => togglePositionTag(currentPositionId, tag.id)}
+                    />
+                    {tag.name}
+                  </label>
+                ))}
               </div>
             )}
-
-            <div className="moves-display">
-              {selectedRepertoire.rootNodeId && renderMoveTree(selectedRepertoire.rootNodeId)}
-              {(!currentNode || currentNode.moves.length === 0) && (
-                <p className="placeholder-text" style={{ color: currentTheme.foreground }}>
-                  No moves in this repertoire yet. Enter editing mode to add moves.
-                </p>
-              )}
-            </div>
-          </>
+          </div>
         )}
+
+        <div className="moves-display">
+          {renderMoveTree(INITIAL_POSITION_ID)}
+          {state.positions[INITIAL_POSITION_ID]?.moves.length === 0 && (
+            <p className="placeholder-text" style={{ color: currentTheme.foreground }}>
+              No moves yet. Make a move on the board to grow the shared graph.
+            </p>
+          )}
+        </div>
       </div>
 
       {!state.preferences.lockWindowResizing && (

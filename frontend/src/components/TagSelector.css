@@ -1,4 +1,4 @@
-.repertoire-selector-overlay {
+.tag-selector-overlay {
   position: fixed;
   top: 0;
   left: 0;
@@ -12,7 +12,7 @@
   animation: fadeIn 0.2s ease-in;
 }
 
-.repertoire-selector {
+.tag-selector {
   width: 90%;
   max-width: 800px;
   max-height: 90vh;
@@ -24,7 +24,7 @@
   animation: slideIn 0.3s ease-out;
 }
 
-.repertoire-selector-header {
+.tag-selector-header {
   padding: 1.5rem;
   display: flex;
   justify-content: space-between;
@@ -32,7 +32,7 @@
   border-bottom: 2px solid rgba(255, 255, 255, 0.1);
 }
 
-.repertoire-selector-header h2 {
+.tag-selector-header h2 {
   margin: 0;
   font-size: 1.5rem;
 }
@@ -56,7 +56,7 @@
   background-color: rgba(255, 255, 255, 0.1);
 }
 
-.repertoire-selector-content {
+.tag-selector-content {
   padding: 2rem;
   overflow-y: auto;
   flex: 1;
@@ -78,13 +78,13 @@
   opacity: 0.9;
 }
 
-.repertoire-cards {
+.tag-cards {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
   gap: 1.5rem;
 }
 
-.repertoire-card {
+.tag-card {
   border: 2px solid;
   border-radius: 8px;
   padding: 1.5rem;
@@ -92,25 +92,25 @@
   transition: transform 0.2s, box-shadow 0.2s;
 }
 
-.repertoire-card:hover {
+.tag-card:hover {
   transform: translateY(-2px);
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
 }
 
-.repertoire-card-header {
+.tag-card-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
   margin-bottom: 1rem;
 }
 
-.repertoire-card-header h3 {
+.tag-card-header h3 {
   margin: 0;
   font-size: 1.2rem;
   flex: 1;
 }
 
-.repertoire-badge {
+.tag-badge {
   padding: 0.25rem 0.75rem;
   border-radius: 12px;
   background-color: rgba(0, 0, 0, 0.1);
@@ -121,19 +121,19 @@
   margin-left: 0.5rem;
 }
 
-.repertoire-card-stats {
+.tag-card-stats {
   margin-bottom: 1.5rem;
   padding-bottom: 1rem;
   border-bottom: 1px solid rgba(0, 0, 0, 0.1);
 }
 
-.repertoire-stat {
+.tag-stat {
   margin: 0.25rem 0;
   font-size: 0.9rem;
   opacity: 0.8;
 }
 
-.repertoire-card-actions {
+.tag-card-actions {
   display: flex;
   gap: 0.75rem;
 }
@@ -162,7 +162,7 @@
   transform: translateY(0);
 }
 
-.repertoire-selector-footer {
+.tag-selector-footer {
   padding: 1rem 2rem;
   border-top: 1px solid rgba(0, 0, 0, 0.1);
   display: flex;
@@ -210,16 +210,16 @@
 
 /* Responsive design */
 @media (max-width: 768px) {
-  .repertoire-selector {
+  .tag-selector {
     width: 95%;
     max-height: 95vh;
   }
 
-  .repertoire-cards {
+  .tag-cards {
     grid-template-columns: 1fr;
   }
 
-  .repertoire-card-actions {
+  .tag-card-actions {
     flex-direction: column;
   }
 }

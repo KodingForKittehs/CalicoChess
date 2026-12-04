@@ -26,7 +26,7 @@ export function renderWithProvider(
         ...(initialState.preferences || {})
       }
     }
-    localStorage.setItem('calicoChessState', JSON.stringify(mergedState))
+    localStorage.setItem('calicoChessGraphState', JSON.stringify(mergedState))
   }
 
   return render(ui, {

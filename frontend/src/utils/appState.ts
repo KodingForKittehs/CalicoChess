@@ -1,6 +1,6 @@
 /**
  * Application State Management
- * Handles persistence, import, and export of user settings and repertoires
+ * Handles persistence, import, and export of user settings and the position graph
  */
 
 export interface Theme {
@@ -17,50 +17,38 @@ export interface BoardPreferences {
   darkSquareColor: string
   boardSize: number
   theme: string // theme name
-  boardOrientation?: Perspective
+  boardOrientation?: 'white' | 'black'
   moveExplorerWidth: number
   moveExplorerHeight: number
   swapBoardExplorer?: boolean
   lockWindowResizing?: boolean
 }
 
-export type Perspective = 'white' | 'black'
-export type RepertoireMode = 'training' | 'editing'
-
 /**
- * Represents a move in the repertoire tree
+ * Represents a directed move edge in the shared position graph
  */
-export interface RepertoireMove {
+export interface PositionMove {
   san: string // Standard Algebraic Notation (e.g., "e4", "Nf3")
   uci: string // Universal Chess Interface format (e.g., "e2e4")
-  targetNodeId: string // ID of the position node this move leads to
+  targetPositionId: string
   comment?: string // Optional comment about the move
   isMainLine?: boolean // Whether this is the main/recommended line
 }
 
 /**
- * Represents a position node in the repertoire tree
- * Using a DAG (Directed Acyclic Graph) to handle transpositions
+ * A chess position shared by every tag and path that reaches it
  */
-export interface RepertoireNode {
-  id: string // Unique identifier (can be FEN or hash of FEN)
-  fen: string // Position in Forsyth-Edwards Notation
-  moves: RepertoireMove[] // Available moves from this position
-  parentMoves: Array<{ // Moves that lead to this position (for transpositions)
-    fromNodeId: string
-    san: string
-    uci: string
-  }>
+export interface PositionNode {
+  id: string
+  fen: string
+  moves: PositionMove[]
   comment?: string // Optional comment about the position
   evaluation?: string // Optional evaluation (e.g., "+0.5", "=", "±")
 }
 
-export interface Repertoire {
+export interface PositionTag {
   id: string
   name: string
-  perspective: Perspective
-  rootNodeId: string // Starting position (usually initial position)
-  nodes: Record<string, RepertoireNode> // Map of node ID to node
   createdAt: string
   updatedAt: string
 }
@@ -68,11 +56,33 @@ export interface Repertoire {
 export interface AppState {
   version: string
   preferences: BoardPreferences
-  repertoires: Repertoire[]
-  selectedRepertoireId: string | null // Currently selected repertoire
-  repertoireMode: RepertoireMode | null // Current mode: training or editing
-  currentPositionNodeId: string | null // Current position being examined in Move Explorer
+  positions: Record<string, PositionNode>
+  tags: PositionTag[]
+  positionTags: Record<string, string[]>
+  selectedTagId: string | null
+  currentPositionId: string
   lastModified: string
+}
+
+export const INITIAL_POSITION_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'
+
+export function positionIdFromFen(fen: string): string {
+  const identity = fen.trim().split(/\s+/).slice(0, 4)
+  if (identity.length !== 4) {
+    throw new Error('Invalid FEN: expected at least four fields')
+  }
+  return identity.join('|')
+}
+
+export const INITIAL_POSITION_ID = positionIdFromFen(INITIAL_POSITION_FEN)
+
+export function createInitialPosition(): PositionNode {
+  return {
+    id: INITIAL_POSITION_ID,
+    fen: INITIAL_POSITION_FEN,
+    moves: [],
+    comment: 'Starting position'
+  }
 }
 
 // Built-in themes
@@ -120,46 +130,21 @@ export const DEFAULT_STATE: AppState = {
     theme: 'calico',
     boardOrientation: 'white',
     moveExplorerWidth: 320,
-    moveExplorerHeight: 400
-    ,
-    swapBoardExplorer: false
-    ,
+    moveExplorerHeight: 400,
+    swapBoardExplorer: false,
     lockWindowResizing: false
   },
-  repertoires: [],
-  selectedRepertoireId: null,
-  repertoireMode: null,
-  currentPositionNodeId: null,
+  positions: {
+    [INITIAL_POSITION_ID]: createInitialPosition()
+  },
+  tags: [],
+  positionTags: {},
+  selectedTagId: null,
+  currentPositionId: INITIAL_POSITION_ID,
   lastModified: new Date().toISOString()
 }
 
-const STORAGE_KEY = 'calicoChessState'
-
-/**
- * Migrate old repertoire format to new format
- */
-function migrateRepertoire(repertoire: any): Repertoire {
-  // If already has nodes structure, return as is
-  if (repertoire.nodes && repertoire.rootNodeId) {
-    return repertoire as Repertoire
-  }
-  
-  // Migrate old format to new format
-  const initialNode = createInitialRepertoireNode()
-  const now = new Date().toISOString()
-  
-  return {
-    id: repertoire.id,
-    name: repertoire.name,
-    perspective: repertoire.perspective,
-    rootNodeId: 'initial',
-    nodes: {
-      initial: initialNode
-    },
-    createdAt: repertoire.createdAt || now,
-    updatedAt: repertoire.updatedAt || now
-  }
-}
+const STORAGE_KEY = 'calicoChessGraphState'
 
 /**
  * Load state from localStorage
@@ -169,9 +154,10 @@ export function loadState(): AppState {
     const stored = localStorage.getItem(STORAGE_KEY)
     if (stored) {
       const parsed = JSON.parse(stored) as AppState
-      // Migrate repertoires to new format if needed
-      const migratedRepertoires = parsed.repertoires?.map(migrateRepertoire) || []
-      
+      const positions = {
+        ...DEFAULT_STATE.positions,
+        ...parsed.positions
+      }
       // Validate and merge with defaults to handle version changes
       return {
         ...DEFAULT_STATE,
@@ -180,7 +166,10 @@ export function loadState(): AppState {
           ...DEFAULT_STATE.preferences,
           ...parsed.preferences
         },
-        repertoires: migratedRepertoires
+        positions,
+        tags: parsed.tags || [],
+        positionTags: parsed.positionTags || {},
+        currentPositionId: positions[parsed.currentPositionId] ? parsed.currentPositionId : INITIAL_POSITION_ID
       }
     }
   } catch (error) {
@@ -298,8 +287,14 @@ export function importState(): Promise<AppState> {
           const text = await file.text()
           const importedState = JSON.parse(text) as AppState
           
-          // Validate the imported state has required fields
-          if (!importedState.preferences || !importedState.version) {
+          // Validate the imported graph state has required fields
+          if (
+            !importedState.preferences ||
+            !importedState.version ||
+            !importedState.positions ||
+            !importedState.tags ||
+            !importedState.positionTags
+          ) {
             throw new Error('Invalid state file format')
           }
           
@@ -311,7 +306,18 @@ export function importState(): Promise<AppState> {
               ...DEFAULT_STATE.preferences,
               ...importedState.preferences
             },
-            repertoires: importedState.repertoires || []
+            positions: {
+              ...DEFAULT_STATE.positions,
+              ...importedState.positions
+            },
+            tags: importedState.tags,
+            positionTags: importedState.positionTags,
+            currentPositionId: (
+              importedState.currentPositionId &&
+              importedState.positions[importedState.currentPositionId]
+            )
+              ? importedState.currentPositionId
+              : INITIAL_POSITION_ID
           }
           
           saveState(validatedState)
@@ -341,92 +347,4 @@ export function importState(): Promise<AppState> {
  */
 export function resetState(): void {
   saveState(DEFAULT_STATE)
-}
-
-/**
- * Add a repertoire
- */
-export function addRepertoire(repertoire: Repertoire): void {
-  const currentState = loadState()
-  const updatedState: AppState = {
-    ...currentState,
-    repertoires: [...currentState.repertoires, repertoire]
-  }
-  saveState(updatedState)
-}
-
-/**
- * Update a repertoire
- */
-export function updateRepertoire(id: string, updates: Partial<Repertoire>): void {
-  const currentState = loadState()
-  const updatedState: AppState = {
-    ...currentState,
-    repertoires: currentState.repertoires.map(rep =>
-      rep.id === id ? { ...rep, ...updates } : rep
-    )
-  }
-  saveState(updatedState)
-}
-
-/**
- * Delete a repertoire
- */
-export function deleteRepertoire(id: string): void {
-  const currentState = loadState()
-  const updatedState: AppState = {
-    ...currentState,
-    repertoires: currentState.repertoires.filter(rep => rep.id !== id),
-    // Clear selection if deleted repertoire was selected
-    selectedRepertoireId: currentState.selectedRepertoireId === id ? null : currentState.selectedRepertoireId,
-    repertoireMode: currentState.selectedRepertoireId === id ? null : currentState.repertoireMode
-  }
-  saveState(updatedState)
-}
-
-/**
- * Select a repertoire and set the mode
- */
-export function selectRepertoire(id: string | null, mode: RepertoireMode | null): void {
-  const currentState = loadState()
-  const updatedState: AppState = {
-    ...currentState,
-    selectedRepertoireId: id,
-    repertoireMode: mode
-  }
-  saveState(updatedState)
-}
-
-/**
- * Create initial repertoire node (starting position)
- */
-export function createInitialRepertoireNode(): RepertoireNode {
-  const initialFen = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'
-  return {
-    id: 'initial',
-    fen: initialFen,
-    moves: [],
-    parentMoves: [],
-    comment: 'Starting position'
-  }
-}
-
-/**
- * Create a new empty repertoire with initial position
- */
-export function createEmptyRepertoire(name: string, perspective: Perspective): Repertoire {
-  const initialNode = createInitialRepertoireNode()
-  const now = new Date().toISOString()
-  
-  return {
-    id: `rep_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`,
-    name,
-    perspective,
-    rootNodeId: 'initial',
-    nodes: {
-      initial: initialNode
-    },
-    createdAt: now,
-    updatedAt: now
-  }
 }

@@ -1,0 +1,160 @@
+import { useState } from 'react'
+import { useAppState } from '../contexts/AppStateContext'
+import './TagManager.css'
+
+interface TagManagerProps {
+  isOpen: boolean
+  onClose: () => void
+}
+
+function TagManager({ isOpen, onClose }: TagManagerProps) {
+  const { state, currentTheme, addTag, updateTag, deleteTag } = useAppState()
+  const [newTagName, setNewTagName] = useState('')
+  const [editingId, setEditingId] = useState<string | null>(null)
+  const [editName, setEditName] = useState('')
+
+  if (!isOpen) return null
+
+  const handleCreateTag = (e: React.FormEvent) => {
+    e.preventDefault()
+    if (newTagName.trim()) {
+      addTag(newTagName.trim())
+      setNewTagName('')
+    }
+  }
+
+  const handleStartEdit = (id: string, name: string) => {
+    setEditingId(id)
+    setEditName(name)
+  }
+
+  const handleSaveEdit = (id: string) => {
+    if (editName.trim()) {
+      updateTag(id, editName.trim())
+      setEditingId(null)
+    }
+  }
+
+  const handleCancelEdit = () => {
+    setEditingId(null)
+    setEditName('')
+  }
+
+  const handleDelete = (id: string) => {
+    if (window.confirm('Are you sure you want to delete this tag?')) {
+      deleteTag(id)
+    }
+  }
+
+  return (
+    <div className="tag-manager-overlay">
+      <div 
+        className="tag-manager"
+        style={{
+          backgroundColor: currentTheme.cardBackground,
+          color: currentTheme.foreground
+        }}
+      >
+        <div 
+          className="tag-manager-header"
+          style={{
+            backgroundColor: currentTheme.headerBackground,
+            color: '#ffffff'
+          }}
+        >
+          <h2>Tag Manager</h2>
+          <button 
+            className="close-button" 
+            onClick={onClose}
+            style={{ color: '#ffffff' }}
+          >
+            ×
+          </button>
+        </div>
+
+        <div className="tag-manager-content">
+          <form onSubmit={handleCreateTag} className="create-tag-form">
+            <h3>Create Tag</h3>
+            <div className="form-group">
+              <label htmlFor="tag-name">Name:</label>
+              <input
+                id="tag-name"
+                type="text"
+                value={newTagName}
+                onChange={(e) => setNewTagName(e.target.value)}
+                placeholder="e.g., King's Indian Defense"
+                required
+              />
+            </div>
+            <button 
+              type="submit" 
+              className="create-button"
+              style={{ backgroundColor: currentTheme.accent }}
+            >
+              Create Tag
+            </button>
+          </form>
+
+          <div className="tag-list">
+            <h3>Your Tags</h3>
+            {state.tags.length === 0 ? (
+              <p className="empty-message">No tags yet. Create one above!</p>
+            ) : (
+              <ul>
+                {state.tags.map((tag) => (
+                  <li key={tag.id} className="tag-item">
+                    {editingId === tag.id ? (
+                      <div className="edit-form">
+                        <input
+                          type="text"
+                          value={editName}
+                          onChange={(e) => setEditName(e.target.value)}
+                          className="edit-input"
+                        />
+                        <div className="edit-actions">
+                          <button 
+                            onClick={() => handleSaveEdit(tag.id)} 
+                            className="save-button"
+                            style={{ backgroundColor: currentTheme.accent }}
+                          >
+                            Save
+                          </button>
+                          <button onClick={handleCancelEdit} className="cancel-button">
+                            Cancel
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="tag-info">
+                        <div className="tag-details">
+                          <span className="tag-name">{tag.name}</span>
+                        </div>
+                        <div className="tag-actions">
+                          <button
+                            onClick={() => handleStartEdit(tag.id, tag.name)}
+                            className="edit-button"
+                            style={{ backgroundColor: currentTheme.accent }}
+                          >
+                            Edit
+                          </button>
+                          <button
+                            onClick={() => handleDelete(tag.id)}
+                            className="delete-button"
+                          >
+                            Delete
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+export default TagManager

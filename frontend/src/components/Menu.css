@@ -34,17 +34,17 @@
   padding-left: 0;
 }
 
-.active-repertoire-button {
+.active-tag-button {
   display: flex;
   align-items: center;
   gap: 0.5rem;
 }
 
-.active-repertoire-name {
+.active-tag-name {
   font-weight: 600;
 }
 
-.active-repertoire-mode {
+.active-tag-mode {
   font-size: 0.9rem;
   opacity: 0.9;
   padding-left: 0.5rem;

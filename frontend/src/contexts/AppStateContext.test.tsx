@@ -1,66 +1,55 @@
 import { describe, it, expect, beforeEach } from 'vitest'
 import { screen, fireEvent, waitFor } from '@testing-library/react'
 import { renderWithProvider } from '../test/testUtils'
-import { useAppState } from '../contexts/AppStateContext'
+import { useAppState } from './AppStateContext'
+import { INITIAL_POSITION_ID } from '../utils/appState'
 
-// Test component that uses the hook
+const afterE4Fen = 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1'
+
 function TestComponent() {
-  const { 
-    state, 
-    updateLightSquareColor, 
+  const {
+    state,
+    updateLightSquareColor,
     updateDarkSquareColor,
     updateBoardSize,
-    addRepertoire,
-    updateRepertoire,
-    deleteRepertoire,
+    addTag,
+    updateTag,
+    deleteTag,
+    selectTag,
+    togglePositionTag,
+    addMove,
     navigateToPosition,
-    resetAppState 
+    resetAppState
   } = useAppState()
+  const tag = state.tags[0]
 
   return (
     <div>
       <div data-testid="light-color">{state.preferences.lightSquareColor}</div>
       <div data-testid="dark-color">{state.preferences.darkSquareColor}</div>
       <div data-testid="board-size">{state.preferences.boardSize}</div>
-      <div data-testid="version">{state.version}</div>
-      <div data-testid="repertoire-count">{state.repertoires.length}</div>
-      <div data-testid="current-position">{state.currentPositionNodeId || 'none'}</div>
-      {state.repertoires.map(rep => (
-        <div key={rep.id} data-testid={`repertoire-${rep.id}`}>
-          {rep.name} - {rep.perspective}
-        </div>
-      ))}
-      <button onClick={() => updateLightSquareColor('#ffffff')}>
-        Change Light
-      </button>
-      <button onClick={() => updateDarkSquareColor('#000000')}>
-        Change Dark
-      </button>
-      <button onClick={() => updateBoardSize(640)}>
-        Change Size
-      </button>
-      <button onClick={() => addRepertoire('Test Repertoire', 'white')}>
-        Add Repertoire
-      </button>
+      <div data-testid="tag-count">{state.tags.length}</div>
+      <div data-testid="position-count">{Object.keys(state.positions).length}</div>
+      <div data-testid="current-position">{state.currentPositionId}</div>
+      <div data-testid="selected-tag">{state.selectedTagId || 'none'}</div>
+      {tag && <div data-testid="tag-name">{tag.name}</div>}
+      <button onClick={() => updateLightSquareColor('#ffffff')}>Change Light</button>
+      <button onClick={() => updateDarkSquareColor('#000000')}>Change Dark</button>
+      <button onClick={() => updateBoardSize(640)}>Change Size</button>
+      <button onClick={() => addTag('Opening')}>Add Tag</button>
+      <button onClick={() => tag && updateTag(tag.id, 'Updated')}>Update Tag</button>
+      <button onClick={() => tag && deleteTag(tag.id)}>Delete Tag</button>
+      <button onClick={() => tag && selectTag(tag.id)}>Select Tag</button>
+      <button onClick={() => tag && togglePositionTag(INITIAL_POSITION_ID, tag.id)}>Toggle Position Tag</button>
       <button onClick={() => {
-        const firstRep = state.repertoires[0]
-        if (firstRep) {
-          updateRepertoire(firstRep.id, { name: 'Updated Repertoire' })
-        }
-      }}>
-        Update Repertoire
-      </button>
+        const targetId = addMove(INITIAL_POSITION_ID, afterE4Fen, 'e4', 'e2e4')
+        navigateToPosition(targetId)
+      }}>Add Move</button>
       <button onClick={() => {
-        const firstRep = state.repertoires[0]
-        if (firstRep) {
-          deleteRepertoire(firstRep.id)
-        }
-      }}>
-        Delete Repertoire
-      </button>
-      <button onClick={() => navigateToPosition('test-node-id')}>
-        Navigate
-      </button>
+        const targetId = addMove(INITIAL_POSITION_ID, afterE4Fen, 'e4', 'e2e4')
+        navigateToPosition(targetId)
+      }}>Add Duplicate Move</button>
+      <button onClick={() => navigateToPosition(INITIAL_POSITION_ID)}>Go To Root</button>
       <button onClick={resetAppState}>Reset</button>
     </div>
   )
@@ -71,172 +60,111 @@ describe('AppStateContext', () => {
     localStorage.clear()
   })
 
-  it('provides default state when no saved state exists', () => {
+  it('provides defaults and updates preferences', async () => {
     renderWithProvider(<TestComponent />)
-    
     expect(screen.getByTestId('light-color')).toHaveTextContent('#f0d9b5')
     expect(screen.getByTestId('dark-color')).toHaveTextContent('#b58863')
     expect(screen.getByTestId('board-size')).toHaveTextContent('480')
-    expect(screen.getByTestId('version')).toHaveTextContent('1.0.0')
-  })
 
-  it('updates light square color', async () => {
-    renderWithProvider(<TestComponent />)
-    
-    fireEvent.click(screen.getByText('Change Light'))
-    
-    await waitFor(() => {
-      expect(screen.getByTestId('light-color')).toHaveTextContent('#ffffff')
-    })
-  })
-
-  it('updates dark square color', async () => {
-    renderWithProvider(<TestComponent />)
-    
-    fireEvent.click(screen.getByText('Change Dark'))
-    
-    await waitFor(() => {
-      expect(screen.getByTestId('dark-color')).toHaveTextContent('#000000')
-    })
-  })
-
-  it('persists state to localStorage', async () => {
-    renderWithProvider(<TestComponent />)
-    
-    fireEvent.click(screen.getByText('Change Light'))
-    
-    await waitFor(() => {
-      const saved = localStorage.getItem('calicoChessState')
-      expect(saved).toBeTruthy()
-      const state = JSON.parse(saved!)
-      expect(state.preferences.lightSquareColor).toBe('#ffffff')
-    })
-  })
-
-  it('resets state to defaults', async () => {
-    renderWithProvider(<TestComponent />)
-    
-    // Change colors
     fireEvent.click(screen.getByText('Change Light'))
     fireEvent.click(screen.getByText('Change Dark'))
-    
-    await waitFor(() => {
-      expect(screen.getByTestId('light-color')).toHaveTextContent('#ffffff')
-    })
-    
-    // Reset
-    fireEvent.click(screen.getByText('Reset'))
-    
-    await waitFor(() => {
-      expect(screen.getByTestId('light-color')).toHaveTextContent('#f0d9b5')
-      expect(screen.getByTestId('dark-color')).toHaveTextContent('#b58863')
-    })
-  })
-
-  it('loads state from localStorage on mount', () => {
-    // Pre-populate localStorage
-    const savedState = {
-      version: '1.0.0',
-      preferences: {
-        lightSquareColor: '#aabbcc',
-        darkSquareColor: '#ddeeff',
-        boardSize: 480
-      },
-      repertoires: [],
-      lastModified: new Date().toISOString()
-    }
-    localStorage.setItem('calicoChessState', JSON.stringify(savedState))
-    
-    renderWithProvider(<TestComponent />)
-    
-    expect(screen.getByTestId('light-color')).toHaveTextContent('#aabbcc')
-    expect(screen.getByTestId('dark-color')).toHaveTextContent('#ddeeff')
-    expect(screen.getByTestId('board-size')).toHaveTextContent('480')
-  })
-
-  it('updates board size', async () => {
-    renderWithProvider(<TestComponent />)
-    
     fireEvent.click(screen.getByText('Change Size'))
-    
     await waitFor(() => {
+      expect(screen.getByTestId('light-color')).toHaveTextContent('#ffffff')
+      expect(screen.getByTestId('dark-color')).toHaveTextContent('#000000')
       expect(screen.getByTestId('board-size')).toHaveTextContent('640')
     })
   })
 
-  it('adds a repertoire', async () => {
+  it('persists preferences and resets to defaults', async () => {
     renderWithProvider(<TestComponent />)
-    
-    expect(screen.getByTestId('repertoire-count')).toHaveTextContent('0')
-    
-    fireEvent.click(screen.getByText('Add Repertoire'))
-    
+    fireEvent.click(screen.getByText('Change Light'))
     await waitFor(() => {
-      expect(screen.getByTestId('repertoire-count')).toHaveTextContent('1')
-      expect(screen.getByText(/Test Repertoire - white/)).toBeInTheDocument()
+      expect(JSON.parse(localStorage.getItem('calicoChessGraphState') || '{}').preferences.lightSquareColor)
+        .toBe('#ffffff')
+    })
+
+    fireEvent.click(screen.getByText('Reset'))
+    await waitFor(() => expect(screen.getByTestId('light-color')).toHaveTextContent('#f0d9b5'))
+  })
+
+  it('creates, updates, selects, and deletes tags', async () => {
+    renderWithProvider(<TestComponent />)
+    fireEvent.click(screen.getByText('Add Tag'))
+    await waitFor(() => expect(screen.getByTestId('tag-count')).toHaveTextContent('1'))
+
+    fireEvent.click(screen.getByText('Update Tag'))
+    await waitFor(() => expect(screen.getByTestId('tag-name')).toHaveTextContent('Updated'))
+
+    fireEvent.click(screen.getByText('Select Tag'))
+    await waitFor(() => expect(screen.getByTestId('selected-tag')).not.toHaveTextContent('none'))
+
+    fireEvent.click(screen.getByText('Delete Tag'))
+    await waitFor(() => {
+      expect(screen.getByTestId('tag-count')).toHaveTextContent('0')
+      expect(screen.getByTestId('selected-tag')).toHaveTextContent('none')
     })
   })
 
-  it('updates a repertoire', async () => {
+  it('stores shared positions and tag assignments for graph moves', async () => {
     renderWithProvider(<TestComponent />)
-    
-    // Add a repertoire first
-    fireEvent.click(screen.getByText('Add Repertoire'))
-    
+    fireEvent.click(screen.getByText('Add Tag'))
+    fireEvent.click(screen.getByText('Select Tag'))
+    fireEvent.click(screen.getByText('Add Move'))
+
     await waitFor(() => {
-      expect(screen.getByText(/Test Repertoire - white/)).toBeInTheDocument()
+      expect(screen.getByTestId('position-count')).toHaveTextContent('2')
+      expect(screen.getByTestId('current-position')).not.toHaveTextContent(INITIAL_POSITION_ID)
     })
-    
-    // Update the repertoire
-    fireEvent.click(screen.getByText('Update Repertoire'))
-    
+    const savedState = JSON.parse(localStorage.getItem('calicoChessGraphState') || '{}')
+    expect(savedState.positions[INITIAL_POSITION_ID].moves[0].san).toBe('e4')
+    expect(Object.values(savedState.positionTags)).toContainEqual([savedState.tags[0].id])
+
+    fireEvent.click(screen.getByText('Go To Root'))
+    await waitFor(() => expect(screen.getByTestId('current-position')).toHaveTextContent(INITIAL_POSITION_ID))
+  })
+
+  it('adds and removes a tag assignment on a position', async () => {
+    renderWithProvider(<TestComponent />)
+    fireEvent.click(screen.getByText('Add Tag'))
+    fireEvent.click(screen.getByText('Toggle Position Tag'))
     await waitFor(() => {
-      expect(screen.getByText(/Updated Repertoire - white/)).toBeInTheDocument()
+      const state = JSON.parse(localStorage.getItem('calicoChessGraphState') || '{}')
+      expect(state.positionTags[INITIAL_POSITION_ID]).toHaveLength(1)
+    })
+
+    fireEvent.click(screen.getByText('Toggle Position Tag'))
+    await waitFor(() => {
+      const state = JSON.parse(localStorage.getItem('calicoChessGraphState') || '{}')
+      expect(state.positionTags[INITIAL_POSITION_ID]).toEqual([])
     })
   })
 
-  it('deletes a repertoire', async () => {
+  it('reuses an existing graph edge instead of duplicating its target position', async () => {
     renderWithProvider(<TestComponent />)
-    
-    // Add a repertoire first
-    fireEvent.click(screen.getByText('Add Repertoire'))
-    
+    fireEvent.click(screen.getByText('Add Move'))
+    await waitFor(() => expect(screen.getByTestId('position-count')).toHaveTextContent('2'))
+
+    fireEvent.click(screen.getByText('Add Duplicate Move'))
     await waitFor(() => {
-      expect(screen.getByTestId('repertoire-count')).toHaveTextContent('1')
-    })
-    
-    // Delete the repertoire
-    fireEvent.click(screen.getByText('Delete Repertoire'))
-    
-    await waitFor(() => {
-      expect(screen.getByTestId('repertoire-count')).toHaveTextContent('0')
+      const state = JSON.parse(localStorage.getItem('calicoChessGraphState') || '{}')
+      expect(Object.keys(state.positions)).toHaveLength(2)
+      expect(state.positions[INITIAL_POSITION_ID].moves).toHaveLength(1)
     })
   })
 
-  it('persists repertoires to localStorage', async () => {
+  it('removes tag references when a tag is deleted', async () => {
     renderWithProvider(<TestComponent />)
-    
-    fireEvent.click(screen.getByText('Add Repertoire'))
-    
+    fireEvent.click(screen.getByText('Add Tag'))
+    fireEvent.click(screen.getByText('Toggle Position Tag'))
     await waitFor(() => {
-      const saved = localStorage.getItem('calicoChessState')
-      expect(saved).toBeTruthy()
-      const state = JSON.parse(saved!)
-      expect(state.repertoires).toHaveLength(1)
-      expect(state.repertoires[0].name).toBe('Test Repertoire')
-      expect(state.repertoires[0].perspective).toBe('white')
+      const state = JSON.parse(localStorage.getItem('calicoChessGraphState') || '{}')
+      expect(state.positionTags[INITIAL_POSITION_ID]).toHaveLength(1)
     })
-  })
-
-  it('navigates to a position', async () => {
-    renderWithProvider(<TestComponent />)
-    
-    expect(screen.getByTestId('current-position')).toHaveTextContent('none')
-    
-    fireEvent.click(screen.getByText('Navigate'))
-    
+    fireEvent.click(screen.getByText('Delete Tag'))
     await waitFor(() => {
-      expect(screen.getByTestId('current-position')).toHaveTextContent('test-node-id')
+      const state = JSON.parse(localStorage.getItem('calicoChessGraphState') || '{}')
+      expect(state.positionTags[INITIAL_POSITION_ID]).toEqual([])
     })
   })
 })
