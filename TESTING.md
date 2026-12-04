@@ -7,8 +7,12 @@ Calico Chess is a browser-based React application. The frontend is tested with V
 ```bash
 cd frontend
 
-# Run all tests once
+# Run unit tests with coverage thresholds
 npm run test:coverage -- --run
+
+# Run Playwright end-to-end tests (installs Chromium once if needed)
+npx playwright install chromium
+npm run test:e2e
 
 # Run tests in watch mode
 npm test
@@ -17,9 +21,12 @@ npm test
 npm run test:ui
 ```
 
+The GitHub Actions `CI` workflow runs unit tests, the frontend build, and Playwright E2E tests for pull requests to `main`. To block merges until they pass, configure a repository ruleset for `main` that requires pull requests and the `Unit tests and build` and `Playwright E2E` status checks.
+
 ## Test Locations
 
 Tests live alongside their source files using `.test.ts` or `.test.tsx` extensions. Shared test utilities are in `frontend/src/test/`.
+Browser-level Playwright tests live in `frontend/e2e/`.
 
 ## Writing Tests
 

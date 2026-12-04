@@ -66,29 +66,31 @@ function App() {
           onStudy={handleStudy}
           isStudying={isStudying}
         />
-        <div className="main-content" style={{ display: isStudying ? 'none' : undefined }}>
-          {state.preferences.swapBoardExplorer ? (
-            <>
-              <MoveExplorer />
-              <Chessboard 
-                lightSquareColor={state.preferences.lightSquareColor}
-                darkSquareColor={state.preferences.darkSquareColor}
-                boardSize={state.preferences.boardSize}
-                onBoardSizeChange={updateBoardSize}
-              />
-            </>
-          ) : (
-            <>
-              <Chessboard 
-                lightSquareColor={state.preferences.lightSquareColor}
-                darkSquareColor={state.preferences.darkSquareColor}
-                boardSize={state.preferences.boardSize}
-                onBoardSizeChange={updateBoardSize}
-              />
-              <MoveExplorer />
-            </>
-          )}
-        </div>
+        {!isStudying && (
+          <div className="main-content">
+            {state.preferences.swapBoardExplorer ? (
+              <>
+                <MoveExplorer />
+                <Chessboard
+                  lightSquareColor={state.preferences.lightSquareColor}
+                  darkSquareColor={state.preferences.darkSquareColor}
+                  boardSize={state.preferences.boardSize}
+                  onBoardSizeChange={updateBoardSize}
+                />
+              </>
+            ) : (
+              <>
+                <Chessboard
+                  lightSquareColor={state.preferences.lightSquareColor}
+                  darkSquareColor={state.preferences.darkSquareColor}
+                  boardSize={state.preferences.boardSize}
+                  onBoardSizeChange={updateBoardSize}
+                />
+                <MoveExplorer />
+              </>
+            )}
+          </div>
+        )}
         <SettingsModal
           isOpen={isSettingsOpen}
           onClose={handleCloseSettings}
