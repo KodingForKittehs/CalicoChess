@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest'
-import { screen, fireEvent } from '@testing-library/react'
+import { screen, fireEvent, within } from '@testing-library/react'
 import { renderWithProvider } from './test/testUtils'
 import App from './App'
+import { DEFAULT_STATE, INITIAL_POSITION_ID } from './utils/appState'
 
 describe('App', () => {
   it('renders without crashing', () => {
@@ -64,6 +65,37 @@ describe('App', () => {
     
     // Modal should now be visible
     expect(container.querySelector('.tag-selector')).toBeInTheDocument()
+  })
+
+  it('opens the tag-filtered spaced repetition setup', () => {
+    renderWithProvider(<App />)
+    fireEvent.click(screen.getByText('Study Positions'))
+    expect(screen.getByRole('dialog')).toHaveTextContent('Choose tags to study')
+    expect(screen.getByText('Select one or more tags. Positions with any selected tag are included.')).toBeInTheDocument()
+  })
+
+  it('keeps selected study tags when starting a session', () => {
+    const tag = { id: 'tag-white', name: 'White', createdAt: '', updatedAt: '' }
+    const positionId = 'study-position'
+    renderWithProvider(<App />, {
+      tags: [tag],
+      positions: {
+        ...DEFAULT_STATE.positions,
+        [positionId]: {
+          id: positionId,
+          fen: DEFAULT_STATE.positions[INITIAL_POSITION_ID].fen,
+          moves: [{ san: 'e4', uci: 'e2e4', targetPositionId: INITIAL_POSITION_ID }]
+        }
+      },
+      positionTags: { [positionId]: [tag.id] }
+    })
+
+    fireEvent.click(screen.getByText('Study Positions'))
+    fireEvent.click(within(screen.getByRole('dialog')).getByLabelText('White'))
+    fireEvent.click(screen.getByText('Start study'))
+
+    expect(screen.getByText('Studying: White')).toBeInTheDocument()
+    expect(screen.getByText('Find any recorded move from this position.')).toBeInTheDocument()
   })
 
   it('closes modals when their close handlers are called', () => {

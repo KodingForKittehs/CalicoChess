@@ -1,0 +1,174 @@
+import { useState } from 'react'
+import { useAppState } from '../contexts/AppStateContext'
+import { getDueStudyPositionIds, getNextStudyDueAt } from '../utils/study'
+import Chessboard from './Chessboard'
+import './StudyMode.css'
+
+interface StudyModeProps {
+  isOpen: boolean
+  isActive: boolean
+  onStart: () => void
+  onEnd: () => void
+  onClose: () => void
+}
+
+function StudyMode({ isOpen, isActive, onStart, onEnd, onClose }: StudyModeProps) {
+  const { state, currentTheme, navigateToPosition, recordStudyAttempt, updateBoardSize } = useAppState()
+  const [selectedTagIds, setSelectedTagIds] = useState<string[]>([])
+  const [currentPositionId, setCurrentPositionId] = useState<string | null>(null)
+  const [result, setResult] = useState<{ succeeded: boolean; expectedMoves: string[] } | null>(null)
+
+  const startStudy = () => {
+    const firstPositionId = getDueStudyPositionIds(state, selectedTagIds)[0] || null
+    setCurrentPositionId(firstPositionId)
+    setResult(null)
+    if (firstPositionId) navigateToPosition(firstPositionId)
+    onStart()
+  }
+
+  const handleMove = (uci: string) => {
+    if (!currentPositionId || result) return
+    const position = state.positions[currentPositionId]
+    const matchedMove = position.moves.find(move => move.uci === uci)
+    const expectedMoves = position.moves.map(move => move.san)
+    const succeeded = Boolean(matchedMove)
+    recordStudyAttempt(currentPositionId, succeeded)
+    setResult({ succeeded, expectedMoves })
+  }
+
+  const showNextPosition = () => {
+    const nextPositionId = getDueStudyPositionIds(state, selectedTagIds)[0] || null
+    setCurrentPositionId(nextPositionId)
+    setResult(null)
+    if (nextPositionId) navigateToPosition(nextPositionId)
+  }
+
+  const toggleTag = (tagId: string) => {
+    setSelectedTagIds(current =>
+      current.includes(tagId) ? current.filter(id => id !== tagId) : [...current, tagId]
+    )
+  }
+
+  if (isActive) {
+    const currentPosition = currentPositionId ? state.positions[currentPositionId] : null
+    const position = currentPosition &&
+      (state.positionTags[currentPosition.id] || []).some(tagId => selectedTagIds.includes(tagId))
+      ? currentPosition
+      : null
+    const nextDueAt = getNextStudyDueAt(state, selectedTagIds)
+    const reviewTotals = Object.values(state.reviewSchedule).reduce(
+      (totals, review) => ({
+        attempts: totals.attempts + review.attempts,
+        successes: totals.successes + review.successes,
+        failures: totals.failures + review.failures
+      }),
+      { attempts: 0, successes: 0, failures: 0 }
+    )
+
+    return (
+      <div className="study-session">
+        <Chessboard
+          lightSquareColor={state.preferences.lightSquareColor}
+          darkSquareColor={state.preferences.darkSquareColor}
+          boardSize={state.preferences.boardSize}
+          onBoardSizeChange={updateBoardSize}
+          trainingMode
+          onTrainingMove={handleMove}
+        />
+        <section
+          className="study-panel"
+          style={{ backgroundColor: currentTheme.cardBackground, color: currentTheme.foreground }}
+          aria-label="Spaced repetition study"
+        >
+          <header className="study-panel-header" style={{ backgroundColor: currentTheme.headerBackground }}>
+            <h2>Spaced Repetition</h2>
+            <button type="button" onClick={onEnd} aria-label="End study">×</button>
+          </header>
+          <div className="study-panel-content">
+            <p>
+              Studying: {selectedTagIds.map(id => state.tags.find(tag => tag.id === id)?.name)
+                .filter(Boolean).join(', ')}
+            </p>
+            {position ? (
+              <>
+                <p>Find any recorded move from this position.</p>
+                {result && (
+                  <div role="status" className={result.succeeded ? 'study-result success' : 'study-result failure'}>
+                    {result.succeeded
+                      ? 'Correct!'
+                      : `Not in your repertoire. Recorded moves: ${result.expectedMoves.join(', ')}`}
+                  </div>
+                )}
+                {result && (
+                  <button type="button" className="study-action" onClick={showNextPosition}>
+                    Next position
+                  </button>
+                )}
+              </>
+            ) : (
+              <p role="status" data-testid="study-caught-up">
+                No selected positions are due now.
+                {nextDueAt && ` Next review: ${new Date(nextDueAt).toLocaleString()}.`}
+              </p>
+            )}
+            <p className="study-statistics">
+              Attempts: {reviewTotals.attempts} · Correct: {reviewTotals.successes} · Missed: {reviewTotals.failures}
+            </p>
+            <button type="button" className="study-action secondary" onClick={onEnd}>
+              End study
+            </button>
+          </div>
+        </section>
+      </div>
+    )
+  }
+
+  if (!isOpen) return null
+
+  const selectedPositionCount = getDueStudyPositionIds(state, selectedTagIds).length
+
+  return (
+    <div className="study-overlay">
+      <section
+        className="study-setup"
+        style={{ backgroundColor: currentTheme.cardBackground, color: currentTheme.foreground }}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="study-title"
+      >
+        <header className="study-panel-header" style={{ backgroundColor: currentTheme.headerBackground }}>
+          <h2 id="study-title">Choose tags to study</h2>
+          <button type="button" onClick={onClose} aria-label="Close">×</button>
+        </header>
+        <div className="study-panel-content">
+          <p>Select one or more tags. Positions with any selected tag are included.</p>
+          {state.tags.length ? (
+            <div className="study-tag-list">
+              {state.tags.map(tag => (
+                <label key={tag.id}>
+                  <input
+                    type="checkbox"
+                    checked={selectedTagIds.includes(tag.id)}
+                    onChange={() => toggleTag(tag.id)}
+                  />
+                  {tag.name}
+                </label>
+              ))}
+            </div>
+          ) : (
+            <p>No tags yet. Add tags and assign them to positions before studying.</p>
+          )}
+          <p>{selectedPositionCount} positions due now</p>
+          <div className="study-setup-actions">
+            <button type="button" className="study-action" onClick={startStudy} disabled={!selectedTagIds.length}>
+              Start study
+            </button>
+            <button type="button" className="study-action secondary" onClick={onClose}>Cancel</button>
+          </div>
+        </div>
+      </section>
+    </div>
+  )
+}
+
+export default StudyMode

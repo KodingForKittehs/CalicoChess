@@ -83,4 +83,18 @@ describe('Chessboard', () => {
     })
     expect(screen.getByTitle('Undo last move')).toBeDisabled()
   })
+
+  it('submits legal moves for study without changing the graph', () => {
+    const onTrainingMove = vi.fn()
+    const { container } = renderWithProvider(
+      <Chessboard trainingMode onTrainingMove={onTrainingMove} />
+    )
+
+    fireEvent.click(screen.getByTestId('mock-board'))
+
+    expect(onTrainingMove).toHaveBeenCalledWith('e2e4')
+    expect(container.querySelector('.editing-mode-controls')).not.toBeInTheDocument()
+    expect(JSON.parse(localStorage.getItem('calicoChessGraphState') || '{}').positions[INITIAL_POSITION_ID].moves)
+      .toEqual([])
+  })
 })

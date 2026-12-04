@@ -11,6 +11,7 @@ Represent each chess position once, connect positions through moves, and organiz
 - `positions`: a map of position ID to `PositionNode`.
 - `tags`: tag definitions (`id`, `name`, and timestamps).
 - `positionTags`: a many-to-many association from position IDs to tag IDs.
+- `reviewSchedule`: per-position spaced-repetition intervals and attempt totals.
 - `currentPositionId`: the position currently shown on the board and in Move Explorer.
 - `selectedTagId`: the optional active tag used when adding positions.
 
@@ -25,6 +26,9 @@ A `PositionNode` stores its FEN, optional position comment/evaluation, and outgo
 - Tags are separate from positions. One position may have zero or more tags, and one tag may apply to many positions.
 - The active tag is optional and does not filter the graph. When selected, newly added target positions receive that tag. Existing positions can be tagged or untagged from Move Explorer.
 - Deleting a tag removes its position associations and clears it if it is the active tag.
+- Study mode accepts one or more tags and includes positions tagged with **any** selected tag. A position is studyable only when it has at least one outgoing move; any recorded outgoing move is accepted as a correct answer. Study attempts do not add graph moves.
+- Review history belongs to the shared position, not a tag, so a transposed position has one schedule across all of its tags. New cards are due immediately. The current scheduler uses an SM-2-inspired interval: correct reviews schedule 1 day, then 6 days, then round the previous interval times the ease factor (initially 2.5); a miss resets repetitions and schedules the card in 1 day while reducing ease by 0.2 (minimum 1.3). Attempts, successes, failures, last-review time, and due time are persisted and included in export/import.
+- Only due positions are offered. Missed cards are therefore not repeated in the same session; if no selected cards are due, study mode reports the next scheduled review time when one exists.
 - Move comments and main-line markers currently belong to the shared edge, not to a tag-specific view. If the same edge needs different annotations or recommendations under different tags, model that as a tag-to-edge association rather than duplicating positions.
 
 ## Persistence
@@ -38,7 +42,9 @@ The browser stores this model under `calicoChessGraphState`; preferences and app
 - Move creation and board navigation: `frontend/src/components/Chessboard.tsx`
 - Graph traversal and current-position tag editing: `frontend/src/components/MoveExplorer.tsx`
 - Tag selection and management UI: `frontend/src/components/TagSelector.tsx` and `frontend/src/components/TagManager.tsx`
+- Spaced-repetition scheduling: `frontend/src/utils/study.ts`; study UI and move checking: `frontend/src/components/StudyMode.tsx`
 
 ## Considerations for future changes
 
 The halfmove clock is excluded from node identity, although it can affect the fifty-move draw rule. If the app begins modeling rule-sensitive game histories or training outcomes, revisit whether that context belongs on a position, path, or separate game-state record. Likewise, keep tag-specific move preferences out of shared edges if those preferences can differ by tag.
+The interval policy is deliberately isolated in `utils/study.ts` and covered by focused tests so the scheduling algorithm can be replaced without changing the graph or study UI.

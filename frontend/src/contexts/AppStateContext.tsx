@@ -1,6 +1,7 @@
 import { createContext, useContext, useState, useEffect } from 'react'
 import type { ReactNode } from 'react'
 import type { AppState, Theme } from '../utils/appState'
+import { gradePositionReview } from '../utils/study'
 import { 
   loadState, 
   saveState, 
@@ -31,6 +32,7 @@ interface AppStateContextType {
   deleteTag: (id: string) => void
   selectTag: (id: string | null) => void
   togglePositionTag: (positionId: string, tagId: string) => void
+  recordStudyAttempt: (positionId: string, succeeded: boolean) => void
   addMove: (fromPositionId: string, targetFen: string, san: string, uci: string) => string
   navigateToPosition: (positionId: string) => void
   exportAppState: () => void
@@ -215,6 +217,21 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     })
   }
 
+  const recordStudyAttempt = (positionId: string, succeeded: boolean) => {
+    setState(prev => {
+      if (!prev.positions[positionId]) {
+        throw new Error(`Position "${positionId}" does not exist`)
+      }
+      return {
+        ...prev,
+        reviewSchedule: {
+          ...prev.reviewSchedule,
+          [positionId]: gradePositionReview(prev.reviewSchedule[positionId], succeeded)
+        }
+      }
+    })
+  }
+
   const addMove = (fromPositionId: string, targetFen: string, san: string, uci: string): string => {
     const targetPositionId = positionIdFromFen(targetFen)
     setState(prev => {
@@ -289,6 +306,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
         deleteTag,
         selectTag,
         togglePositionTag,
+        recordStudyAttempt,
         addMove,
         navigateToPosition,
         exportAppState,

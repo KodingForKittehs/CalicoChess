@@ -10,13 +10,17 @@ interface ChessboardProps {
   darkSquareColor?: string;
   boardSize?: number;
   onBoardSizeChange?: (size: number) => void;
+  trainingMode?: boolean;
+  onTrainingMove?: (uci: string) => void;
 }
 
 const Chessboard: React.FC<ChessboardProps> = ({ 
   lightSquareColor = '#f0d9b5', 
   darkSquareColor = '#b58863',
   boardSize = 560,
-  onBoardSizeChange
+  onBoardSizeChange,
+  trainingMode = false,
+  onTrainingMove
 }) => {
   const { state, currentTheme, addMove, navigateToPosition, updateBoardOrientation } = useAppState();
   const [moveHistory, setMoveHistory] = useState<Array<{
@@ -44,6 +48,11 @@ const Chessboard: React.FC<ChessboardProps> = ({
       return false;
     }
     if (!move) return false;
+
+    if (trainingMode) {
+      onTrainingMove?.(`${move.from}${move.to}${move.promotion || ''}`);
+      return false;
+    }
 
     const targetPositionId = addMove(
       state.currentPositionId,
@@ -109,7 +118,7 @@ const Chessboard: React.FC<ChessboardProps> = ({
         backgroundColor: currentTheme.cardBackground 
       }}
     >
-      <div className="editing-mode-controls">
+      {!trainingMode && <div className="editing-mode-controls">
         <div className="editing-mode-indicator" style={{ color: currentTheme.foreground }}>
           ✏️ Shared graph - Make moves to add positions
         </div>
@@ -153,7 +162,7 @@ const Chessboard: React.FC<ChessboardProps> = ({
             ⇅ Flip
           </button>
         </div>
-      </div>
+      </div>}
       <div className="resizable-wrapper">
         <ReactChessboard 
           options={{

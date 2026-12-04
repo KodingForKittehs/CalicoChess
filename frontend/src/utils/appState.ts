@@ -53,12 +53,24 @@ export interface PositionTag {
   updatedAt: string
 }
 
+export interface PositionReview {
+  repetitions: number
+  intervalDays: number
+  easeFactor: number
+  dueAt: string
+  attempts: number
+  successes: number
+  failures: number
+  lastReviewedAt: string
+}
+
 export interface AppState {
   version: string
   preferences: BoardPreferences
   positions: Record<string, PositionNode>
   tags: PositionTag[]
   positionTags: Record<string, string[]>
+  reviewSchedule: Record<string, PositionReview>
   selectedTagId: string | null
   currentPositionId: string
   lastModified: string
@@ -139,6 +151,7 @@ export const DEFAULT_STATE: AppState = {
   },
   tags: [],
   positionTags: {},
+  reviewSchedule: {},
   selectedTagId: null,
   currentPositionId: INITIAL_POSITION_ID,
   lastModified: new Date().toISOString()
@@ -169,6 +182,7 @@ export function loadState(): AppState {
         positions,
         tags: parsed.tags || [],
         positionTags: parsed.positionTags || {},
+        reviewSchedule: parsed.reviewSchedule || {},
         currentPositionId: positions[parsed.currentPositionId] ? parsed.currentPositionId : INITIAL_POSITION_ID
       }
     }
@@ -312,6 +326,7 @@ export function importState(): Promise<AppState> {
             },
             tags: importedState.tags,
             positionTags: importedState.positionTags,
+            reviewSchedule: importedState.reviewSchedule || {},
             currentPositionId: (
               importedState.currentPositionId &&
               importedState.positions[importedState.currentPositionId]

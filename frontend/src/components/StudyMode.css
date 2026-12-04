@@ -1,0 +1,116 @@
+.study-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: rgba(0, 0, 0, 0.55);
+}
+
+.study-setup,
+.study-panel {
+  overflow: hidden;
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+}
+
+.study-setup {
+  width: min(440px, 100%);
+}
+
+.study-session {
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 1.5rem;
+  flex-wrap: wrap;
+  width: 100%;
+}
+
+.study-panel {
+  width: min(360px, 100%);
+  min-height: 220px;
+}
+
+.study-panel-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.75rem 1rem;
+  color: #ffffff;
+}
+
+.study-panel-header h2 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.study-panel-header button {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: 1.5rem;
+  cursor: pointer;
+}
+
+.study-panel-content {
+  padding: 1rem;
+}
+
+.study-tag-list {
+  display: grid;
+  gap: 0.5rem;
+  margin: 1rem 0;
+}
+
+.study-tag-list label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.study-setup-actions {
+  display: flex;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+
+.study-action {
+  padding: 0.6rem 0.9rem;
+  border: 0;
+  border-radius: 5px;
+  background: #4b6cb7;
+  color: #ffffff;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.study-action:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.study-action.secondary {
+  background: #666666;
+}
+
+.study-result {
+  margin: 1rem 0;
+  padding: 0.75rem;
+  border-radius: 5px;
+}
+
+.study-result.success {
+  background: rgba(46, 125, 50, 0.15);
+}
+
+.study-result.failure {
+  background: rgba(198, 40, 40, 0.15);
+}
+
+.study-statistics {
+  margin-top: 1.5rem;
+  font-size: 0.9rem;
+}

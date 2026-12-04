@@ -1,0 +1,130 @@
+import { fireEvent, screen, waitFor } from '@testing-library/react'
+import { describe, expect, it, vi } from 'vitest'
+import { renderWithProvider } from '../test/testUtils'
+import { DEFAULT_STATE, INITIAL_POSITION_ID, type AppState } from '../utils/appState'
+import type { PositionReview } from '../utils/appState'
+import StudyMode from './StudyMode'
+
+vi.mock('./Chessboard', () => ({
+  default: ({ onTrainingMove }: { onTrainingMove: (uci: string) => void }) => (
+    <>
+      <button onClick={() => onTrainingMove('e2e4')}>Submit recorded move</button>
+      <button onClick={() => onTrainingMove('e2e3')}>Submit unrecorded move</button>
+    </>
+  )
+}))
+
+const tag = { id: 'tag-white', name: 'White', createdAt: '', updatedAt: '' }
+const positionId = 'study-position'
+const position = {
+  id: positionId,
+  fen: DEFAULT_STATE.positions[INITIAL_POSITION_ID].fen,
+  moves: [{ san: 'e4', uci: 'e2e4', targetPositionId: INITIAL_POSITION_ID }]
+}
+
+function makeState(reviewSchedule: Record<string, PositionReview> = {}): Partial<AppState> {
+  return {
+    tags: [tag],
+    positions: { ...DEFAULT_STATE.positions, [positionId]: position },
+    positionTags: { [positionId]: [tag.id] },
+    reviewSchedule
+  }
+}
+
+describe('StudyMode', () => {
+  it('renders nothing when setup and study are closed', () => {
+    const { container } = renderWithProvider(
+      <StudyMode isOpen={false} isActive={false} onStart={vi.fn()} onEnd={vi.fn()} onClose={vi.fn()} />
+    )
+    expect(container).toBeEmptyDOMElement()
+  })
+
+  it('filters by selected tags, records a correct move, and advances to the next due card', async () => {
+    const onStart = vi.fn()
+    const onEnd = vi.fn()
+    const onClose = vi.fn()
+    const { rerender } = renderWithProvider(
+      <StudyMode isOpen isActive={false} onStart={onStart} onEnd={onEnd} onClose={onClose} />,
+      makeState()
+    )
+
+    expect(screen.getByText('0 positions due now')).toBeInTheDocument()
+    fireEvent.click(screen.getByLabelText('White'))
+    expect(screen.getByText('1 positions due now')).toBeInTheDocument()
+    fireEvent.click(screen.getByText('Start study'))
+    expect(onStart).toHaveBeenCalledOnce()
+
+    rerender(<StudyMode isOpen={false} isActive onStart={onStart} onEnd={onEnd} onClose={onClose} />)
+    expect(screen.getByText('Studying: White')).toBeInTheDocument()
+    fireEvent.click(screen.getByText('Submit recorded move'))
+    expect(screen.getByRole('status')).toHaveTextContent('Correct!')
+    fireEvent.click(screen.getByText('Next position'))
+    expect(screen.getByTestId('study-caught-up')).toHaveTextContent('No selected positions are due now.')
+    fireEvent.click(screen.getByText('End study'))
+    expect(onEnd).toHaveBeenCalledOnce()
+
+    await waitFor(() => {
+      const state = JSON.parse(localStorage.getItem('calicoChessGraphState') || '{}')
+      expect(state.reviewSchedule[positionId]).toMatchObject({ successes: 1, failures: 0 })
+    })
+  })
+
+  it('reports misses and due dates, and handles empty tag selection', () => {
+    const futureReview: PositionReview = {
+      repetitions: 1,
+      intervalDays: 1,
+      easeFactor: 2.5,
+      dueAt: '2999-01-01T00:00:00.000Z',
+      attempts: 1,
+      successes: 1,
+      failures: 0,
+      lastReviewedAt: '2026-01-01T00:00:00.000Z'
+    }
+    const onStart = vi.fn()
+    const view = renderWithProvider(
+      <StudyMode isOpen isActive={false} onStart={onStart} onEnd={vi.fn()} onClose={vi.fn()} />,
+      makeState({ [positionId]: futureReview })
+    )
+
+    expect(screen.getByText('0 positions due now')).toBeInTheDocument()
+    fireEvent.click(screen.getByLabelText('White'))
+    fireEvent.click(screen.getByText('Start study'))
+    view.rerender(
+      <StudyMode isOpen={false} isActive onStart={onStart} onEnd={vi.fn()} onClose={vi.fn()} />
+    )
+    expect(screen.getByTestId('study-caught-up')).toHaveTextContent('Next review:')
+
+    view.unmount()
+    const onClose = vi.fn()
+    const dueView = renderWithProvider(
+      <StudyMode isOpen isActive={false} onStart={onStart} onEnd={vi.fn()} onClose={onClose} />,
+      makeState()
+    )
+    fireEvent.click(screen.getByLabelText('White'))
+    fireEvent.click(screen.getByText('Start study'))
+    dueView.rerender(
+      <StudyMode isOpen={false} isActive onStart={onStart} onEnd={vi.fn()} onClose={vi.fn()} />
+    )
+    fireEvent.click(screen.getByText('Submit unrecorded move'))
+    expect(screen.getByRole('status')).toHaveTextContent('Not in your repertoire. Recorded moves: e4')
+
+    dueView.rerender(
+      <StudyMode isOpen isActive={false} onStart={onStart} onEnd={vi.fn()} onClose={onClose} />
+    )
+    expect(screen.getByText('Choose tags to study')).toBeInTheDocument()
+    fireEvent.click(screen.getByText('Cancel'))
+    expect(onClose).toHaveBeenCalledOnce()
+    dueView.unmount()
+
+    const emptyOnClose = vi.fn()
+    const emptyView = renderWithProvider(
+      <StudyMode isOpen isActive={false} onStart={onStart} onEnd={vi.fn()} onClose={emptyOnClose} />,
+      { ...makeState(), tags: [] }
+    )
+    expect(screen.getByText(/No tags yet/)).toBeInTheDocument()
+    expect(screen.getByText('Start study')).toBeDisabled()
+    fireEvent.click(screen.getByText('Cancel'))
+    expect(emptyOnClose).toHaveBeenCalledOnce()
+    emptyView.unmount()
+  })
+})

@@ -17,6 +17,7 @@ function TestComponent() {
     deleteTag,
     selectTag,
     togglePositionTag,
+    recordStudyAttempt,
     addMove,
     navigateToPosition,
     resetAppState
@@ -41,6 +42,7 @@ function TestComponent() {
       <button onClick={() => tag && deleteTag(tag.id)}>Delete Tag</button>
       <button onClick={() => tag && selectTag(tag.id)}>Select Tag</button>
       <button onClick={() => tag && togglePositionTag(INITIAL_POSITION_ID, tag.id)}>Toggle Position Tag</button>
+      <button onClick={() => recordStudyAttempt(INITIAL_POSITION_ID, true)}>Record Study Success</button>
       <button onClick={() => {
         const targetId = addMove(INITIAL_POSITION_ID, afterE4Fen, 'e4', 'e2e4')
         navigateToPosition(targetId)
@@ -137,6 +139,22 @@ describe('AppStateContext', () => {
     await waitFor(() => {
       const state = JSON.parse(localStorage.getItem('calicoChessGraphState') || '{}')
       expect(state.positionTags[INITIAL_POSITION_ID]).toEqual([])
+    })
+  })
+
+  it('persists spaced-repetition attempt outcomes', async () => {
+    renderWithProvider(<TestComponent />)
+    fireEvent.click(screen.getByText('Record Study Success'))
+
+    await waitFor(() => {
+      const state = JSON.parse(localStorage.getItem('calicoChessGraphState') || '{}')
+      expect(state.reviewSchedule[INITIAL_POSITION_ID]).toMatchObject({
+        attempts: 1,
+        successes: 1,
+        failures: 0,
+        repetitions: 1,
+        intervalDays: 1
+      })
     })
   })
 

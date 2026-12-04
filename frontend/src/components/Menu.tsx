@@ -5,9 +5,11 @@ interface MenuProps {
   onSettings?: () => void
   onTags?: () => void
   onSelectTag?: () => void
+  onStudy?: () => void
+  isStudying?: boolean
 }
 
-function Menu({ onSettings, onTags, onSelectTag }: MenuProps) {
+function Menu({ onSettings, onTags, onSelectTag, onStudy, isStudying = false }: MenuProps) {
   const { state, currentTheme } = useAppState()
   const selectedTag = state.selectedTagId
     ? state.tags.find(tag => tag.id === state.selectedTagId)
@@ -22,7 +24,7 @@ function Menu({ onSettings, onTags, onSelectTag }: MenuProps) {
       }}
     >
       <div className="menu-section">
-        <button 
+        <button
           className="menu-button active-tag-button"
           onClick={onSelectTag}
           style={{
@@ -34,6 +36,17 @@ function Menu({ onSettings, onTags, onSelectTag }: MenuProps) {
           {selectedTag ? `Active tag: ${selectedTag.name}` : 'No active tag'}
         </button>
         
+        <button
+          className="menu-button"
+          onClick={onStudy}
+          style={{
+            backgroundColor: currentTheme.accent,
+            borderColor: currentTheme.accent,
+            color: '#ffffff'
+          }}
+        >
+          {isStudying ? 'End Study' : 'Study Positions'}
+        </button>
         <button 
           className="menu-button" 
           onClick={onTags}
