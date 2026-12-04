@@ -18,6 +18,16 @@ cd frontend && npm run test:coverage -- --run
 - **State Management**: React Context API with localStorage persistence
 - **Testing**: Vitest with React Testing Library
 
+## Project Documentation and Decisions
+
+- Start with [`docs/README.md`](../docs/README.md) for the documentation index and current architectural context.
+- Keep current behavior and data-model invariants in `docs/specs/`.
+- Record significant architectural choices and their rationale in `docs/adr/`.
+- When a code change materially affects the data model, persistence/import format, architecture, or user-facing workflows, update the relevant spec in the same change.
+- Add an ADR for a new consequential decision. Treat accepted ADRs as historical records: supersede them with a new ADR rather than silently rewriting the original rationale.
+- If implementation and documentation disagree, verify the intended behavior, then update the docs or code so they agree. Do not preserve obsolete descriptions for compatibility unless the product requires it.
+- Keep docs concise and actionable; do not create an ADR for routine implementation details.
+
 ## Code Standards
 
 - Use TypeScript with strict mode

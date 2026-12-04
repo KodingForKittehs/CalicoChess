@@ -6,10 +6,12 @@ https://kodingforkittehs.github.io/CalicoChess/
 Keeps the positions you like to play close by for easy study and review
 
 ## Features
-- Tagging positions for easy organization
-- Importing and exporting repertoires in PGN format
+- Shared position graph with moves connecting positions
+- Tagging positions for organization
 - Visual board interface for position review
-- Repertoires and preferences are stored in the browser
+- Positions, tags, and preferences are stored in the browser and can be exported/imported as app state
+
+See [`docs/README.md`](./docs/README.md) for the current data-model spec and architecture decision records.
 
 ## Development
 
