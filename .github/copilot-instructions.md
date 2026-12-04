@@ -15,7 +15,6 @@ cd frontend && npm run test:coverage -- --run
 ## Project Structure
 
 - **Frontend**: React + TypeScript + Vite application in `/frontend`
-- **Backend**: Python chess engine in `/backend`
 - **State Management**: React Context API with localStorage persistence
 - **Testing**: Vitest with React Testing Library
 

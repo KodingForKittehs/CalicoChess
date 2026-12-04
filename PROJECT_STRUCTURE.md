@@ -1,43 +1,26 @@
 # CalicoChess
 
-A chess application with a Python backend and TypeScript React frontend.
+CalicoChess is a browser-based chess repertoire application built with React, TypeScript, and Vite. Its chess rules are handled in the frontend, and repertoires and preferences are persisted in browser local storage.
 
 ## Project Structure
 
 ```
 CalicoChess/
-├── backend/           # Python backend for managing long-term state
-│   ├── src/          # Source code
-│   ├── tests/        # Test files
-│   └── requirements.txt
-└── frontend/         # TypeScript React SPA
-    └── src/
-        └── components/
-            └── Chessboard.tsx
+├── frontend/
+│   ├── public/         # Static assets
+│   └── src/
+│       ├── components/ # Chessboard and repertoire UI
+│       ├── contexts/   # Application state
+│       └── utils/      # Browser-side state and chess helpers
+└── .github/workflows/  # Frontend build and deployment
 ```
 
-## Backend Setup
-
-```bash
-cd backend
-python -m venv venv
-source venv/bin/activate  # On Windows: venv\Scripts\activate
-pip install -r requirements.txt
-```
-
-## Frontend Setup
-
-The frontend is already installed. To run the development server:
+## Development
 
 ```bash
 cd frontend
+npm install
 npm run dev
 ```
 
-The app will be available at `http://localhost:5173/`
-
-## Features
-
-- Basic 8x8 chessboard with standard starting position
-- Unicode chess pieces
-- Responsive design with hover effects
+The app is available at `http://localhost:5173/`.
