@@ -10,30 +10,14 @@
 
 .move-explorer-header {
   background: rgba(0, 0, 0, 0.05);
-  padding: 12px 16px;
+  padding: 8px 10px;
   font-weight: 600;
+  font-size: 16px;
   border-bottom: 1px solid rgba(0, 0, 0, 0.1);
   display: flex;
-  justify-content: space-between;
+  justify-content: flex-start;
   align-items: center;
-}
-
-.move-explorer-header h3 {
-  margin: 0;
-  font-size: 18px;
-}
-
-.back-button {
-  border: none;
-  padding: 6px 12px;
-  border-radius: 4px;
-  cursor: pointer;
-  font-size: 14px;
-  transition: opacity 0.2s;
-}
-
-.back-button:hover {
-  opacity: 0.8;
+  gap: 4px;
 }
 
 .move-explorer-content {
@@ -49,9 +33,7 @@
 
 .move-explorer-tabs {
   display: flex;
-  gap: 8px;
-  border-bottom: 1px solid rgba(0, 0, 0, 0.15);
-  margin-bottom: 12px;
+  gap: 2px;
   flex-shrink: 0;
 }
 
@@ -59,13 +41,13 @@
   border: 0;
   border-bottom: 2px solid transparent;
   background: transparent;
-  padding: 6px 8px;
+  padding: 6px 4px;
   font: inherit;
   cursor: pointer;
 }
 
 .move-explorer-tab[aria-selected='true'] {
-  font-weight: 600;
+  font-weight: 700;
 }
 
 .move-explorer-panel {

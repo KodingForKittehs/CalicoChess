@@ -23,7 +23,7 @@ describe('App', () => {
 
   it('renders MoveExplorer component', () => {
     renderWithProvider(<App />)
-    expect(screen.getByText('Move Explorer')).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: 'Move Tree' })).toBeInTheDocument()
   })
 
   it('opens settings modal when Settings button is clicked', () => {

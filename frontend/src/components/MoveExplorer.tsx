@@ -62,10 +62,6 @@ const MoveExplorer: React.FC = () => {
     navigateToPosition(targetNodeId)
   }
 
-  const handleBackToRoot = () => {
-    navigateToPosition(INITIAL_POSITION_ID)
-  }
-
   const renderMoveTree = (
     nodeId: string,
     moveNumber: number = 1,
@@ -137,25 +133,11 @@ const MoveExplorer: React.FC = () => {
       }}
     >
       <div className="move-explorer-header" style={{ backgroundColor: currentTheme.headerBackground }}>
-        <h3>Move Explorer</h3>
-        {currentPositionId !== INITIAL_POSITION_ID && (
-          <button
-            className="back-button"
-            onClick={handleBackToRoot}
-            style={{ backgroundColor: currentTheme.accent, color: '#ffffff' }}
-            title="Back to starting position"
-          >
-            ⟲
-          </button>
-        )}
-      </div>
-
-      <div className="move-explorer-content">
         <div className="move-explorer-tabs" role="tablist" aria-label="Move Explorer views">
           {([
-            ['moves', 'Moves'],
+            ['moves', 'Move Tree'],
             ['details', 'Details'],
-            ['edges', 'Edges']
+            ['edges', 'Connections']
           ] as const).map(([view, label]) => (
             <button
               key={view}
@@ -175,7 +157,9 @@ const MoveExplorer: React.FC = () => {
             </button>
           ))}
         </div>
+      </div>
 
+      <div className="move-explorer-content">
         <div
           id="move-explorer-panel"
           className="move-explorer-panel"

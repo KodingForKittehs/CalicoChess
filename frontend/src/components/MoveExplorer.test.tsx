@@ -39,20 +39,23 @@ describe('MoveExplorer', () => {
   it('renders the shared move graph and prevents infinite traversal on cycles', () => {
     renderWithProvider(<MoveExplorer />, graphState())
 
-    expect(screen.getByText('Move Explorer')).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: 'Move Tree' })).toBeInTheDocument()
+    expect(screen.queryByText('Move Explorer')).not.toBeInTheDocument()
     expect(screen.getByText('1.')).toBeInTheDocument()
     expect(screen.getByText('e4')).toBeInTheDocument()
     expect(screen.getByText('e5')).toBeInTheDocument()
     expect(screen.getByText('Nf3')).toBeInTheDocument()
   })
 
-  it('navigates through edges and returns to the graph root', () => {
+  it('navigates through the move graph and switches views from the header', () => {
     const { container } = renderWithProvider(<MoveExplorer />, graphState(INITIAL_POSITION_ID))
     fireEvent.click(screen.getByText('e4'))
     expect(screen.getByText('e4')).toHaveClass('current-position')
 
-    fireEvent.click(screen.getByTitle('Back to starting position'))
-    expect(container.querySelector('.back-button')).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('tab', { name: 'Details' }))
+    expect(container.querySelector('.move-explorer-header [role="tablist"]')).toBeInTheDocument()
+    expect(container.querySelector('.move-explorer-content [role="tablist"]')).not.toBeInTheDocument()
+    expect(screen.getByText('Current Position')).toBeInTheDocument()
   })
 
   it('assigns tags to the current position', () => {
@@ -86,7 +89,7 @@ describe('MoveExplorer', () => {
 
   it('shows incoming and outgoing edges for the current position', () => {
     renderWithProvider(<MoveExplorer />, graphState())
-    fireEvent.click(screen.getByRole('tab', { name: 'Edges' }))
+    fireEvent.click(screen.getByRole('tab', { name: 'Connections' }))
 
     expect(screen.getByText('Moves into this position')).toBeInTheDocument()
     expect(screen.getByText('Moves out of this position')).toBeInTheDocument()
@@ -96,7 +99,7 @@ describe('MoveExplorer', () => {
 
   it('navigates to the source position from an incoming edge', () => {
     renderWithProvider(<MoveExplorer />, graphState())
-    fireEvent.click(screen.getByRole('tab', { name: 'Edges' }))
+    fireEvent.click(screen.getByRole('tab', { name: 'Connections' }))
     fireEvent.click(screen.getByRole('button', { name: 'From position' }))
 
     expect(JSON.parse(localStorage.getItem('calicoChessGraphState') || '{}').currentPositionId)
