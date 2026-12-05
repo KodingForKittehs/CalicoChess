@@ -1,9 +1,13 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Chessboard as ReactChessboard } from 'react-chessboard';
-import { Chess } from 'chess.js';
+import { Chess, type Square } from 'chess.js';
 import { useAppState } from '../contexts/AppStateContext';
 import { INITIAL_POSITION_FEN, INITIAL_POSITION_ID } from '../utils/appState';
 import './Chessboard.css';
+
+function isSquare(square: string): square is Square {
+  return /^[a-h][1-8]$/.test(square);
+}
 
 interface ChessboardProps {
   lightSquareColor?: string;
@@ -27,21 +31,25 @@ const Chessboard: React.FC<ChessboardProps> = ({
     fromPositionId: string
     toPositionId: string
   }>>([]);
+  const [selectedSquare, setSelectedSquare] = useState<Square | null>(null);
   const isDraggingRef = useRef(false);
   const startPosRef = useRef({ x: 0, y: 0, size: 0 });
   const currentPosition = state.positions[state.currentPositionId];
   const orientation = state.preferences.boardOrientation || 'white';
   const canUndo = moveHistory[moveHistory.length - 1]?.toPositionId === state.currentPositionId;
 
-  function onDrop(args: { piece: unknown; sourceSquare: string; targetSquare: string | null }): boolean {
-    if (!args.targetSquare || !currentPosition) return false;
+  useEffect(() => {
+    setSelectedSquare(null);
+  }, [state.currentPositionId]);
 
+  function makeMove(sourceSquare: string, targetSquare: string): boolean {
+    if (!currentPosition) return false;
     const game = new Chess(currentPosition.fen);
     let move;
     try {
       move = game.move({
-        from: args.sourceSquare,
-        to: args.targetSquare,
+        from: sourceSquare,
+        to: targetSquare,
         promotion: 'q' // Always promote to queen for simplicity
       });
     } catch {
@@ -49,6 +57,7 @@ const Chessboard: React.FC<ChessboardProps> = ({
     }
     if (!move) return false;
 
+    setSelectedSquare(null);
     if (trainingMode) {
       onTrainingMove?.(`${move.from}${move.to}${move.promotion || ''}`);
       return false;
@@ -67,6 +76,53 @@ const Chessboard: React.FC<ChessboardProps> = ({
     navigateToPosition(targetPositionId);
 
     return true;
+  }
+
+  function onDrop(args: { piece: unknown; sourceSquare: string; targetSquare: string | null }): boolean {
+    setSelectedSquare(null);
+    if (!args.targetSquare) return false;
+    return makeMove(args.sourceSquare, args.targetSquare);
+  }
+
+  function onSquareClick(square: string, pieceType: string | null) {
+    if (!isSquare(square) || !currentPosition) return;
+    const clickedSquare = square;
+
+    if (selectedSquare === clickedSquare) {
+      setSelectedSquare(null);
+      return;
+    }
+
+    if (selectedSquare) {
+      const game = new Chess(currentPosition.fen);
+      const isLegalDestination = game
+        .moves({ square: selectedSquare, verbose: true })
+        .some(move => move.to === clickedSquare);
+      if (isLegalDestination) {
+        makeMove(selectedSquare, clickedSquare);
+        return;
+      }
+
+      if (pieceType?.[0] === game.turn()) {
+        setSelectedSquare(clickedSquare);
+      }
+      return;
+    }
+
+    if (pieceType && pieceType[0] === new Chess(currentPosition.fen).turn()) {
+      setSelectedSquare(clickedSquare);
+    }
+  }
+
+  const squareStyles: Record<string, React.CSSProperties> = {};
+  if (selectedSquare && currentPosition) {
+    squareStyles[selectedSquare] = { backgroundColor: 'rgba(255, 215, 0, 0.55)' };
+    const game = new Chess(currentPosition.fen);
+    for (const move of game.moves({ square: selectedSquare, verbose: true })) {
+      squareStyles[move.to] = move.captured
+        ? { boxShadow: 'inset 0 0 0 4px rgba(0, 0, 0, 0.3)' }
+        : { backgroundImage: 'radial-gradient(rgba(0, 0, 0, 0.25) 18%, transparent 20%)' };
+    }
   }
 
   function handleReset() {
@@ -120,7 +176,7 @@ const Chessboard: React.FC<ChessboardProps> = ({
     >
       {!trainingMode && <div className="editing-mode-controls">
         <div className="editing-mode-indicator" style={{ color: currentTheme.foreground }}>
-          ✏️ Shared graph - Make moves to add positions
+          ✏️ Shared graph - Click a source, then destination, or drag to move
         </div>
         <div className="editing-mode-buttons">
           <button
@@ -168,6 +224,8 @@ const Chessboard: React.FC<ChessboardProps> = ({
           options={{
             position: currentPosition?.fen || INITIAL_POSITION_FEN,
             onPieceDrop: onDrop,
+            onSquareClick: ({ piece, square }) => onSquareClick(square, piece?.pieceType || null),
+            squareStyles,
             boardOrientation: orientation,
             boardStyle: { 
               width: `${boardSize}px`,

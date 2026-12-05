@@ -8,14 +8,37 @@ vi.mock('react-chessboard', () => ({
   Chessboard: ({ options }: {
     options: {
       onPieceDrop?: (args: { piece: string; sourceSquare: string; targetSquare: string | null }) => boolean
+      onSquareClick?: (args: { piece: { pieceType: string } | null; square: string }) => void
+      squareStyles?: Record<string, {
+        backgroundColor?: string
+        backgroundImage?: string
+        boxShadow?: string
+      }>
     }
   }) => (
-    <button
-      data-testid="mock-board"
-      onClick={() => options.onPieceDrop?.({ piece: 'wP', sourceSquare: 'e2', targetSquare: 'e4' })}
-    >
-      Board
-    </button>
+    <>
+      <button
+        data-testid="mock-board"
+        onClick={() => options.onPieceDrop?.({ piece: 'wP', sourceSquare: 'e2', targetSquare: 'e4' })}
+      >
+        Board
+      </button>
+      {['e2', 'd2', 'e4', 'd4', 'e7', 'not-a-square'].map(square => (
+        <button
+          key={square}
+          data-testid={`square-${square}`}
+          data-highlighted={Boolean(options.squareStyles?.[square])}
+          onClick={() => options.onSquareClick?.({
+            piece: ['e2', 'd2'].includes(square)
+              ? { pieceType: 'wP' }
+              : square === 'e7' ? { pieceType: 'bP' } : null,
+            square
+          })}
+        >
+          {square}
+        </button>
+      ))}
+    </>
   )
 }))
 
@@ -84,13 +107,62 @@ describe('Chessboard', () => {
     expect(screen.getByTitle('Undo last move')).toBeDisabled()
   })
 
+  it('moves by selecting a source square and clicking a legal destination', async () => {
+    renderWithProvider(<Chessboard />)
+
+    fireEvent.click(screen.getByTestId('square-e2'))
+    expect(screen.getByTestId('square-e2')).toHaveAttribute('data-highlighted', 'true')
+    expect(screen.getByTestId('square-e4')).toHaveAttribute('data-highlighted', 'true')
+
+    fireEvent.click(screen.getByTestId('square-d4'))
+    expect(screen.getByTestId('square-e2')).toHaveAttribute('data-highlighted', 'true')
+
+    fireEvent.click(screen.getByTestId('square-e4'))
+    const { waitFor } = await import('@testing-library/react')
+    await waitFor(() => {
+      const state = JSON.parse(localStorage.getItem('calicoChessGraphState') || '{}')
+      expect(Object.keys(state.positions)).toHaveLength(2)
+      expect(state.positions[Object.keys(state.positions).find(id => id !== state.currentPositionId)].moves[0].san)
+        .toBe('e4')
+    })
+    expect(screen.getByTestId('square-e2')).toHaveAttribute('data-highlighted', 'false')
+  })
+
+  it('lets you deselect or switch the selected source square', async () => {
+    renderWithProvider(<Chessboard />)
+
+    fireEvent.click(screen.getByTestId('square-not-a-square'))
+    fireEvent.click(screen.getByTestId('square-e4'))
+    fireEvent.click(screen.getByTestId('square-e7'))
+    expect(screen.getByTestId('square-e2')).toHaveAttribute('data-highlighted', 'false')
+
+    fireEvent.click(screen.getByTestId('square-e2'))
+    fireEvent.click(screen.getByTestId('square-e2'))
+    expect(screen.getByTestId('square-e2')).toHaveAttribute('data-highlighted', 'false')
+
+    fireEvent.click(screen.getByTestId('square-e2'))
+    fireEvent.click(screen.getByTestId('square-d2'))
+    expect(screen.getByTestId('square-e2')).toHaveAttribute('data-highlighted', 'false')
+    expect(screen.getByTestId('square-d2')).toHaveAttribute('data-highlighted', 'true')
+
+    fireEvent.click(screen.getByTestId('square-d4'))
+    const { waitFor } = await import('@testing-library/react')
+    await waitFor(() => {
+      const state = JSON.parse(localStorage.getItem('calicoChessGraphState') || '{}')
+      expect(Object.keys(state.positions)).toHaveLength(2)
+      expect(state.positions[Object.keys(state.positions).find(id => id !== state.currentPositionId)].moves[0].san)
+        .toBe('d4')
+    })
+  })
+
   it('submits legal moves for study without changing the graph', () => {
     const onTrainingMove = vi.fn()
     const { container } = renderWithProvider(
       <Chessboard trainingMode onTrainingMove={onTrainingMove} />
     )
 
-    fireEvent.click(screen.getByTestId('mock-board'))
+    fireEvent.click(screen.getByTestId('square-e2'))
+    fireEvent.click(screen.getByTestId('square-e4'))
 
     expect(onTrainingMove).toHaveBeenCalledWith('e2e4')
     expect(container.querySelector('.editing-mode-controls')).not.toBeInTheDocument()
