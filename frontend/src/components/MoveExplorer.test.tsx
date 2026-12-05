@@ -137,10 +137,11 @@ describe('MoveExplorer', () => {
     expect(screen.getByText('e5')).toBeInTheDocument()
   })
 
-  it('navigates to the source position from an incoming edge', () => {
+  it('navigates to the source position when clicking an incoming move', () => {
     renderWithProvider(<MoveExplorer />, graphState())
     fireEvent.click(screen.getByRole('tab', { name: 'Connections' }))
-    fireEvent.click(screen.getByRole('button', { name: 'From position' }))
+    expect(screen.queryByRole('button', { name: 'From position' })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'e4' }))
 
     expect(JSON.parse(localStorage.getItem('calicoChessGraphState') || '{}').currentPositionId)
       .toBe(INITIAL_POSITION_ID)

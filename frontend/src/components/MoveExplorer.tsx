@@ -235,11 +235,14 @@ const MoveExplorer: React.FC = () => {
                 <h4 id="incoming-edges-heading">Moves into this position</h4>
                 {incomingMoves.length > 0 ? incomingMoves.map(({ sourcePosition, move }) => (
                   <div className="edge-entry" key={`${sourcePosition.id}-${move.uci}`}>
-                    <span className="edge-move">{move.san}</span>
-                    {move.comment && <span className="move-comment">{move.comment}</span>}
-                    <button type="button" onClick={() => handleMoveClick(sourcePosition.id)}>
-                      From position
+                    <button
+                      type="button"
+                      className="edge-move"
+                      onClick={() => handleMoveClick(sourcePosition.id)}
+                    >
+                      {move.san}
                     </button>
+                    {move.comment && <span className="move-comment">{move.comment}</span>}
                   </div>
                 )) : <p className="placeholder-text">No moves lead into this position.</p>}
               </section>
@@ -255,7 +258,6 @@ const MoveExplorer: React.FC = () => {
                     >
                       {move.san}
                     </button>
-                    {move.isMainLine && <span className="edge-main-line">Main line</span>}
                     {move.comment && <span className="move-comment">{move.comment}</span>}
                   </div>
                 )) : <p className="placeholder-text">No moves lead out of this position.</p>}
