@@ -178,6 +178,19 @@ describe('MoveExplorer', () => {
     }
   })
 
+  it('opens the current position in Lichess analysis', () => {
+    renderWithProvider(<MoveExplorer />, graphState())
+    fireEvent.click(screen.getByRole('tab', { name: 'Details' }))
+
+    const analysisLink = screen.getByRole('link', { name: 'Open position in Lichess analysis' })
+    expect(analysisLink).toHaveAttribute(
+      'href',
+      'https://lichess.org/analysis/fromPosition/rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR_b_KQkq_e3_0_1'
+    )
+    expect(analysisLink).toHaveAttribute('target', '_blank')
+    expect(analysisLink).toHaveAttribute('rel', 'noopener noreferrer')
+  })
+
   it('shows incoming and outgoing edges for the current position', () => {
     renderWithProvider(<MoveExplorer />, graphState())
     fireEvent.click(screen.getByRole('tab', { name: 'Connections' }))

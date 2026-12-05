@@ -215,6 +215,19 @@ const MoveExplorer: React.FC = () => {
                     <path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3" />
                   </svg>
                 </button>
+                <a
+                  className="lichess-analysis-link"
+                  href={`https://lichess.org/analysis/fromPosition/${currentPosition.fen.replace(/ /g, '_')}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="Open position in Lichess analysis"
+                  title="Open position in Lichess analysis"
+                >
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M14 3h7v7M21 3l-9 9" />
+                    <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+                  </svg>
+                </a>
                 {copyFenStatus && (
                   <span className="copy-fen-status" role="status">
                     {copyFenStatus === 'copied' ? 'FEN copied to clipboard.' : 'Unable to copy FEN.'}
