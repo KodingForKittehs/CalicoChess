@@ -12,10 +12,10 @@ function SettingsModal({
   isOpen,
   onClose
 }: SettingsModalProps) {
-  if (!isOpen) return null
-
   const { state, currentTheme, updateLightSquareColor, updateDarkSquareColor, updateTheme, exportAppState, importAppState, resetAppState, updateSwapBoardExplorer, updateLockWindowResizing } = useAppState()
   const [message, setMessage] = useState<{ text: string; type: 'success' | 'error' } | null>(null)
+
+  if (!isOpen) return null
 
   const presetThemes = [
     { name: 'Classic', light: '#f0d9b5', dark: '#b58863' },
@@ -41,7 +41,7 @@ function SettingsModal({
     try {
       exportAppState()
       showMessage('State exported successfully!', 'success')
-    } catch (error) {
+    } catch {
       showMessage('Failed to export state', 'error')
     }
   }
@@ -62,7 +62,7 @@ function SettingsModal({
       try {
         resetAppState()
         showMessage('Settings reset successfully!', 'success')
-      } catch (error) {
+      } catch {
         showMessage('Failed to reset settings', 'error')
       }
     }

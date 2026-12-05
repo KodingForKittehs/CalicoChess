@@ -19,6 +19,18 @@ describe('SettingsModal', () => {
     expect(container.querySelector('.settings-modal')).not.toBeInTheDocument()
   })
 
+  it('keeps hooks consistent when opening and closing', () => {
+    const { container, rerender } = renderWithProvider(
+      <SettingsModal isOpen={true} onClose={mockOnClose} />
+    )
+
+    rerender(<SettingsModal isOpen={false} onClose={mockOnClose} />)
+    expect(container.querySelector('.settings-modal')).not.toBeInTheDocument()
+
+    rerender(<SettingsModal isOpen={true} onClose={mockOnClose} />)
+    expect(container.querySelector('.settings-modal')).toBeInTheDocument()
+  })
+
   it('renders when isOpen is true', () => {
     renderWithProvider(
       <SettingsModal isOpen={true} onClose={mockOnClose} />
