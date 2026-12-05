@@ -43,6 +43,33 @@
   font-family: 'Courier New', monospace;
   font-size: 14px;
   line-height: 1.6;
+  display: flex;
+  flex-direction: column;
+}
+
+.move-explorer-tabs {
+  display: flex;
+  gap: 8px;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.15);
+  margin-bottom: 12px;
+  flex-shrink: 0;
+}
+
+.move-explorer-tab {
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  padding: 6px 8px;
+  font: inherit;
+  cursor: pointer;
+}
+
+.move-explorer-tab[aria-selected='true'] {
+  font-weight: 600;
+}
+
+.move-explorer-panel {
+  flex: 1;
 }
 
 .position-info {
@@ -62,6 +89,12 @@
   margin-top: 4px;
 }
 
+.position-fen {
+  overflow-wrap: anywhere;
+  opacity: 0.75;
+  font-size: 0.85em;
+}
+
 .position-evaluation {
   margin-top: 4px;
   font-weight: 500;
@@ -69,6 +102,44 @@
 
 .moves-display {
   margin-top: 8px;
+}
+
+.position-edges {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.edge-section h4 {
+  margin: 0 0 8px;
+}
+
+.edge-entry {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 6px 0;
+}
+
+.edge-entry button {
+  border: 0;
+  border-radius: 3px;
+  background: rgba(0, 0, 0, 0.08);
+  color: inherit;
+  padding: 2px 6px;
+  font: inherit;
+  cursor: pointer;
+}
+
+.edge-entry .edge-move {
+  color: inherit;
+  font-weight: 600;
+}
+
+.edge-main-line {
+  opacity: 0.7;
+  font-size: 0.85em;
 }
 
 .move-tree-node {

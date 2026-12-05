@@ -83,6 +83,7 @@ test('persists the tagged opening across a full browser restart', async ({ brows
     await page.goto(appUrl)
 
     await expect(page.locator('.move-explorer .current-position')).toHaveText('c3')
+    await page.getByRole('tab', { name: 'Details' }).click()
     await expect(page.locator('.move-explorer .position-tags')).toBeVisible()
   } finally {
     await context?.close()

@@ -2,15 +2,16 @@
 
 ## Testing Requirements
 
-**ALWAYS run the test suite after making code changes:**
+**Always run the full verification script after making code changes:**
 
 ```bash
-cd frontend && npm run test:coverage -- --run
+./verify.sh
 ```
 
-- Tests must pass before considering work complete
-- Coverage thresholds must be met (85%+ lines, 83%+ functions, 88%+ branches)
-- Run tests after: refactoring, adding features, fixing bugs, or modifying source code
+- Do not declare work complete unless this script exits successfully.
+- The script runs unit tests with coverage, checks the coverage thresholds (85%+ lines, 83%+ functions, 88%+ branches), builds/type-checks the frontend, and runs the full Playwright end-to-end suite.
+- On a fresh machine, install the Playwright browser first with `cd frontend && npx playwright install chromium` (Linux may also need `npx playwright install-deps chromium`).
+- Run it after refactoring, adding features, fixing bugs, or modifying source code or end-to-end tests.
 
 ## Project Structure
 
@@ -53,7 +54,4 @@ The app uses React Context API for state management:
 
 ## Before Completing Work
 
-1. ✅ Run tests: `npm run test:coverage -- --run`
-2. ✅ Verify build: `npm run build`
-3. ✅ Check for TypeScript errors
-4. ✅ Ensure coverage meets thresholds
+Run `./verify.sh` from the repository root and wait for all three stages to pass before declaring work complete. If a stage fails, fix the failure or report the blocker; never treat omitted or skipped checks as passing.

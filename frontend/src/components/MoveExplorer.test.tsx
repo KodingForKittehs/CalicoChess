@@ -60,8 +60,47 @@ describe('MoveExplorer', () => {
       ...graphState(),
       positionTags: {}
     })
+    fireEvent.click(screen.getByRole('tab', { name: 'Details' }))
     fireEvent.click(screen.getByLabelText('Openings'))
     expect(JSON.parse(localStorage.getItem('calicoChessGraphState') || '{}').positionTags[afterE4]).toEqual(['tag-1'])
+  })
+
+  it('switches to position details and displays its annotations', () => {
+    renderWithProvider(<MoveExplorer />, {
+      ...graphState(),
+      positions: {
+        ...graphState().positions,
+        [afterE4]: {
+          ...graphState().positions[afterE4],
+          comment: 'A common opening move',
+          evaluation: '+0.3'
+        }
+      }
+    })
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Details' }))
+
+    expect(screen.getByText('A common opening move')).toBeInTheDocument()
+    expect(screen.getByText('Evaluation: +0.3')).toBeInTheDocument()
+  })
+
+  it('shows incoming and outgoing edges for the current position', () => {
+    renderWithProvider(<MoveExplorer />, graphState())
+    fireEvent.click(screen.getByRole('tab', { name: 'Edges' }))
+
+    expect(screen.getByText('Moves into this position')).toBeInTheDocument()
+    expect(screen.getByText('Moves out of this position')).toBeInTheDocument()
+    expect(screen.getByText('e4')).toBeInTheDocument()
+    expect(screen.getByText('e5')).toBeInTheDocument()
+  })
+
+  it('navigates to the source position from an incoming edge', () => {
+    renderWithProvider(<MoveExplorer />, graphState())
+    fireEvent.click(screen.getByRole('tab', { name: 'Edges' }))
+    fireEvent.click(screen.getByRole('button', { name: 'From position' }))
+
+    expect(JSON.parse(localStorage.getItem('calicoChessGraphState') || '{}').currentPositionId)
+      .toBe(INITIAL_POSITION_ID)
   })
 
   it('shows an empty graph message when no moves exist', () => {

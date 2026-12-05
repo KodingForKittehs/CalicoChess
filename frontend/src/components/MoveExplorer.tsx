@@ -1,9 +1,10 @@
-import React, { useRef } from 'react'
+import React, { useRef, useState } from 'react'
 import { useAppState } from '../contexts/AppStateContext'
 import { INITIAL_POSITION_ID } from '../utils/appState'
 import './MoveExplorer.css'
 
 const MoveExplorer: React.FC = () => {
+  const [activeView, setActiveView] = useState<'moves' | 'details' | 'edges'>('moves')
   const {
     currentTheme,
     state,
@@ -22,6 +23,11 @@ const MoveExplorer: React.FC = () => {
   const currentPositionId = state.currentPositionId
   const currentPosition = state.positions[currentPositionId]
   const currentPositionTagIds = state.positionTags[currentPositionId] || []
+  const incomingMoves = Object.values(state.positions).flatMap(position =>
+    position.moves
+      .filter(move => move.targetPositionId === currentPositionId)
+      .map(move => ({ sourcePosition: position, move }))
+  )
 
   const handleResizeStart = (e: React.MouseEvent) => {
     e.preventDefault()
@@ -145,35 +151,106 @@ const MoveExplorer: React.FC = () => {
       </div>
 
       <div className="move-explorer-content">
-        {currentPosition && (
-          <div className="position-info" style={{ color: currentTheme.foreground }}>
-            <div className="current-position-label">Current Position:</div>
-            {currentPosition.comment && <div className="position-comment">{currentPosition.comment}</div>}
-            {currentPosition.evaluation && <div className="position-evaluation">Eval: {currentPosition.evaluation}</div>}
-            {state.tags.length > 0 && (
-              <div className="position-tags">
-                <div className="current-position-label">Tags:</div>
-                {state.tags.map(tag => (
-                  <label key={tag.id} className="position-tag">
-                    <input
-                      type="checkbox"
-                      checked={currentPositionTagIds.includes(tag.id)}
-                      onChange={() => togglePositionTag(currentPositionId, tag.id)}
-                    />
-                    {tag.name}
-                  </label>
-                ))}
-              </div>
-            )}
-          </div>
-        )}
+        <div className="move-explorer-tabs" role="tablist" aria-label="Move Explorer views">
+          {([
+            ['moves', 'Moves'],
+            ['details', 'Details'],
+            ['edges', 'Edges']
+          ] as const).map(([view, label]) => (
+            <button
+              key={view}
+              id={`move-explorer-tab-${view}`}
+              className="move-explorer-tab"
+              type="button"
+              role="tab"
+              aria-selected={activeView === view}
+              aria-controls="move-explorer-panel"
+              onClick={() => setActiveView(view)}
+              style={{
+                color: currentTheme.foreground,
+                borderBottomColor: activeView === view ? currentTheme.accent : 'transparent'
+              }}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
 
-        <div className="moves-display">
-          {renderMoveTree(INITIAL_POSITION_ID)}
-          {state.positions[INITIAL_POSITION_ID]?.moves.length === 0 && (
-            <p className="placeholder-text" style={{ color: currentTheme.foreground }}>
-              No moves yet. Make a move on the board to grow the shared graph.
-            </p>
+        <div
+          id="move-explorer-panel"
+          className="move-explorer-panel"
+          role="tabpanel"
+          aria-labelledby={`move-explorer-tab-${activeView}`}
+        >
+          {activeView === 'details' && currentPosition && (
+            <div className="position-info" style={{ color: currentTheme.foreground }}>
+              <div className="current-position-label">Current Position</div>
+              <div className="position-fen">{currentPosition.fen}</div>
+              {currentPosition.comment && <div className="position-comment">{currentPosition.comment}</div>}
+              {currentPosition.evaluation && (
+                <div className="position-evaluation">Evaluation: {currentPosition.evaluation}</div>
+              )}
+              {state.tags.length > 0 && (
+                <div className="position-tags">
+                  <div className="current-position-label">Tags</div>
+                  {state.tags.map(tag => (
+                    <label key={tag.id} className="position-tag">
+                      <input
+                        type="checkbox"
+                        checked={currentPositionTagIds.includes(tag.id)}
+                        onChange={() => togglePositionTag(currentPositionId, tag.id)}
+                      />
+                      {tag.name}
+                    </label>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
+          {activeView === 'moves' && (
+            <div className="moves-display">
+              {renderMoveTree(INITIAL_POSITION_ID)}
+              {state.positions[INITIAL_POSITION_ID]?.moves.length === 0 && (
+                <p className="placeholder-text" style={{ color: currentTheme.foreground }}>
+                  No moves yet. Make a move on the board to grow the shared graph.
+                </p>
+              )}
+            </div>
+          )}
+
+          {activeView === 'edges' && currentPosition && (
+            <div className="position-edges">
+              <section className="edge-section" aria-labelledby="incoming-edges-heading">
+                <h4 id="incoming-edges-heading">Moves into this position</h4>
+                {incomingMoves.length > 0 ? incomingMoves.map(({ sourcePosition, move }) => (
+                  <div className="edge-entry" key={`${sourcePosition.id}-${move.uci}`}>
+                    <span className="edge-move">{move.san}</span>
+                    {move.comment && <span className="move-comment">{move.comment}</span>}
+                    <button type="button" onClick={() => handleMoveClick(sourcePosition.id)}>
+                      From position
+                    </button>
+                  </div>
+                )) : <p className="placeholder-text">No moves lead into this position.</p>}
+              </section>
+
+              <section className="edge-section" aria-labelledby="outgoing-edges-heading">
+                <h4 id="outgoing-edges-heading">Moves out of this position</h4>
+                {currentPosition.moves.length > 0 ? currentPosition.moves.map(move => (
+                  <div className="edge-entry" key={`${currentPositionId}-${move.uci}`}>
+                    <button
+                      type="button"
+                      className="edge-move"
+                      onClick={() => handleMoveClick(move.targetPositionId)}
+                    >
+                      {move.san}
+                    </button>
+                    {move.isMainLine && <span className="edge-main-line">Main line</span>}
+                    {move.comment && <span className="move-comment">{move.comment}</span>}
+                  </div>
+                )) : <p className="placeholder-text">No moves lead out of this position.</p>}
+              </section>
+            </div>
           )}
         </div>
       </div>
