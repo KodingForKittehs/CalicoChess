@@ -277,12 +277,19 @@
   margin: 0 0 8px;
 }
 
+.edge-moves {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  overflow-x: auto;
+}
+
 .edge-entry {
   display: flex;
   align-items: baseline;
-  flex-wrap: wrap;
+  flex: 0 0 auto;
   gap: 8px;
-  margin: 6px 0;
+  margin: 0;
 }
 
 .edge-entry button {

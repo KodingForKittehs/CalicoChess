@@ -4,7 +4,7 @@ import { INITIAL_POSITION_ID } from '../utils/appState'
 import './MoveExplorer.css'
 
 const MoveExplorer: React.FC = () => {
-  const [activeView, setActiveView] = useState<'moves' | 'details' | 'edges'>('moves')
+  const [activeView, setActiveView] = useState<'moves' | 'details'>('moves')
   const [isTagEditorOpen, setIsTagEditorOpen] = useState(false)
   const [draftTagIds, setDraftTagIds] = useState<string[]>([])
   const [copyFenStatus, setCopyFenStatus] = useState<'copied' | 'error' | null>(null)
@@ -169,8 +169,7 @@ const MoveExplorer: React.FC = () => {
         <div className="move-explorer-tabs" role="tablist" aria-label="Move Explorer views">
           {([
             ['moves', 'Move Tree'],
-            ['details', 'Details'],
-            ['edges', 'Connections']
+            ['details', 'Details']
           ] as const).map(([view, label]) => (
             <button
               key={view}
@@ -200,66 +199,109 @@ const MoveExplorer: React.FC = () => {
           aria-labelledby={`move-explorer-tab-${activeView}`}
         >
           {activeView === 'details' && currentPosition && (
-            <div className="position-info" style={{ color: currentTheme.foreground }}>
-              <div className="current-position-heading">
-                <div className="current-position-label">Current Position</div>
-                <button
-                  type="button"
-                  className="copy-fen-button"
-                  aria-label="Copy FEN to clipboard"
-                  title="Copy FEN to clipboard"
-                  onClick={handleCopyFen}
-                >
-                  <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <rect x="8" y="8" width="12" height="12" rx="2" />
-                    <path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3" />
-                  </svg>
-                </button>
-                <a
-                  className="lichess-analysis-link"
-                  href={`https://lichess.org/analysis/fromPosition/${currentPosition.fen.replace(/ /g, '_')}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label="Open position in Lichess analysis"
-                  title="Open position in Lichess analysis"
-                >
-                  <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="M14 3h7v7M21 3l-9 9" />
-                    <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
-                  </svg>
-                </a>
-                {copyFenStatus && (
-                  <span className="copy-fen-status" role="status">
-                    {copyFenStatus === 'copied' ? 'FEN copied to clipboard.' : 'Unable to copy FEN.'}
-                  </span>
-                )}
-              </div>
-              <div className="position-fen">{currentPosition.fen}</div>
-              {currentPosition.comment && <div className="position-comment">{currentPosition.comment}</div>}
-              {currentPosition.evaluation && (
-                <div className="position-evaluation">Evaluation: {currentPosition.evaluation}</div>
-              )}
-              <div className="position-tags">
-                <div className="current-position-label">Tags</div>
-                {currentPositionTags.length ? currentPositionTags.map(tag => (
-                  <span
-                    key={tag.id}
-                    className="position-tag"
-                    style={{ backgroundColor: currentTheme.accent, color: '#ffffff' }}
+            <>
+              <div className="position-info" style={{ color: currentTheme.foreground }}>
+                <div className="current-position-heading">
+                  <div className="current-position-label">Current Position</div>
+                  <button
+                    type="button"
+                    className="copy-fen-button"
+                    aria-label="Copy FEN to clipboard"
+                    title="Copy FEN to clipboard"
+                    onClick={handleCopyFen}
                   >
-                    {tag.name}
-                  </span>
-                )) : <span className="no-position-tags">No tags assigned.</span>}
-                <button
-                  type="button"
-                  className="edit-position-tags"
-                  onClick={openTagEditor}
-                  style={{ color: currentTheme.accent }}
-                >
-                  Edit tags
-                </button>
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <rect x="8" y="8" width="12" height="12" rx="2" />
+                      <path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3" />
+                    </svg>
+                  </button>
+                  <a
+                    className="lichess-analysis-link"
+                    href={`https://lichess.org/analysis/fromPosition/${currentPosition.fen.replace(/ /g, '_')}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label="Open position in Lichess analysis"
+                    title="Open position in Lichess analysis"
+                  >
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M14 3h7v7M21 3l-9 9" />
+                      <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+                    </svg>
+                  </a>
+                  {copyFenStatus && (
+                    <span className="copy-fen-status" role="status">
+                      {copyFenStatus === 'copied' ? 'FEN copied to clipboard.' : 'Unable to copy FEN.'}
+                    </span>
+                  )}
+                </div>
+                <div className="position-fen">{currentPosition.fen}</div>
+                {currentPosition.comment && <div className="position-comment">{currentPosition.comment}</div>}
+                {currentPosition.evaluation && (
+                  <div className="position-evaluation">Evaluation: {currentPosition.evaluation}</div>
+                )}
+                <div className="position-tags">
+                  <div className="current-position-label">Tags</div>
+                  {currentPositionTags.length ? currentPositionTags.map(tag => (
+                    <span
+                      key={tag.id}
+                      className="position-tag"
+                      style={{ backgroundColor: currentTheme.accent, color: '#ffffff' }}
+                    >
+                      {tag.name}
+                    </span>
+                  )) : <span className="no-position-tags">No tags assigned.</span>}
+                  <button
+                    type="button"
+                    className="edit-position-tags"
+                    onClick={openTagEditor}
+                    style={{ color: currentTheme.accent }}
+                  >
+                    Edit tags
+                  </button>
+                </div>
               </div>
-            </div>
+              <div className="position-edges">
+                <section className="edge-section" aria-labelledby="incoming-edges-heading">
+                  <h4 id="incoming-edges-heading">Moves into this position</h4>
+                  {incomingMoves.length > 0 ? (
+                    <div className="edge-moves">
+                      {incomingMoves.map(({ sourcePosition, move }) => (
+                        <div className="edge-entry" key={`${sourcePosition.id}-${move.uci}`}>
+                          <button
+                            type="button"
+                            className="edge-move"
+                            onClick={() => handleMoveClick(sourcePosition.id)}
+                          >
+                            {move.san}
+                          </button>
+                          {move.comment && <span className="move-comment">{move.comment}</span>}
+                        </div>
+                      ))}
+                    </div>
+                  ) : <p className="placeholder-text">No moves lead into this position.</p>}
+                </section>
+
+                <section className="edge-section" aria-labelledby="outgoing-edges-heading">
+                  <h4 id="outgoing-edges-heading">Moves out of this position</h4>
+                  {currentPosition.moves.length > 0 ? (
+                    <div className="edge-moves">
+                      {currentPosition.moves.map(move => (
+                        <div className="edge-entry" key={`${currentPositionId}-${move.uci}`}>
+                          <button
+                            type="button"
+                            className="edge-move"
+                            onClick={() => handleMoveClick(move.targetPositionId)}
+                          >
+                            {move.san}
+                          </button>
+                          {move.comment && <span className="move-comment">{move.comment}</span>}
+                        </div>
+                      ))}
+                    </div>
+                  ) : <p className="placeholder-text">No moves lead out of this position.</p>}
+                </section>
+              </div>
+            </>
           )}
 
           {activeView === 'moves' && (
@@ -273,41 +315,6 @@ const MoveExplorer: React.FC = () => {
             </div>
           )}
 
-          {activeView === 'edges' && currentPosition && (
-            <div className="position-edges">
-              <section className="edge-section" aria-labelledby="incoming-edges-heading">
-                <h4 id="incoming-edges-heading">Moves into this position</h4>
-                {incomingMoves.length > 0 ? incomingMoves.map(({ sourcePosition, move }) => (
-                  <div className="edge-entry" key={`${sourcePosition.id}-${move.uci}`}>
-                    <button
-                      type="button"
-                      className="edge-move"
-                      onClick={() => handleMoveClick(sourcePosition.id)}
-                    >
-                      {move.san}
-                    </button>
-                    {move.comment && <span className="move-comment">{move.comment}</span>}
-                  </div>
-                )) : <p className="placeholder-text">No moves lead into this position.</p>}
-              </section>
-
-              <section className="edge-section" aria-labelledby="outgoing-edges-heading">
-                <h4 id="outgoing-edges-heading">Moves out of this position</h4>
-                {currentPosition.moves.length > 0 ? currentPosition.moves.map(move => (
-                  <div className="edge-entry" key={`${currentPositionId}-${move.uci}`}>
-                    <button
-                      type="button"
-                      className="edge-move"
-                      onClick={() => handleMoveClick(move.targetPositionId)}
-                    >
-                      {move.san}
-                    </button>
-                    {move.comment && <span className="move-comment">{move.comment}</span>}
-                  </div>
-                )) : <p className="placeholder-text">No moves lead out of this position.</p>}
-              </section>
-            </div>
-          )}
         </div>
       </div>
 

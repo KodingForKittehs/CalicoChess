@@ -191,10 +191,11 @@ describe('MoveExplorer', () => {
     expect(analysisLink).toHaveAttribute('rel', 'noopener noreferrer')
   })
 
-  it('shows incoming and outgoing edges for the current position', () => {
+  it('shows incoming and outgoing moves in Details without a Connections tab', () => {
     renderWithProvider(<MoveExplorer />, graphState())
-    fireEvent.click(screen.getByRole('tab', { name: 'Connections' }))
+    fireEvent.click(screen.getByRole('tab', { name: 'Details' }))
 
+    expect(screen.queryByRole('tab', { name: 'Connections' })).not.toBeInTheDocument()
     expect(screen.getByText('Moves into this position')).toBeInTheDocument()
     expect(screen.getByText('Moves out of this position')).toBeInTheDocument()
     expect(screen.getByText('e4')).toBeInTheDocument()
@@ -203,7 +204,7 @@ describe('MoveExplorer', () => {
 
   it('navigates to the source position when clicking an incoming move', () => {
     renderWithProvider(<MoveExplorer />, graphState())
-    fireEvent.click(screen.getByRole('tab', { name: 'Connections' }))
+    fireEvent.click(screen.getByRole('tab', { name: 'Details' }))
     expect(screen.queryByRole('button', { name: 'From position' })).not.toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'e4' }))
 
