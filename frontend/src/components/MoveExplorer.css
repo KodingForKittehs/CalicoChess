@@ -82,6 +82,41 @@
   font-weight: 500;
 }
 
+.position-tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.position-tags .current-position-label {
+  flex-basis: 100%;
+  margin-bottom: 0;
+}
+
+.position-tag {
+  border: 1px solid rgba(0, 0, 0, 0.2);
+  border-radius: 999px;
+  padding: 6px 12px;
+  font: inherit;
+  cursor: pointer;
+  transition: filter 0.15s, transform 0.1s;
+}
+
+.position-tag:hover {
+  filter: brightness(0.94);
+}
+
+.position-tag:active {
+  transform: scale(0.97);
+}
+
+.position-tag:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
 .moves-display {
   margin-top: 8px;
 }

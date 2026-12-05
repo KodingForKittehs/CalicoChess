@@ -91,7 +91,7 @@ describe('App', () => {
     })
 
     fireEvent.click(screen.getByText('Study Positions'))
-    fireEvent.click(within(screen.getByRole('dialog')).getByLabelText('White'))
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'White' }))
     fireEvent.click(screen.getByText('Start study'))
 
     expect(screen.getByText('Studying: White')).toBeInTheDocument()

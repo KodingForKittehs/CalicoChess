@@ -60,15 +60,32 @@
 }
 
 .study-tag-list {
-  display: grid;
+  display: flex;
+  flex-wrap: wrap;
   gap: 0.5rem;
   margin: 1rem 0;
 }
 
-.study-tag-list label {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
+.study-tag {
+  border: 1px solid rgba(0, 0, 0, 0.2);
+  border-radius: 999px;
+  padding: 0.4rem 0.8rem;
+  font: inherit;
+  cursor: pointer;
+  transition: filter 0.15s, transform 0.1s;
+}
+
+.study-tag:hover {
+  filter: brightness(0.94);
+}
+
+.study-tag:active {
+  transform: scale(0.97);
+}
+
+.study-tag:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
 }
 
 .study-setup-actions {

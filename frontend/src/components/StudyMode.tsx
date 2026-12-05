@@ -145,14 +145,21 @@ function StudyMode({ isOpen, isActive, onStart, onEnd, onClose }: StudyModeProps
           {state.tags.length ? (
             <div className="study-tag-list">
               {state.tags.map(tag => (
-                <label key={tag.id}>
-                  <input
-                    type="checkbox"
-                    checked={selectedTagIds.includes(tag.id)}
-                    onChange={() => toggleTag(tag.id)}
-                  />
+                <button
+                  key={tag.id}
+                  type="button"
+                  className="study-tag"
+                  aria-pressed={selectedTagIds.includes(tag.id)}
+                  onClick={() => toggleTag(tag.id)}
+                  style={{
+                    backgroundColor: selectedTagIds.includes(tag.id)
+                      ? currentTheme.accent
+                      : 'rgba(0, 0, 0, 0.05)',
+                    color: selectedTagIds.includes(tag.id) ? '#ffffff' : currentTheme.foreground
+                  }}
+                >
                   {tag.name}
-                </label>
+                </button>
               ))}
             </div>
           ) : (

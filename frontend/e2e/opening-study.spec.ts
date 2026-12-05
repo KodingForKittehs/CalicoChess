@@ -109,7 +109,7 @@ test('records a wrong answer, then accepts c3 when the tagged position is due ag
 
   await page.getByRole('button', { name: 'Study Positions' }).click()
   const studySetup = page.getByRole('dialog', { name: 'Choose tags to study' })
-  await studySetup.getByLabel('white', { exact: true }).check()
+  await studySetup.getByRole('button', { name: 'white', exact: true }).click()
   await expect(studySetup).toContainText('1 positions due now')
   await studySetup.getByRole('button', { name: 'Start study' }).click()
 
@@ -122,7 +122,7 @@ test('records a wrong answer, then accepts c3 when the tagged position is due ag
   await page.reload()
   await page.getByRole('button', { name: 'Study Positions' }).click()
   const nextStudySetup = page.getByRole('dialog', { name: 'Choose tags to study' })
-  await nextStudySetup.getByLabel('white', { exact: true }).check()
+  await nextStudySetup.getByRole('button', { name: 'white', exact: true }).click()
   await expect(nextStudySetup).toContainText('1 positions due now')
   await nextStudySetup.getByRole('button', { name: 'Start study' }).click()
   await expect(page.locator('.study-panel-content')).toContainText('Find any recorded move from this position.')

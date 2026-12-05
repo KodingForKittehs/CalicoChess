@@ -49,7 +49,10 @@ describe('StudyMode', () => {
     )
 
     expect(screen.getByText('0 positions due now')).toBeInTheDocument()
-    fireEvent.click(screen.getByLabelText('White'))
+    const tagButton = screen.getByRole('button', { name: 'White' })
+    expect(tagButton).toHaveAttribute('aria-pressed', 'false')
+    fireEvent.click(tagButton)
+    expect(tagButton).toHaveAttribute('aria-pressed', 'true')
     expect(screen.getByText('1 positions due now')).toBeInTheDocument()
     fireEvent.click(screen.getByText('Start study'))
     expect(onStart).toHaveBeenCalledOnce()
@@ -87,7 +90,7 @@ describe('StudyMode', () => {
     )
 
     expect(screen.getByText('0 positions due now')).toBeInTheDocument()
-    fireEvent.click(screen.getByLabelText('White'))
+    fireEvent.click(screen.getByRole('button', { name: 'White' }))
     fireEvent.click(screen.getByText('Start study'))
     view.rerender(
       <StudyMode isOpen={false} isActive onStart={onStart} onEnd={vi.fn()} onClose={vi.fn()} />
@@ -100,7 +103,7 @@ describe('StudyMode', () => {
       <StudyMode isOpen isActive={false} onStart={onStart} onEnd={vi.fn()} onClose={onClose} />,
       makeState()
     )
-    fireEvent.click(screen.getByLabelText('White'))
+    fireEvent.click(screen.getByRole('button', { name: 'White' }))
     fireEvent.click(screen.getByText('Start study'))
     dueView.rerender(
       <StudyMode isOpen={false} isActive onStart={onStart} onEnd={vi.fn()} onClose={vi.fn()} />

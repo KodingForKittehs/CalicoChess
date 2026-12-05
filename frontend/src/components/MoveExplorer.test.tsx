@@ -64,8 +64,15 @@ describe('MoveExplorer', () => {
       positionTags: {}
     })
     fireEvent.click(screen.getByRole('tab', { name: 'Details' }))
-    fireEvent.click(screen.getByLabelText('Openings'))
+    const tagButton = screen.getByRole('button', { name: 'Openings' })
+    expect(tagButton).toHaveAttribute('aria-pressed', 'false')
+    fireEvent.click(tagButton)
+    expect(tagButton).toHaveAttribute('aria-pressed', 'true')
     expect(JSON.parse(localStorage.getItem('calicoChessGraphState') || '{}').positionTags[afterE4]).toEqual(['tag-1'])
+
+    fireEvent.click(tagButton)
+    expect(tagButton).toHaveAttribute('aria-pressed', 'false')
+    expect(JSON.parse(localStorage.getItem('calicoChessGraphState') || '{}').positionTags[afterE4]).toEqual([])
   })
 
   it('switches to position details and displays its annotations', () => {

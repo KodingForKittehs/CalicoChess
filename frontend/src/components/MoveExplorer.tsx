@@ -178,14 +178,21 @@ const MoveExplorer: React.FC = () => {
                 <div className="position-tags">
                   <div className="current-position-label">Tags</div>
                   {state.tags.map(tag => (
-                    <label key={tag.id} className="position-tag">
-                      <input
-                        type="checkbox"
-                        checked={currentPositionTagIds.includes(tag.id)}
-                        onChange={() => togglePositionTag(currentPositionId, tag.id)}
-                      />
+                    <button
+                      key={tag.id}
+                      type="button"
+                      className="position-tag"
+                      aria-pressed={currentPositionTagIds.includes(tag.id)}
+                      onClick={() => togglePositionTag(currentPositionId, tag.id)}
+                      style={{
+                        backgroundColor: currentPositionTagIds.includes(tag.id)
+                          ? currentTheme.accent
+                          : 'rgba(0, 0, 0, 0.05)',
+                        color: currentPositionTagIds.includes(tag.id) ? '#ffffff' : currentTheme.foreground
+                      }}
+                    >
                       {tag.name}
-                    </label>
+                    </button>
                   ))}
                 </div>
               )}
