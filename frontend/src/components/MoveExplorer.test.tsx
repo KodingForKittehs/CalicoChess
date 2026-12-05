@@ -58,21 +58,54 @@ describe('MoveExplorer', () => {
     expect(screen.getByText('Current Position')).toBeInTheDocument()
   })
 
-  it('assigns tags to the current position', () => {
+  it('shows only assigned tags and edits them in a multi-select dialog', () => {
     renderWithProvider(<MoveExplorer />, {
       ...graphState(),
-      positionTags: {}
+      tags: [
+        testTag,
+        { id: 'tag-2', name: 'Endgames', createdAt: '', updatedAt: '' }
+      ],
+      positionTags: { [afterE4]: ['tag-1'] }
     })
     fireEvent.click(screen.getByRole('tab', { name: 'Details' }))
-    const tagButton = screen.getByRole('button', { name: 'Openings' })
-    expect(tagButton).toHaveAttribute('aria-pressed', 'false')
-    fireEvent.click(tagButton)
-    expect(tagButton).toHaveAttribute('aria-pressed', 'true')
-    expect(JSON.parse(localStorage.getItem('calicoChessGraphState') || '{}').positionTags[afterE4]).toEqual(['tag-1'])
+    expect(screen.getByText('Openings')).toBeInTheDocument()
+    expect(screen.queryByText('Endgames')).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Edit tags' }))
 
-    fireEvent.click(tagButton)
-    expect(tagButton).toHaveAttribute('aria-pressed', 'false')
-    expect(JSON.parse(localStorage.getItem('calicoChessGraphState') || '{}').positionTags[afterE4]).toEqual([])
+    const openingsOption = screen.getByRole('button', { name: 'Openings' })
+    const endgamesOption = screen.getByRole('button', { name: 'Endgames' })
+    expect(openingsOption).toHaveAttribute('aria-pressed', 'true')
+    expect(endgamesOption).toHaveAttribute('aria-pressed', 'false')
+    fireEvent.click(endgamesOption)
+    expect(endgamesOption).toHaveAttribute('aria-pressed', 'true')
+    fireEvent.click(screen.getByRole('button', { name: 'Save tags' }))
+
+    expect(JSON.parse(localStorage.getItem('calicoChessGraphState') || '{}').positionTags[afterE4])
+      .toEqual(['tag-1', 'tag-2'])
+
+    expect(screen.getByText('Endgames')).toBeInTheDocument()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('discards unsaved tag edits when the editor is cancelled', () => {
+    renderWithProvider(<MoveExplorer />, {
+      ...graphState(),
+      tags: [
+        testTag,
+        { id: 'tag-2', name: 'Endgames', createdAt: '', updatedAt: '' }
+      ],
+      positionTags: { [afterE4]: ['tag-1'] }
+    })
+    fireEvent.click(screen.getByRole('tab', { name: 'Details' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Edit tags' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Openings' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Endgames' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+
+    expect(JSON.parse(localStorage.getItem('calicoChessGraphState') || '{}').positionTags[afterE4])
+      .toEqual(['tag-1'])
+    expect(screen.getByText('Openings')).toBeInTheDocument()
+    expect(screen.queryByText('Endgames')).not.toBeInTheDocument()
   })
 
   it('switches to position details and displays its annotations', () => {

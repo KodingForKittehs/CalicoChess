@@ -5,6 +5,8 @@ import './MoveExplorer.css'
 
 const MoveExplorer: React.FC = () => {
   const [activeView, setActiveView] = useState<'moves' | 'details' | 'edges'>('moves')
+  const [isTagEditorOpen, setIsTagEditorOpen] = useState(false)
+  const [draftTagIds, setDraftTagIds] = useState<string[]>([])
   const {
     currentTheme,
     state,
@@ -23,6 +25,7 @@ const MoveExplorer: React.FC = () => {
   const currentPositionId = state.currentPositionId
   const currentPosition = state.positions[currentPositionId]
   const currentPositionTagIds = state.positionTags[currentPositionId] || []
+  const currentPositionTags = state.tags.filter(tag => currentPositionTagIds.includes(tag.id))
   const incomingMoves = Object.values(state.positions).flatMap(position =>
     position.moves
       .filter(move => move.targetPositionId === currentPositionId)
@@ -60,6 +63,24 @@ const MoveExplorer: React.FC = () => {
 
   const handleMoveClick = (targetNodeId: string) => {
     navigateToPosition(targetNodeId)
+  }
+
+  const openTagEditor = () => {
+    setDraftTagIds(currentPositionTagIds)
+    setIsTagEditorOpen(true)
+  }
+
+  const savePositionTags = () => {
+    const selectedTagIds = new Set(draftTagIds)
+    currentPositionTagIds.forEach(tagId => {
+      if (!selectedTagIds.has(tagId)) togglePositionTag(currentPositionId, tagId)
+    })
+    state.tags.forEach(tag => {
+      if (selectedTagIds.has(tag.id) && !currentPositionTagIds.includes(tag.id)) {
+        togglePositionTag(currentPositionId, tag.id)
+      }
+    })
+    setIsTagEditorOpen(false)
   }
 
   const renderMoveTree = (
@@ -174,28 +195,26 @@ const MoveExplorer: React.FC = () => {
               {currentPosition.evaluation && (
                 <div className="position-evaluation">Evaluation: {currentPosition.evaluation}</div>
               )}
-              {state.tags.length > 0 && (
-                <div className="position-tags">
-                  <div className="current-position-label">Tags</div>
-                  {state.tags.map(tag => (
-                    <button
-                      key={tag.id}
-                      type="button"
-                      className="position-tag"
-                      aria-pressed={currentPositionTagIds.includes(tag.id)}
-                      onClick={() => togglePositionTag(currentPositionId, tag.id)}
-                      style={{
-                        backgroundColor: currentPositionTagIds.includes(tag.id)
-                          ? currentTheme.accent
-                          : 'rgba(0, 0, 0, 0.05)',
-                        color: currentPositionTagIds.includes(tag.id) ? '#ffffff' : currentTheme.foreground
-                      }}
-                    >
-                      {tag.name}
-                    </button>
-                  ))}
-                </div>
-              )}
+              <div className="position-tags">
+                <div className="current-position-label">Tags</div>
+                {currentPositionTags.length ? currentPositionTags.map(tag => (
+                  <span
+                    key={tag.id}
+                    className="position-tag"
+                    style={{ backgroundColor: currentTheme.accent, color: '#ffffff' }}
+                  >
+                    {tag.name}
+                  </span>
+                )) : <span className="no-position-tags">No tags assigned.</span>}
+                <button
+                  type="button"
+                  className="edit-position-tags"
+                  onClick={openTagEditor}
+                  style={{ color: currentTheme.accent }}
+                >
+                  Edit tags
+                </button>
+              </div>
             </div>
           )}
 
@@ -245,6 +264,65 @@ const MoveExplorer: React.FC = () => {
           )}
         </div>
       </div>
+
+      {isTagEditorOpen && (
+        <div className="position-tag-editor-overlay">
+          <section
+            className="position-tag-editor"
+            style={{ backgroundColor: currentTheme.cardBackground, color: currentTheme.foreground }}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="position-tag-editor-title"
+          >
+            <header
+              className="position-tag-editor-header"
+              style={{ backgroundColor: currentTheme.headerBackground }}
+            >
+              <h2 id="position-tag-editor-title">Edit position tags</h2>
+              <button
+                type="button"
+                onClick={() => setIsTagEditorOpen(false)}
+                aria-label="Close tag editor"
+              >
+                ×
+              </button>
+            </header>
+            <div className="position-tag-editor-content">
+              <p>Select any tags to assign to this position.</p>
+              {state.tags.length ? (
+                <div className="position-tag-options">
+                  {state.tags.map(tag => {
+                    const isSelected = draftTagIds.includes(tag.id)
+                    return (
+                      <button
+                        key={tag.id}
+                        type="button"
+                        className="position-tag-option"
+                        aria-pressed={isSelected}
+                        onClick={() => setDraftTagIds(current =>
+                          isSelected ? current.filter(id => id !== tag.id) : [...current, tag.id]
+                        )}
+                        style={{
+                          backgroundColor: isSelected ? currentTheme.accent : 'rgba(0, 0, 0, 0.05)',
+                          color: isSelected ? '#ffffff' : currentTheme.foreground
+                        }}
+                      >
+                        {tag.name}
+                      </button>
+                    )
+                  })}
+                </div>
+              ) : (
+                <p>No tags yet. Create one in the Tag Manager.</p>
+              )}
+              <div className="position-tag-editor-actions">
+                <button type="button" onClick={savePositionTags}>Save tags</button>
+                <button type="button" onClick={() => setIsTagEditorOpen(false)}>Cancel</button>
+              </div>
+            </div>
+          </section>
+        </div>
+      )}
 
       {!state.preferences.lockWindowResizing && (
         <div className="resize-handle" onMouseDown={handleResizeStart} title="Drag to resize" />

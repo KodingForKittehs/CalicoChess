@@ -96,25 +96,117 @@
 }
 
 .position-tag {
+  display: inline-block;
   border: 1px solid rgba(0, 0, 0, 0.2);
   border-radius: 999px;
   padding: 6px 12px;
+  font: inherit;
+}
+
+.no-position-tags {
+  opacity: 0.65;
+}
+
+.edit-position-tags {
+  border: 0;
+  padding: 4px 2px;
+  background: transparent;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.edit-position-tags:focus-visible,
+.position-tag-option:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+.position-tag-editor-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: rgba(0, 0, 0, 0.55);
+}
+
+.position-tag-editor {
+  width: min(440px, 100%);
+  overflow: hidden;
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+}
+
+.position-tag-editor-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.75rem 1rem;
+  color: #ffffff;
+}
+
+.position-tag-editor-header h2 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.position-tag-editor-header button {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: 1.5rem;
+  cursor: pointer;
+}
+
+.position-tag-editor-content {
+  padding: 1rem;
+}
+
+.position-tag-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 1rem 0;
+}
+
+.position-tag-option {
+  border: 1px solid rgba(0, 0, 0, 0.2);
+  border-radius: 999px;
+  padding: 0.4rem 0.8rem;
   font: inherit;
   cursor: pointer;
   transition: filter 0.15s, transform 0.1s;
 }
 
-.position-tag:hover {
+.position-tag-option:hover {
   filter: brightness(0.94);
 }
 
-.position-tag:active {
+.position-tag-option:active {
   transform: scale(0.97);
 }
 
-.position-tag:focus-visible {
-  outline: 2px solid currentColor;
-  outline-offset: 2px;
+.position-tag-editor-actions {
+  display: flex;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+
+.position-tag-editor-actions button {
+  padding: 0.6rem 0.9rem;
+  border: 0;
+  border-radius: 5px;
+  background: #4b6cb7;
+  color: #ffffff;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.position-tag-editor-actions button + button {
+  background: #666666;
 }
 
 .moves-display {
