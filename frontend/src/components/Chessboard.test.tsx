@@ -47,7 +47,8 @@ describe('Chessboard', () => {
     const { container } = renderWithProvider(<Chessboard />)
     expect(container.querySelector('.chessboard-container')).toBeInTheDocument()
     expect(screen.getByTestId('mock-board')).toBeInTheDocument()
-    expect(screen.getByText(/Shared graph/)).toBeInTheDocument()
+    expect(screen.queryByText(/Shared graph/)).not.toBeInTheDocument()
+    expect(screen.getByRole('status')).toHaveTextContent('White to move')
     expect(screen.getByTitle('Undo last move')).toBeDisabled()
   })
 
@@ -79,7 +80,7 @@ describe('Chessboard', () => {
   it('returns to the initial position using Reset', () => {
     renderWithProvider(<Chessboard />)
     fireEvent.click(screen.getByTitle('Reset to starting position'))
-    expect(screen.getByText(/Shared graph/)).toBeInTheDocument()
+    expect(screen.getByRole('status')).toHaveTextContent('White to move')
   })
 
   it('adds a shared move, tags the target, and can undo navigation', async () => {
@@ -90,6 +91,7 @@ describe('Chessboard', () => {
     })
 
     fireEvent.click(screen.getByTestId('mock-board'))
+    expect(screen.getByRole('status')).toHaveTextContent('Black to move')
     const { waitFor } = await import('@testing-library/react')
     await waitFor(() => {
       const state = JSON.parse(localStorage.getItem('calicoChessGraphState') || '{}')

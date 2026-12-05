@@ -36,6 +36,9 @@ const Chessboard: React.FC<ChessboardProps> = ({
   const startPosRef = useRef({ x: 0, y: 0, size: 0 });
   const currentPosition = state.positions[state.currentPositionId];
   const orientation = state.preferences.boardOrientation || 'white';
+  const sideToMove = new Chess(currentPosition?.fen || INITIAL_POSITION_FEN).turn() === 'w'
+    ? 'White'
+    : 'Black';
   const canUndo = moveHistory[moveHistory.length - 1]?.toPositionId === state.currentPositionId;
 
   useEffect(() => {
@@ -175,9 +178,6 @@ const Chessboard: React.FC<ChessboardProps> = ({
       }}
     >
       {!trainingMode && <div className="editing-mode-controls">
-        <div className="editing-mode-indicator" style={{ color: currentTheme.foreground }}>
-          ✏️ Shared graph - Click a source, then destination, or drag to move
-        </div>
         <div className="editing-mode-buttons">
           <button
             className="edit-button"
@@ -220,6 +220,10 @@ const Chessboard: React.FC<ChessboardProps> = ({
         </div>
       </div>}
       <div className="resizable-wrapper">
+        <div className={`turn-indicator ${sideToMove.toLowerCase()}`} role="status" aria-live="polite">
+          <span className="turn-indicator-dot" aria-hidden="true" />
+          {sideToMove} to move
+        </div>
         <ReactChessboard 
           options={{
             position: currentPosition?.fen || INITIAL_POSITION_FEN,
