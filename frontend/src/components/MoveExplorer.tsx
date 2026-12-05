@@ -7,6 +7,7 @@ const MoveExplorer: React.FC = () => {
   const [activeView, setActiveView] = useState<'moves' | 'details' | 'edges'>('moves')
   const [isTagEditorOpen, setIsTagEditorOpen] = useState(false)
   const [draftTagIds, setDraftTagIds] = useState<string[]>([])
+  const [copyFenStatus, setCopyFenStatus] = useState<'copied' | 'error' | null>(null)
   const {
     currentTheme,
     state,
@@ -63,6 +64,17 @@ const MoveExplorer: React.FC = () => {
 
   const handleMoveClick = (targetNodeId: string) => {
     navigateToPosition(targetNodeId)
+  }
+
+  const handleCopyFen = async () => {
+    if (!currentPosition) return
+
+    try {
+      await navigator.clipboard.writeText(currentPosition.fen)
+      setCopyFenStatus('copied')
+    } catch {
+      setCopyFenStatus('error')
+    }
   }
 
   const openTagEditor = () => {
@@ -189,7 +201,26 @@ const MoveExplorer: React.FC = () => {
         >
           {activeView === 'details' && currentPosition && (
             <div className="position-info" style={{ color: currentTheme.foreground }}>
-              <div className="current-position-label">Current Position</div>
+              <div className="current-position-heading">
+                <div className="current-position-label">Current Position</div>
+                <button
+                  type="button"
+                  className="copy-fen-button"
+                  aria-label="Copy FEN to clipboard"
+                  title="Copy FEN to clipboard"
+                  onClick={handleCopyFen}
+                >
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <rect x="8" y="8" width="12" height="12" rx="2" />
+                    <path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3" />
+                  </svg>
+                </button>
+                {copyFenStatus && (
+                  <span className="copy-fen-status" role="status">
+                    {copyFenStatus === 'copied' ? 'FEN copied to clipboard.' : 'Unable to copy FEN.'}
+                  </span>
+                )}
+              </div>
               <div className="position-fen">{currentPosition.fen}</div>
               {currentPosition.comment && <div className="position-comment">{currentPosition.comment}</div>}
               {currentPosition.evaluation && (

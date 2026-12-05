@@ -1,5 +1,5 @@
-import { describe, it, expect } from 'vitest'
-import { fireEvent, screen } from '@testing-library/react'
+import { describe, it, expect, vi } from 'vitest'
+import { fireEvent, screen, waitFor } from '@testing-library/react'
 import { renderWithProvider } from '../test/testUtils'
 import MoveExplorer from './MoveExplorer'
 import {
@@ -125,6 +125,57 @@ describe('MoveExplorer', () => {
 
     expect(screen.getByText('A common opening move')).toBeInTheDocument()
     expect(screen.getByText('Evaluation: +0.3')).toBeInTheDocument()
+  })
+
+  it('copies the current position FEN to the clipboard', async () => {
+    const clipboardDescriptor = Object.getOwnPropertyDescriptor(navigator, 'clipboard')
+    const writeText = vi.fn().mockResolvedValue(undefined)
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText }
+    })
+
+    try {
+      renderWithProvider(<MoveExplorer />, graphState())
+      fireEvent.click(screen.getByRole('tab', { name: 'Details' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Copy FEN to clipboard' }))
+
+      await waitFor(() => {
+        expect(writeText).toHaveBeenCalledWith(graphState().positions[afterE4].fen)
+        expect(screen.getByRole('status')).toHaveTextContent('FEN copied to clipboard.')
+      })
+    } finally {
+      if (clipboardDescriptor) {
+        Object.defineProperty(navigator, 'clipboard', clipboardDescriptor)
+      } else {
+        Reflect.deleteProperty(navigator, 'clipboard')
+      }
+    }
+  })
+
+  it('reports when copying the current position FEN fails', async () => {
+    const clipboardDescriptor = Object.getOwnPropertyDescriptor(navigator, 'clipboard')
+    const writeText = vi.fn().mockRejectedValue(new Error('Clipboard unavailable'))
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText }
+    })
+
+    try {
+      renderWithProvider(<MoveExplorer />, graphState())
+      fireEvent.click(screen.getByRole('tab', { name: 'Details' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Copy FEN to clipboard' }))
+
+      await waitFor(() => {
+        expect(screen.getByRole('status')).toHaveTextContent('Unable to copy FEN.')
+      })
+    } finally {
+      if (clipboardDescriptor) {
+        Object.defineProperty(navigator, 'clipboard', clipboardDescriptor)
+      } else {
+        Reflect.deleteProperty(navigator, 'clipboard')
+      }
+    }
   })
 
   it('shows incoming and outgoing edges for the current position', () => {
