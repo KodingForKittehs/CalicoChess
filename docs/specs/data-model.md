@@ -9,7 +9,7 @@ Represent each chess position once, connect positions through moves, and organiz
 `AppState` stores:
 
 - `positions`: a map of position ID to `PositionNode`.
-- `tags`: tag definitions (`id`, `name`, and timestamps).
+- `tags`: tag definitions (`id`, `name`, timestamps, and optional study/Move Tree display settings).
 - `positionTags`: a many-to-many association from position IDs to tag IDs.
 - `reviewSchedule`: per-position spaced-repetition intervals and attempt totals.
 - `currentPositionId`: the position currently shown on the board and in Move Explorer.
@@ -26,11 +26,11 @@ A `PositionNode` stores its FEN, optional position comment/evaluation, and outgo
 - Tags are separate from positions. One position may have zero or more tags, and one tag may apply to many positions.
 - The active tag is optional and does not filter the graph. When selected, newly added target positions receive that tag. Existing positions can be tagged or untagged from Move Explorer.
 - Deleting a tag removes its position associations and clears it if it is the active tag.
-- Study mode accepts one or more tags and includes positions tagged with **any** selected tag. A position is studyable only when it has at least one outgoing move; any recorded outgoing move is accepted as a correct answer. Study attempts do not add graph moves.
+- Study mode accepts one or more tags enabled for study and includes positions tagged with **any** selected tag. Tags without an explicit study setting remain eligible for backwards compatibility; newly created tags are enabled by default. A position is studyable only when it has at least one outgoing move; any recorded outgoing move is accepted as a correct answer. Study attempts do not add graph moves.
 - Review history belongs to the shared position, not a tag, so a transposed position has one schedule across all of its tags. New cards are due immediately. The current scheduler uses an SM-2-inspired interval: correct reviews schedule 1 day, then 6 days, then round the previous interval times the ease factor (initially 2.5); a miss resets repetitions and schedules the card in 1 day while reducing ease by 0.2 (minimum 1.3). Attempts, successes, failures, last-review time, and due time are persisted and included in export/import.
 - Only due positions are offered. Missed cards are therefore not repeated in the same session; if no selected cards are due, study mode reports the next scheduled review time when one exists.
 - Move comments and main-line markers currently belong to the shared edge, not to a tag-specific view. If the same edge needs different annotations or recommendations under different tags, model that as a tag-to-edge association rather than duplicating positions.
-- Move Explorer provides a move-tree view, current-position details (including its comment, evaluation, and only its assigned tags), and an edge view listing incoming and outgoing moves. Tags are edited in a multi-select dialog from Details. Incoming edges are derived from the graph; outgoing edges come from the selected position's moves.
+- Move Explorer provides a move-tree view, current-position details (including its comment, evaluation, and only its assigned tags), and an edge view listing incoming and outgoing moves. Tags configured to show in the Move Tree appear after moves that reach positions assigned those tags; newly created tags are shown by default. Tags are edited in a multi-select dialog from Details. Incoming edges are derived from the graph; outgoing edges come from the selected position's moves.
 
 ## Persistence
 

@@ -1,6 +1,6 @@
 import { createContext, useContext, useState, useEffect } from 'react'
 import type { ReactNode } from 'react'
-import type { AppState, Theme } from '../utils/appState'
+import type { AppState, PositionTag, Theme } from '../utils/appState'
 import { gradePositionReview } from '../utils/study'
 import { 
   loadState, 
@@ -28,7 +28,7 @@ interface AppStateContextType {
   updateMoveExplorerDimensions: (width: number, height: number) => void
   updateLockWindowResizing: (locked: boolean) => void
   addTag: (name: string) => void
-  updateTag: (id: string, name: string) => void
+  updateTag: (id: string, updates: Partial<Pick<PositionTag, 'name' | 'usedForStudies' | 'showInMoveTree'>>) => void
   deleteTag: (id: string) => void
   selectTag: (id: string | null) => void
   togglePositionTag: (positionId: string, tagId: string) => void
@@ -160,7 +160,9 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       id: `tag_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`,
       name,
       createdAt: now,
-      updatedAt: now
+      updatedAt: now,
+      usedForStudies: true,
+      showInMoveTree: true
     }
     setState(prev => ({
       ...prev,
@@ -168,11 +170,14 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     }))
   }
 
-  const updateTag = (id: string, name: string) => {
+  const updateTag = (
+    id: string,
+    updates: Partial<Pick<PositionTag, 'name' | 'usedForStudies' | 'showInMoveTree'>>
+  ) => {
     setState(prev => ({
       ...prev,
       tags: prev.tags.map(tag =>
-        tag.id === id ? { ...tag, name, updatedAt: new Date().toISOString() } : tag
+        tag.id === id ? { ...tag, ...updates, updatedAt: new Date().toISOString() } : tag
       )
     }))
   }

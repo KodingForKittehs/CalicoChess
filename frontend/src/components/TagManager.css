@@ -139,9 +139,21 @@
 
 .tag-details {
   display: flex;
-  align-items: center;
-  gap: 10px;
+  align-items: flex-start;
+  flex-direction: column;
+  gap: 6px;
   flex: 1;
+}
+
+.tag-property {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.9rem;
+}
+
+.tag-property input {
+  margin: 0;
 }
 
 .tag-name {

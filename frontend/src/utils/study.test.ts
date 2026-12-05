@@ -18,6 +18,11 @@ describe('spaced repetition scheduling', () => {
         untagged: { id: 'untagged', fen: '', moves: [{ san: 'b3', uci: 'b2b3', targetPositionId: 'target' }] },
         empty: { id: 'empty', fen: '', moves: [] }
       },
+      tags: [
+        { id: 'tag-white', name: 'White', createdAt: '', updatedAt: '' },
+        { id: 'tag-french-advance', name: 'French Advance', createdAt: '', updatedAt: '', usedForStudies: true },
+        { id: 'other-tag', name: 'Other', createdAt: '', updatedAt: '', usedForStudies: false }
+      ],
       positionTags: {
         a: ['tag-white'],
         a2: ['tag-white'],
@@ -51,6 +56,7 @@ describe('spaced repetition scheduling', () => {
     }
 
     expect(getDueStudyPositionIds(state, ['tag-white', 'tag-french-advance'], now)).toEqual(['a', 'a2', 'b'])
+    expect(getDueStudyPositionIds(state, ['other-tag'], now)).toEqual([])
     expect(getDueStudyPositionIds(state, [], now)).toEqual([])
     expect(getNextStudyDueAt(state, ['tag-white'])).toBe('2026-01-02T00:00:00.000Z')
     expect(getNextStudyDueAt(state, [])).toBeNull()

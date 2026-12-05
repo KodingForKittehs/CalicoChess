@@ -47,6 +47,20 @@ describe('MoveExplorer', () => {
     expect(screen.getByText('Nf3')).toBeInTheDocument()
   })
 
+  it('shows enabled tags after moves to tagged positions in the Move Tree', () => {
+    renderWithProvider(<MoveExplorer />, {
+      ...graphState(INITIAL_POSITION_ID),
+      tags: [
+        { ...testTag, showInMoveTree: true },
+        { id: 'tag-hidden', name: 'Hidden tag', createdAt: '', updatedAt: '', showInMoveTree: false }
+      ],
+      positionTags: { [afterE4]: [testTag.id, 'tag-hidden'] }
+    })
+
+    expect(screen.getByText('Openings')).toBeInTheDocument()
+    expect(screen.queryByText('Hidden tag')).not.toBeInTheDocument()
+  })
+
   it('navigates through the move graph and switches views from the header', () => {
     const { container } = renderWithProvider(<MoveExplorer />, graphState(INITIAL_POSITION_ID))
     fireEvent.click(screen.getByText('e4'))

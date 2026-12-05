@@ -38,7 +38,7 @@ function TestComponent() {
       <button onClick={() => updateDarkSquareColor('#000000')}>Change Dark</button>
       <button onClick={() => updateBoardSize(640)}>Change Size</button>
       <button onClick={() => addTag('Opening')}>Add Tag</button>
-      <button onClick={() => tag && updateTag(tag.id, 'Updated')}>Update Tag</button>
+      <button onClick={() => tag && updateTag(tag.id, { name: 'Updated' })}>Update Tag</button>
       <button onClick={() => tag && deleteTag(tag.id)}>Delete Tag</button>
       <button onClick={() => tag && selectTag(tag.id)}>Select Tag</button>
       <button onClick={() => tag && togglePositionTag(INITIAL_POSITION_ID, tag.id)}>Toggle Position Tag</button>

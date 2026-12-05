@@ -30,7 +30,7 @@ function TagManager({ isOpen, onClose }: TagManagerProps) {
 
   const handleSaveEdit = (id: string) => {
     if (editName.trim()) {
-      updateTag(id, editName.trim())
+      updateTag(id, { name: editName.trim() })
       setEditingId(null)
     }
   }
@@ -128,6 +128,22 @@ function TagManager({ isOpen, onClose }: TagManagerProps) {
                       <div className="tag-info">
                         <div className="tag-details">
                           <span className="tag-name">{tag.name}</span>
+                          <label className="tag-property">
+                            <input
+                              type="checkbox"
+                              checked={tag.usedForStudies !== false}
+                              onChange={event => updateTag(tag.id, { usedForStudies: event.target.checked })}
+                            />
+                            Used for studies
+                          </label>
+                          <label className="tag-property">
+                            <input
+                              type="checkbox"
+                              checked={tag.showInMoveTree === true}
+                              onChange={event => updateTag(tag.id, { showInMoveTree: event.target.checked })}
+                            />
+                            Show in Move Tree
+                          </label>
                         </div>
                         <div className="tag-actions">
                           <button

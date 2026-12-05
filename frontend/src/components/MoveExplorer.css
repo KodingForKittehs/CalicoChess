@@ -354,6 +354,16 @@
   font-weight: bold;
 }
 
+.move-tag {
+  display: inline-block;
+  padding: 0 6px;
+  border-radius: 999px;
+  color: #ffffff;
+  font-family: sans-serif;
+  font-size: 0.75em;
+  line-height: 1.6;
+}
+
 .move-comment {
   font-style: italic;
   opacity: 0.75;

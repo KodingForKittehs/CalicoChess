@@ -37,4 +37,22 @@ describe('TagManager', () => {
     expect(screen.getByText('Opening')).toBeInTheDocument()
     vi.restoreAllMocks()
   })
+
+  it('updates study and Move Tree properties for a tag', async () => {
+    renderWithProvider(<TagManager isOpen onClose={vi.fn()} />)
+    fireEvent.change(screen.getByLabelText('Name:'), { target: { value: 'Reference' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Create Tag' }))
+
+    const studyCheckbox = await screen.findByRole('checkbox', { name: 'Used for studies' })
+    const moveTreeCheckbox = screen.getByRole('checkbox', { name: 'Show in Move Tree' })
+    expect(studyCheckbox).toBeChecked()
+    expect(moveTreeCheckbox).toBeChecked()
+
+    fireEvent.click(studyCheckbox)
+    fireEvent.click(moveTreeCheckbox)
+    await waitFor(() => {
+      const state = JSON.parse(localStorage.getItem('calicoChessGraphState') || '{}')
+      expect(state.tags[0]).toMatchObject({ usedForStudies: false, showInMoveTree: false })
+    })
+  })
 })

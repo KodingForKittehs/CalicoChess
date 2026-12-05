@@ -115,6 +115,10 @@ const MoveExplorer: React.FC = () => {
         {node.moves.map((move, index) => {
           const isMainLine = move.isMainLine
           const isCurrentPosition = move.targetPositionId === currentPositionId
+          const targetTagIds = state.positionTags[move.targetPositionId] || []
+          const moveTreeTags = state.tags.filter(tag =>
+            targetTagIds.includes(tag.id) && tag.showInMoveTree === true
+          )
 
           return (
             <div key={`${nodeId}-${move.uci}-${index}`} className="move-line">
@@ -136,6 +140,11 @@ const MoveExplorer: React.FC = () => {
                 >
                   {move.san}
                 </span>
+                {moveTreeTags.map(tag => (
+                  <span key={tag.id} className="move-tag" style={{ backgroundColor: currentTheme.accent }}>
+                    {tag.name}
+                  </span>
+                ))}
                 {move.comment && (
                   <span className="move-comment" style={{ color: currentTheme.foreground }}>
                     {` {${move.comment}}`}

@@ -15,6 +15,13 @@ vi.mock('./Chessboard', () => ({
 }))
 
 const tag = { id: 'tag-white', name: 'White', createdAt: '', updatedAt: '' }
+const disabledStudyTag = {
+  id: 'tag-not-for-study',
+  name: 'Reference',
+  createdAt: '',
+  updatedAt: '',
+  usedForStudies: false
+}
 const positionId = 'study-position'
 const position = {
   id: positionId,
@@ -37,6 +44,16 @@ describe('StudyMode', () => {
       <StudyMode isOpen={false} isActive={false} onStart={vi.fn()} onEnd={vi.fn()} onClose={vi.fn()} />
     )
     expect(container).toBeEmptyDOMElement()
+  })
+
+  it('only offers tags enabled for study', () => {
+    renderWithProvider(
+      <StudyMode isOpen isActive={false} onStart={vi.fn()} onEnd={vi.fn()} onClose={vi.fn()} />,
+      { ...makeState(), tags: [tag, disabledStudyTag] }
+    )
+
+    expect(screen.getByRole('button', { name: 'White' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Reference' })).not.toBeInTheDocument()
   })
 
   it('filters by selected tags, records a correct move, and advances to the next due card', async () => {

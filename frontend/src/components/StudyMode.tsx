@@ -17,6 +17,7 @@ function StudyMode({ isOpen, isActive, onStart, onEnd, onClose }: StudyModeProps
   const [selectedTagIds, setSelectedTagIds] = useState<string[]>([])
   const [currentPositionId, setCurrentPositionId] = useState<string | null>(null)
   const [result, setResult] = useState<{ succeeded: boolean; expectedMoves: string[] } | null>(null)
+  const studyTags = state.tags.filter(tag => tag.usedForStudies !== false)
 
   const startStudy = () => {
     const firstPositionId = getDueStudyPositionIds(state, selectedTagIds)[0] || null
@@ -52,7 +53,9 @@ function StudyMode({ isOpen, isActive, onStart, onEnd, onClose }: StudyModeProps
   if (isActive) {
     const currentPosition = currentPositionId ? state.positions[currentPositionId] : null
     const position = currentPosition &&
-      (state.positionTags[currentPosition.id] || []).some(tagId => selectedTagIds.includes(tagId))
+      (state.positionTags[currentPosition.id] || []).some(tagId =>
+        studyTags.some(tag => tag.id === tagId) && selectedTagIds.includes(tagId)
+      )
       ? currentPosition
       : null
     const nextDueAt = getNextStudyDueAt(state, selectedTagIds)
@@ -142,9 +145,9 @@ function StudyMode({ isOpen, isActive, onStart, onEnd, onClose }: StudyModeProps
         </header>
         <div className="study-panel-content">
           <p>Select one or more tags. Positions with any selected tag are included.</p>
-          {state.tags.length ? (
+          {studyTags.length ? (
             <div className="study-tag-list">
-              {state.tags.map(tag => (
+              {studyTags.map(tag => (
                 <button
                   key={tag.id}
                   type="button"
@@ -163,7 +166,11 @@ function StudyMode({ isOpen, isActive, onStart, onEnd, onClose }: StudyModeProps
               ))}
             </div>
           ) : (
-            <p>No tags yet. Add tags and assign them to positions before studying.</p>
+            <p>
+              {state.tags.length
+                ? 'No study tags enabled. Enable “Used for studies” on a tag before studying.'
+                : 'No tags yet. Add tags and assign them to positions before studying.'}
+            </p>
           )}
           <p>{selectedPositionCount} positions due now</p>
           <div className="study-setup-actions">

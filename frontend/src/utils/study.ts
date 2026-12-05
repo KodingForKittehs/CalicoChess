@@ -9,7 +9,10 @@ export function getDueStudyPositionIds(
   selectedTagIds: string[],
   now: Date = new Date()
 ): string[] {
-  const selectedTags = new Set(selectedTagIds)
+  const studyTagIds = new Set(
+    state.tags.filter(tag => tag.usedForStudies !== false).map(tag => tag.id)
+  )
+  const selectedTags = new Set(selectedTagIds.filter(tagId => studyTagIds.has(tagId)))
   if (selectedTags.size === 0) return []
 
   return Object.values(state.positions)
@@ -31,7 +34,10 @@ export function getNextStudyDueAt(
   state: AppState,
   selectedTagIds: string[]
 ): string | null {
-  const selectedTags = new Set(selectedTagIds)
+  const studyTagIds = new Set(
+    state.tags.filter(tag => tag.usedForStudies !== false).map(tag => tag.id)
+  )
+  const selectedTags = new Set(selectedTagIds.filter(tagId => studyTagIds.has(tagId)))
   const dueDates = Object.values(state.positions)
     .filter(position =>
       position.moves.length > 0 &&

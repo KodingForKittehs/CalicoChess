@@ -51,6 +51,8 @@ export interface PositionTag {
   name: string
   createdAt: string
   updatedAt: string
+  usedForStudies?: boolean
+  showInMoveTree?: boolean
 }
 
 export interface PositionReview {
