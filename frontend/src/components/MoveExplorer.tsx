@@ -8,6 +8,8 @@ const MoveExplorer: React.FC = () => {
   const [activeView, setActiveView] = useState<'moves' | 'details'>('moves')
   const [isTagEditorOpen, setIsTagEditorOpen] = useState(false)
   const [draftTagIds, setDraftTagIds] = useState<string[]>([])
+  const [isEditingComment, setIsEditingComment] = useState(false)
+  const [draftPositionComment, setDraftPositionComment] = useState('')
   const [copyFenStatus, setCopyFenStatus] = useState<'copied' | 'error' | null>(null)
   const {
     currentTheme,
@@ -15,6 +17,7 @@ const MoveExplorer: React.FC = () => {
     updateMoveExplorerDimensions,
     navigateToPosition,
     togglePositionTag,
+    updatePositionComment,
     toggleMoveTreeNodeCollapsed
   } = useAppState()
   const dimensions = {
@@ -35,6 +38,10 @@ const MoveExplorer: React.FC = () => {
       .filter(move => move.targetPositionId === currentPositionId)
       .map(move => ({ sourcePosition: position, move }))
   )
+  useEffect(() => {
+    setIsEditingComment(false)
+  }, [currentPositionId])
+
   useEffect(() => {
     if (activeView !== 'moves') return
     const currentMove = Array.from(
@@ -103,6 +110,17 @@ const MoveExplorer: React.FC = () => {
       }
     })
     setIsTagEditorOpen(false)
+  }
+
+  const openCommentEditor = (comment: string) => {
+    setDraftPositionComment(comment)
+    setIsEditingComment(true)
+  }
+
+  const savePositionComment = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    updatePositionComment(currentPositionId, draftPositionComment)
+    setIsEditingComment(false)
   }
 
   const displayedPositionIds = new Set([INITIAL_POSITION_ID])
@@ -352,6 +370,39 @@ const MoveExplorer: React.FC = () => {
                 </div>
                 <div className="position-fen">{currentPosition.fen}</div>
                 {currentPosition.comment && <div className="position-comment">{currentPosition.comment}</div>}
+                {isEditingComment ? (
+                  <form className="position-comment-editor" onSubmit={savePositionComment}>
+                    <label htmlFor="position-comment-input">Position comment</label>
+                    <textarea
+                      id="position-comment-input"
+                      autoFocus
+                      rows={3}
+                      value={draftPositionComment}
+                      onChange={event => setDraftPositionComment(event.target.value)}
+                      placeholder="Add a comment about this position"
+                    />
+                    <div className="position-comment-actions">
+                      <button
+                        type="submit"
+                        style={{ backgroundColor: currentTheme.accent }}
+                      >
+                        Save comment
+                      </button>
+                      <button type="button" onClick={() => setIsEditingComment(false)}>
+                        Cancel
+                      </button>
+                    </div>
+                  </form>
+                ) : (
+                  <button
+                    type="button"
+                    className="edit-position-comment"
+                    onClick={() => openCommentEditor(currentPosition.comment || '')}
+                    style={{ color: currentTheme.accent }}
+                  >
+                    {currentPosition.comment ? 'Edit comment' : 'Add comment'}
+                  </button>
+                )}
                 {currentPosition.evaluation && (
                   <div className="position-evaluation">Evaluation: {currentPosition.evaluation}</div>
                 )}

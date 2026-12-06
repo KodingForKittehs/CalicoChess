@@ -16,6 +16,7 @@ function TestComponent() {
     updateTag,
     deleteTag,
     togglePositionTag,
+    updatePositionComment,
     recordStudyAttempt,
     addMove,
     navigateToPosition,
@@ -39,7 +40,9 @@ function TestComponent() {
       <button onClick={() => tag && updateTag(tag.id, { name: 'Updated' })}>Update Tag</button>
       <button onClick={() => tag && deleteTag(tag.id)}>Delete Tag</button>
       <button onClick={() => tag && togglePositionTag(INITIAL_POSITION_ID, tag.id)}>Toggle Position Tag</button>
+      <button onClick={() => updatePositionComment('missing-position', 'Comment')}>Update Missing Position Comment</button>
       <button onClick={() => recordStudyAttempt(INITIAL_POSITION_ID, true)}>Record Study Success</button>
+      <button onClick={() => recordStudyAttempt('missing-position', true)}>Record Missing Position Study Attempt</button>
       <button onClick={() => {
         const targetId = addMove(INITIAL_POSITION_ID, afterE4Fen, 'e4', 'e2e4')
         navigateToPosition(targetId)
@@ -134,6 +137,17 @@ describe('AppStateContext', () => {
     })
   })
 
+  it('ignores a position comment update when the position does not exist', async () => {
+    renderWithProvider(<TestComponent />)
+    fireEvent.click(screen.getByText('Update Missing Position Comment'))
+
+    await waitFor(() => {
+      const state = JSON.parse(localStorage.getItem('calicoChessGraphState') || '{}')
+      expect(state.positions[INITIAL_POSITION_ID].comment).toBe('Starting position')
+      expect(state.positions).not.toHaveProperty('missing-position')
+    })
+  })
+
   it('persists spaced-repetition attempt outcomes', async () => {
     renderWithProvider(<TestComponent />)
     fireEvent.click(screen.getByText('Record Study Success'))
@@ -148,6 +162,13 @@ describe('AppStateContext', () => {
         intervalDays: 1
       })
     })
+  })
+
+  it('rejects study attempts for positions that do not exist', () => {
+    renderWithProvider(<TestComponent />)
+
+    expect(() => fireEvent.click(screen.getByText('Record Missing Position Study Attempt')))
+      .toThrow('Position "missing-position" does not exist')
   })
 
   it('reuses an existing graph edge instead of duplicating its target position', async () => {

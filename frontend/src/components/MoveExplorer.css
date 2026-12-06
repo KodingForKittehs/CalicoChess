@@ -125,6 +125,57 @@
   margin-top: 4px;
 }
 
+.edit-position-comment {
+  margin-top: 8px;
+  padding: 4px 2px;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.edit-position-comment:focus-visible,
+.position-comment-editor textarea:focus-visible,
+.position-comment-actions button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+.position-comment-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.position-comment-editor textarea {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 8px;
+  border: 1px solid rgba(0, 0, 0, 0.25);
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.05);
+  color: inherit;
+  font: inherit;
+  resize: vertical;
+}
+
+.position-comment-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.position-comment-actions button {
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 4px;
+  background: #666666;
+  color: #ffffff;
+  font: inherit;
+  cursor: pointer;
+}
+
 .position-fen {
   overflow-wrap: anywhere;
   opacity: 0.75;

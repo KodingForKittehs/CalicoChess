@@ -33,6 +33,7 @@ interface AppStateContextType {
   updateTag: (id: string, updates: Partial<Pick<PositionTag, 'name' | 'usedForStudies' | 'showInMoveTree'>>) => void
   deleteTag: (id: string) => void
   togglePositionTag: (positionId: string, tagId: string) => void
+  updatePositionComment: (positionId: string, comment: string) => void
   recordStudyAttempt: (positionId: string, succeeded: boolean) => void
   addMove: (fromPositionId: string, targetFen: string, san: string, uci: string) => string
   navigateToPosition: (positionId: string) => void
@@ -224,6 +225,26 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     })
   }
 
+  const updatePositionComment = (positionId: string, comment: string) => {
+    const trimmedComment = comment.trim()
+    setState(prev => {
+      const position = prev.positions[positionId]
+      if (!position) return prev
+
+      const updatedPosition = { ...position }
+      if (trimmedComment) updatedPosition.comment = trimmedComment
+      else delete updatedPosition.comment
+
+      return {
+        ...prev,
+        positions: {
+          ...prev.positions,
+          [positionId]: updatedPosition
+        }
+      }
+    })
+  }
+
   const recordStudyAttempt = (positionId: string, succeeded: boolean) => {
     setState(prev => {
       if (!prev.positions[positionId]) {
@@ -337,6 +358,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
         updateTag,
         deleteTag,
         togglePositionTag,
+        updatePositionComment,
         recordStudyAttempt,
         addMove,
         navigateToPosition,

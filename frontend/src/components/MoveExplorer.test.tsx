@@ -245,6 +245,47 @@ describe('MoveExplorer', () => {
     expect(screen.getByText('Evaluation: +0.3')).toBeInTheDocument()
   })
 
+  it('adds, edits, and clears a position comment', async () => {
+    renderWithProvider(<MoveExplorer />, graphState())
+    fireEvent.click(screen.getByRole('tab', { name: 'Details' }))
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add comment' }))
+    fireEvent.change(screen.getByRole('textbox', { name: 'Position comment' }), {
+      target: { value: '  A useful note  ' }
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Save comment' }))
+
+    expect(screen.getByText('A useful note')).toBeInTheDocument()
+    await waitFor(() => {
+      const savedState = JSON.parse(localStorage.getItem('calicoChessGraphState') || '{}')
+      expect(savedState.positions[afterE4].comment).toBe('A useful note')
+    })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Edit comment' }))
+    fireEvent.change(screen.getByRole('textbox', { name: 'Position comment' }), {
+      target: { value: 'An updated note' }
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Save comment' }))
+
+    expect(screen.getByText('An updated note')).toBeInTheDocument()
+    await waitFor(() => {
+      const savedState = JSON.parse(localStorage.getItem('calicoChessGraphState') || '{}')
+      expect(savedState.positions[afterE4].comment).toBe('An updated note')
+    })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Edit comment' }))
+    fireEvent.change(screen.getByRole('textbox', { name: 'Position comment' }), {
+      target: { value: '' }
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Save comment' }))
+
+    expect(screen.queryByText('An updated note')).not.toBeInTheDocument()
+    await waitFor(() => {
+      const savedState = JSON.parse(localStorage.getItem('calicoChessGraphState') || '{}')
+      expect(savedState.positions[afterE4]).not.toHaveProperty('comment')
+    })
+  })
+
   it('copies the current position FEN to the clipboard', async () => {
     const clipboardDescriptor = Object.getOwnPropertyDescriptor(navigator, 'clipboard')
     const writeText = vi.fn().mockResolvedValue(undefined)
