@@ -31,6 +31,10 @@ describe('appState utility', () => {
     )
   })
 
+  it('rejects FEN values with fewer than four fields', () => {
+    expect(() => positionIdFromFen('invalid')).toThrow('Invalid FEN: expected at least four fields')
+  })
+
   describe('loadState', () => {
     it('returns defaults when storage is empty', () => {
       const state = loadState()
@@ -52,6 +56,19 @@ describe('appState utility', () => {
       expect(state.preferences.darkSquareColor).toBe('#b58863')
       expect(state.positions.custom).toBeDefined()
       expect(state.currentPositionId).toBe(INITIAL_POSITION_ID)
+    })
+
+    it('drops unsupported fields from persisted state', () => {
+      localStorage.setItem('calicoChessGraphState', JSON.stringify({
+        ...DEFAULT_STATE,
+        unexpectedField: 'value'
+      }))
+
+      const state = loadState()
+      expect(state).not.toHaveProperty('unexpectedField')
+      saveState(state)
+      expect(JSON.parse(localStorage.getItem('calicoChessGraphState') || '{}'))
+        .not.toHaveProperty('unexpectedField')
     })
 
     it('returns defaults on invalid JSON', () => {

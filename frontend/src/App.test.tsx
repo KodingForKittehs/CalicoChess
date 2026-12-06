@@ -7,7 +7,7 @@ import { DEFAULT_STATE, INITIAL_POSITION_ID } from './utils/appState'
 describe('App', () => {
   it('renders without crashing', () => {
     renderWithProvider(<App />)
-    expect(screen.getByText('No active tag')).toBeInTheDocument()
+    expect(screen.getByText('Study Positions')).toBeInTheDocument()
   })
 
   it('renders Menu component', () => {
@@ -24,6 +24,14 @@ describe('App', () => {
   it('renders MoveExplorer component', () => {
     renderWithProvider(<App />)
     expect(screen.getByRole('tab', { name: 'Move Tree' })).toBeInTheDocument()
+  })
+
+  it('supports swapping the board and move explorer order', () => {
+    const { container } = renderWithProvider(<App />, {
+      preferences: { swapBoardExplorer: true }
+    })
+
+    expect(container.querySelector('.main-content > .move-explorer')).toBeInTheDocument()
   })
 
   it('opens settings modal when Settings button is clicked', () => {
@@ -52,19 +60,6 @@ describe('App', () => {
     // Modal should now be visible
     expect(container.querySelector('.tag-manager')).toBeInTheDocument()
     expect(screen.getByText('Tag Manager')).toBeInTheDocument()
-  })
-
-  it('opens tag selector when active tag button is clicked', () => {
-    const { container } = renderWithProvider(<App />)
-    
-    // Modal should not be visible initially
-    expect(container.querySelector('.tag-selector')).not.toBeInTheDocument()
-    
-    // Click the active tag selector
-    fireEvent.click(screen.getByText('No active tag'))
-    
-    // Modal should now be visible
-    expect(container.querySelector('.tag-selector')).toBeInTheDocument()
   })
 
   it('opens the tag-filtered spaced repetition setup', () => {
@@ -96,6 +91,8 @@ describe('App', () => {
 
     expect(screen.getByText('Studying: White')).toBeInTheDocument()
     expect(screen.getByText('Find any recorded move from this position.')).toBeInTheDocument()
+    fireEvent.click(screen.getByText('End Study'))
+    expect(screen.getByRole('tab', { name: 'Move Tree' })).toBeInTheDocument()
   })
 
   it('closes modals when their close handlers are called', () => {

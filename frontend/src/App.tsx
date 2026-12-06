@@ -5,7 +5,6 @@ import MoveExplorer from './components/MoveExplorer'
 import SettingsModal from './components/SettingsModal'
 import StudyMode from './components/StudyMode'
 import TagManager from './components/TagManager'
-import TagSelector from './components/TagSelector'
 import { useAppState } from './contexts/AppStateContext'
 import './App.css'
 import versionFile from './version.json'
@@ -13,7 +12,6 @@ import versionFile from './version.json'
 function App() {
   const [isSettingsOpen, setIsSettingsOpen] = useState(false)
   const [isTagManagerOpen, setIsTagManagerOpen] = useState(false)
-  const [isTagSelectorOpen, setIsTagSelectorOpen] = useState(false)
   const [isStudySetupOpen, setIsStudySetupOpen] = useState(false)
   const [isStudying, setIsStudying] = useState(false)
   const { state, currentTheme, updateBoardSize } = useAppState()
@@ -32,14 +30,6 @@ function App() {
 
   const handleCloseTagManager = () => {
     setIsTagManagerOpen(false)
-  }
-
-  const handleSelectTag = () => {
-    setIsTagSelectorOpen(true)
-  }
-
-  const handleCloseTagSelector = () => {
-    setIsTagSelectorOpen(false)
   }
 
   const handleStudy = () => {
@@ -62,7 +52,6 @@ function App() {
         <Menu
           onSettings={handleSettings}
           onTags={handleTags}
-          onSelectTag={handleSelectTag}
           onStudy={handleStudy}
           isStudying={isStudying}
         />
@@ -98,10 +87,6 @@ function App() {
         <TagManager
           isOpen={isTagManagerOpen}
           onClose={handleCloseTagManager}
-        />
-        <TagSelector
-          isOpen={isTagSelectorOpen}
-          onClose={handleCloseTagSelector}
         />
         <StudyMode
           isOpen={isStudySetupOpen}

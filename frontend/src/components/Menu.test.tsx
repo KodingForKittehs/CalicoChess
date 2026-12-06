@@ -4,39 +4,25 @@ import { renderWithProvider } from '../test/testUtils'
 import Menu from './Menu'
 
 describe('Menu', () => {
-  it('renders the tag and settings controls', () => {
+  it('renders study, tag management, and settings controls', () => {
     renderWithProvider(<Menu />)
 
-    expect(screen.getByText('No active tag')).toBeInTheDocument()
+    expect(screen.getByText('Study Positions')).toBeInTheDocument()
     expect(screen.getByText('Manage Tags')).toBeInTheDocument()
     expect(screen.getByText('Settings')).toBeInTheDocument()
-  })
-
-  it('shows the active tag', () => {
-    renderWithProvider(<Menu />, {
-      tags: [{
-        id: 'tag-1',
-        name: 'Sicilian Defense',
-        createdAt: '2024-01-01',
-        updatedAt: '2024-01-01'
-      }],
-      selectedTagId: 'tag-1'
-    })
-
-    expect(screen.getByText('Active tag: Sicilian Defense')).toBeInTheDocument()
   })
 
   it('calls menu handlers', () => {
     const onSettings = vi.fn()
     const onTags = vi.fn()
-    const onSelectTag = vi.fn()
-    renderWithProvider(<Menu onSettings={onSettings} onTags={onTags} onSelectTag={onSelectTag} />)
+    const onStudy = vi.fn()
+    renderWithProvider(<Menu onSettings={onSettings} onTags={onTags} onStudy={onStudy} />)
 
-    fireEvent.click(screen.getByText('No active tag'))
+    fireEvent.click(screen.getByText('Study Positions'))
     fireEvent.click(screen.getByText('Manage Tags'))
     fireEvent.click(screen.getByText('Settings'))
 
-    expect(onSelectTag).toHaveBeenCalledOnce()
+    expect(onStudy).toHaveBeenCalledOnce()
     expect(onTags).toHaveBeenCalledOnce()
     expect(onSettings).toHaveBeenCalledOnce()
   })

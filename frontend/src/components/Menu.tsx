@@ -4,16 +4,12 @@ import './Menu.css'
 interface MenuProps {
   onSettings?: () => void
   onTags?: () => void
-  onSelectTag?: () => void
   onStudy?: () => void
   isStudying?: boolean
 }
 
-function Menu({ onSettings, onTags, onSelectTag, onStudy, isStudying = false }: MenuProps) {
-  const { state, currentTheme } = useAppState()
-  const selectedTag = state.selectedTagId
-    ? state.tags.find(tag => tag.id === state.selectedTagId)
-    : null
+function Menu({ onSettings, onTags, onStudy, isStudying = false }: MenuProps) {
+  const { currentTheme } = useAppState()
 
   return (
     <div 
@@ -24,18 +20,6 @@ function Menu({ onSettings, onTags, onSelectTag, onStudy, isStudying = false }: 
       }}
     >
       <div className="menu-section">
-        <button
-          className="menu-button active-tag-button"
-          onClick={onSelectTag}
-          style={{
-            backgroundColor: currentTheme.accent,
-            borderColor: currentTheme.accent,
-            color: '#ffffff'
-          }}
-        >
-          {selectedTag ? `Active tag: ${selectedTag.name}` : 'No active tag'}
-        </button>
-        
         <button
           className="menu-button"
           onClick={onStudy}

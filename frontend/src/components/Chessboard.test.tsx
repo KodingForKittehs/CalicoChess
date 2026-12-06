@@ -96,11 +96,10 @@ describe('Chessboard', () => {
     expect(screen.getByRole('status')).toHaveTextContent('White to move')
   })
 
-  it('adds a shared move, tags the target, and can navigate back and forward', async () => {
+  it('adds a shared move without automatically tagging the target and can navigate back and forward', async () => {
     const tag = { id: 'tag-1', name: 'Opening', createdAt: '', updatedAt: '' }
     renderWithProvider(<Chessboard />, {
-      tags: [tag],
-      selectedTagId: tag.id
+      tags: [tag]
     })
 
     fireEvent.click(screen.getByTestId('mock-board'))
@@ -111,7 +110,7 @@ describe('Chessboard', () => {
       expect(Object.keys(state.positions)).toHaveLength(2)
       expect(state.positions[Object.keys(state.positions).find(id => id !== state.currentPositionId)].moves[0].san)
         .toBe('e4')
-      expect(state.positionTags[state.currentPositionId]).toEqual([tag.id])
+      expect(state.positionTags[state.currentPositionId]).toBeUndefined()
     })
 
     fireEvent.click(screen.getByTitle('Back to previous position'))

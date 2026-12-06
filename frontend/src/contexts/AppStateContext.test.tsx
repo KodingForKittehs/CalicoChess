@@ -15,7 +15,6 @@ function TestComponent() {
     addTag,
     updateTag,
     deleteTag,
-    selectTag,
     togglePositionTag,
     recordStudyAttempt,
     addMove,
@@ -32,7 +31,6 @@ function TestComponent() {
       <div data-testid="tag-count">{state.tags.length}</div>
       <div data-testid="position-count">{Object.keys(state.positions).length}</div>
       <div data-testid="current-position">{state.currentPositionId}</div>
-      <div data-testid="selected-tag">{state.selectedTagId || 'none'}</div>
       {tag && <div data-testid="tag-name">{tag.name}</div>}
       <button onClick={() => updateLightSquareColor('#ffffff')}>Change Light</button>
       <button onClick={() => updateDarkSquareColor('#000000')}>Change Dark</button>
@@ -40,7 +38,6 @@ function TestComponent() {
       <button onClick={() => addTag('Opening')}>Add Tag</button>
       <button onClick={() => tag && updateTag(tag.id, { name: 'Updated' })}>Update Tag</button>
       <button onClick={() => tag && deleteTag(tag.id)}>Delete Tag</button>
-      <button onClick={() => tag && selectTag(tag.id)}>Select Tag</button>
       <button onClick={() => tag && togglePositionTag(INITIAL_POSITION_ID, tag.id)}>Toggle Position Tag</button>
       <button onClick={() => recordStudyAttempt(INITIAL_POSITION_ID, true)}>Record Study Success</button>
       <button onClick={() => {
@@ -90,7 +87,7 @@ describe('AppStateContext', () => {
     await waitFor(() => expect(screen.getByTestId('light-color')).toHaveTextContent('#f0d9b5'))
   })
 
-  it('creates, updates, selects, and deletes tags', async () => {
+  it('creates, updates, and deletes tags', async () => {
     renderWithProvider(<TestComponent />)
     fireEvent.click(screen.getByText('Add Tag'))
     await waitFor(() => expect(screen.getByTestId('tag-count')).toHaveTextContent('1'))
@@ -98,20 +95,15 @@ describe('AppStateContext', () => {
     fireEvent.click(screen.getByText('Update Tag'))
     await waitFor(() => expect(screen.getByTestId('tag-name')).toHaveTextContent('Updated'))
 
-    fireEvent.click(screen.getByText('Select Tag'))
-    await waitFor(() => expect(screen.getByTestId('selected-tag')).not.toHaveTextContent('none'))
-
     fireEvent.click(screen.getByText('Delete Tag'))
     await waitFor(() => {
       expect(screen.getByTestId('tag-count')).toHaveTextContent('0')
-      expect(screen.getByTestId('selected-tag')).toHaveTextContent('none')
     })
   })
 
-  it('stores shared positions and tag assignments for graph moves', async () => {
+  it('stores shared positions without automatically assigning tags to graph moves', async () => {
     renderWithProvider(<TestComponent />)
     fireEvent.click(screen.getByText('Add Tag'))
-    fireEvent.click(screen.getByText('Select Tag'))
     fireEvent.click(screen.getByText('Add Move'))
 
     await waitFor(() => {
@@ -120,7 +112,7 @@ describe('AppStateContext', () => {
     })
     const savedState = JSON.parse(localStorage.getItem('calicoChessGraphState') || '{}')
     expect(savedState.positions[INITIAL_POSITION_ID].moves[0].san).toBe('e4')
-    expect(Object.values(savedState.positionTags)).toContainEqual([savedState.tags[0].id])
+    expect(savedState.positionTags).toEqual({})
 
     fireEvent.click(screen.getByText('Go To Root'))
     await waitFor(() => expect(screen.getByTestId('current-position')).toHaveTextContent(INITIAL_POSITION_ID))

@@ -33,6 +33,20 @@ async function movePiece(page: Page, from: string, to: string, san: string) {
     .toHaveAttribute('aria-label', new RegExp(`position after ${san}`, 'i'))
 }
 
+async function tagPositionAfterC3(page: Page) {
+  await page.evaluate(() => {
+    const state = JSON.parse(localStorage.getItem('calicoChessGraphState') || '{}')
+    const whiteTag = state.tags.find((tag: { name: string }) => tag.name === 'white')
+    const studyPosition = Object.values(state.positions).find(
+      (position: { moves: Array<{ san: string }> }) => position.moves.some(move => move.san === 'c3')
+    ) as { id: string } | undefined
+
+    if (!whiteTag || !studyPosition) throw new Error('Could not find the c3 study position or tag')
+    state.positionTags = { [studyPosition.id]: [whiteTag.id] }
+    localStorage.setItem('calicoChessGraphState', JSON.stringify(state))
+  })
+}
+
 async function addTaggedSicilianOpening(page: Page) {
   await page.goto(appPath)
   await page.evaluate(() => localStorage.clear())
@@ -42,8 +56,6 @@ async function addTaggedSicilianOpening(page: Page) {
   await page.getByLabel('Name:').fill('white')
   await page.getByRole('button', { name: 'Create Tag' }).click()
   await page.locator('.tag-manager .close-button').click()
-  await page.getByRole('button', { name: 'No active tag' }).click()
-  await page.getByRole('button', { name: 'Use Tag' }).click()
 
   await movePiece(page, 'e2', 'e4', 'e4')
   await movePiece(page, 'c7', 'c5', 'c5')
@@ -51,6 +63,7 @@ async function addTaggedSicilianOpening(page: Page) {
   await movePiece(page, 'd7', 'd6', 'd6')
 
   await movePiece(page, 'c2', 'c3', 'c3')
+  await tagPositionAfterC3(page)
 }
 
 test('persists the tagged opening across a full browser restart', async ({ browser }) => {
@@ -95,17 +108,6 @@ test('persists the tagged opening across a full browser restart', async ({ brows
 
 test('records a wrong answer, then accepts c3 when the tagged position is due again', async ({ page }) => {
   await addTaggedSicilianOpening(page)
-  await page.evaluate(() => {
-    const state = JSON.parse(localStorage.getItem('calicoChessGraphState') || '{}')
-    const whiteTag = state.tags.find((tag: { name: string }) => tag.name === 'white')
-    const studyPosition = Object.values(state.positions).find(
-      (position: { moves: Array<{ san: string }> }) => position.moves.some(move => move.san === 'c3')
-    ) as { id: string } | undefined
-
-    if (!whiteTag || !studyPosition) throw new Error('Could not find the tagged c3 study position')
-    state.positionTags = { [studyPosition.id]: [whiteTag.id] }
-    localStorage.setItem('calicoChessGraphState', JSON.stringify(state))
-  })
   await page.reload()
   await expect(page.locator('.move-explorer .current-position'))
     .toHaveAttribute('aria-label', /position after c3/i)

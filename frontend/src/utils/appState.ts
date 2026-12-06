@@ -74,7 +74,6 @@ export interface AppState {
   positionTags: Record<string, string[]>
   reviewSchedule: Record<string, PositionReview>
   collapsedMoveTreeNodes: string[]
-  selectedTagId: string | null
   currentPositionId: string
   lastModified: string
 }
@@ -156,12 +155,19 @@ export const DEFAULT_STATE: AppState = {
   positionTags: {},
   reviewSchedule: {},
   collapsedMoveTreeNodes: [],
-  selectedTagId: null,
   currentPositionId: INITIAL_POSITION_ID,
   lastModified: new Date().toISOString()
 }
 
 const STORAGE_KEY = 'calicoChessGraphState'
+
+function pickAppStateFields(state: AppState): AppState {
+  const picked = { ...state }
+  Object.keys(picked).forEach(key => {
+    if (!(key in DEFAULT_STATE)) Reflect.deleteProperty(picked, key)
+  })
+  return picked
+}
 
 /**
  * Load state from localStorage
@@ -170,7 +176,7 @@ export function loadState(): AppState {
   try {
     const stored = localStorage.getItem(STORAGE_KEY)
     if (stored) {
-      const parsed = JSON.parse(stored) as AppState
+      const parsed = pickAppStateFields(JSON.parse(stored) as AppState)
       const positions = {
         ...DEFAULT_STATE.positions,
         ...parsed.positions
@@ -303,7 +309,7 @@ export function importState(): Promise<AppState> {
         
         try {
           const text = await file.text()
-          const importedState = JSON.parse(text) as AppState
+          const importedState = pickAppStateFields(JSON.parse(text) as AppState)
           
           // Validate the imported graph state has required fields
           if (

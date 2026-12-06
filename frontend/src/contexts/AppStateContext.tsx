@@ -31,7 +31,6 @@ interface AppStateContextType {
   addTag: (name: string) => void
   updateTag: (id: string, updates: Partial<Pick<PositionTag, 'name' | 'usedForStudies' | 'showInMoveTree'>>) => void
   deleteTag: (id: string) => void
-  selectTag: (id: string | null) => void
   togglePositionTag: (positionId: string, tagId: string) => void
   recordStudyAttempt: (positionId: string, succeeded: boolean) => void
   addMove: (fromPositionId: string, targetFen: string, san: string, uci: string) => string
@@ -201,15 +200,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
           positionId,
           tagIds.filter(tagId => tagId !== id)
         ])
-      ),
-      selectedTagId: prev.selectedTagId === id ? null : prev.selectedTagId
-    }))
-  }
-
-  const selectTag = (id: string | null) => {
-    setState(prev => ({
-      ...prev,
-      selectedTagId: id && prev.tags.some(tag => tag.id === id) ? id : null
+      )
     }))
   }
 
@@ -280,16 +271,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
               ]
             }
       }
-      const positionTags = prev.selectedTagId
-        ? {
-            ...prev.positionTags,
-            [targetPositionId]: Array.from(new Set([
-              ...(prev.positionTags[targetPositionId] || []),
-              prev.selectedTagId
-            ]))
-          }
-        : prev.positionTags
-      return { ...prev, positions, positionTags }
+      return { ...prev, positions }
     })
     return targetPositionId
   }
@@ -320,7 +302,6 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
         addTag,
         updateTag,
         deleteTag,
-        selectTag,
         togglePositionTag,
         recordStudyAttempt,
         addMove,

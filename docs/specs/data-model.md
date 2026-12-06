@@ -14,7 +14,6 @@ Represent each chess position once, connect positions through moves, and organiz
 - `reviewSchedule`: per-position spaced-repetition intervals and attempt totals.
 - `collapsedMoveTreeNodes`: position IDs whose Move Tree continuations are collapsed.
 - `currentPositionId`: the position currently shown on the board and in Move Explorer.
-- `selectedTagId`: the optional active tag used when adding positions.
 
 A `PositionNode` stores its FEN, optional position comment/evaluation, and outgoing `PositionMove` edges. Each edge stores SAN, UCI, its target position ID, and optional move annotations. The initial chess position is the graph root.
 
@@ -25,8 +24,7 @@ A `PositionNode` stores its FEN, optional position comment/evaluation, and outgo
 - Moves are directed edges. The graph may contain cycles; consumers must guard traversal against revisiting nodes.
 - Within a source position, UCI identifies an outgoing move edge; adding an existing edge reuses its target position instead of duplicating it.
 - Tags are separate from positions. One position may have zero or more tags, and one tag may apply to many positions.
-- The active tag is optional and does not filter the graph. When selected, newly added target positions receive that tag. Existing positions can be tagged or untagged from Move Explorer.
-- Deleting a tag removes its position associations and clears it if it is the active tag.
+- New positions are not automatically tagged. Existing positions can be tagged or untagged explicitly from Move Explorer.
 - Study mode accepts one or more tags enabled for study and includes positions tagged with **any** selected tag. Tags without an explicit study setting remain eligible for backwards compatibility; newly created tags are enabled by default. A position is studyable only when it has at least one outgoing move; any recorded outgoing move is accepted as a correct answer. Study attempts do not add graph moves.
 - Review history belongs to the shared position, not a tag, so a transposed position has one schedule across all of its tags. New cards are due immediately. The current scheduler uses an SM-2-inspired interval: correct reviews schedule 1 day, then 6 days, then round the previous interval times the ease factor (initially 2.5); a miss resets repetitions and schedules the card in 1 day while reducing ease by 0.2 (minimum 1.3). Attempts, successes, failures, last-review time, and due time are persisted and included in export/import.
 - Only due positions are offered. Missed cards are therefore not repeated in the same session; if no selected cards are due, study mode reports the next scheduled review time when one exists.
@@ -44,7 +42,7 @@ The browser stores this model under `calicoChessGraphState`; preferences and app
 - Tag and graph operations: `frontend/src/contexts/AppStateContext.tsx`
 - Move creation and board navigation: `frontend/src/components/Chessboard.tsx`
 - Graph traversal and current-position tag editing: `frontend/src/components/MoveExplorer.tsx`
-- Tag selection and management UI: `frontend/src/components/TagSelector.tsx` and `frontend/src/components/TagManager.tsx`
+- Tag management UI: `frontend/src/components/TagManager.tsx`
 - Spaced-repetition scheduling: `frontend/src/utils/study.ts`; study UI and move checking: `frontend/src/components/StudyMode.tsx`
 
 ## Considerations for future changes
