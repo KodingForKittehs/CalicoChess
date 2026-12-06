@@ -117,6 +117,11 @@
   background: rgba(0, 0, 0, 0.1);
 }
 
+.move-selection-choice.selected {
+  border-color: currentColor;
+  background: rgba(0, 0, 0, 0.12);
+}
+
 .move-selection-choice:focus-visible,
 .move-selection-header button:focus-visible,
 .move-selection-actions button:focus-visible {

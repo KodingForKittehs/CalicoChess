@@ -191,6 +191,101 @@ describe('Chessboard', () => {
       .toBe(secondTargetId)
   })
 
+  it('navigates back and forward with the left and right arrow keys', async () => {
+    renderWithProvider(<Chessboard />, {
+      ...DEFAULT_STATE,
+      positions: {
+        ...DEFAULT_STATE.positions,
+        [INITIAL_POSITION_ID]: {
+          ...DEFAULT_STATE.positions[INITIAL_POSITION_ID],
+          moves: [{ san: 'e4', uci: 'e2e4', targetPositionId: 'after-e4' }]
+        },
+        'after-e4': { id: 'after-e4', fen: INITIAL_POSITION_FEN, moves: [] }
+      }
+    })
+
+    fireEvent.keyDown(window, { key: 'ArrowRight' })
+    expect(JSON.parse(localStorage.getItem('calicoChessGraphState')!).currentPositionId)
+      .toBe('after-e4')
+
+    fireEvent.keyDown(window, { key: 'ArrowLeft' })
+    expect(JSON.parse(localStorage.getItem('calicoChessGraphState')!).currentPositionId)
+      .toBe(INITIAL_POSITION_ID)
+  })
+
+  it('uses arrow keys to highlight and navigate through a selected move', () => {
+    const firstSourceId = 'first-source'
+    const secondSourceId = 'second-source'
+    renderWithProvider(<Chessboard />, {
+      ...DEFAULT_STATE,
+      positions: {
+        ...DEFAULT_STATE.positions,
+        [firstSourceId]: {
+          id: firstSourceId,
+          fen: INITIAL_POSITION_FEN,
+          moves: [{ san: 'First', uci: 'a2a3', targetPositionId: INITIAL_POSITION_ID }]
+        },
+        [secondSourceId]: {
+          id: secondSourceId,
+          fen: INITIAL_POSITION_FEN,
+          moves: [{ san: 'Second', uci: 'b2b3', targetPositionId: INITIAL_POSITION_ID }]
+        }
+      }
+    })
+
+    fireEvent.keyDown(window, { key: 'ArrowLeft' })
+    const firstChoice = screen.getByRole('button', { name: /First/ })
+    const secondChoice = screen.getByRole('button', { name: /Second/ })
+    expect(firstChoice).toHaveAttribute('aria-pressed', 'true')
+
+    fireEvent.keyDown(window, { key: 'ArrowDown' })
+    expect(secondChoice).toHaveAttribute('aria-pressed', 'true')
+    fireEvent.keyDown(window, { key: 'ArrowLeft' })
+
+    expect(JSON.parse(localStorage.getItem('calicoChessGraphState')!).currentPositionId)
+      .toBe(secondSourceId)
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('wraps the highlighted move and follows it forward with the right arrow', () => {
+    const firstSourceId = 'first-source'
+    const secondSourceId = 'second-source'
+    renderWithProvider(<Chessboard />, {
+      ...DEFAULT_STATE,
+      positions: {
+        ...DEFAULT_STATE.positions,
+        [firstSourceId]: {
+          id: firstSourceId,
+          fen: INITIAL_POSITION_FEN,
+          moves: [{ san: 'First', uci: 'a2a3', targetPositionId: INITIAL_POSITION_ID }]
+        },
+        [secondSourceId]: {
+          id: secondSourceId,
+          fen: INITIAL_POSITION_FEN,
+          moves: [{ san: 'Second', uci: 'b2b3', targetPositionId: INITIAL_POSITION_ID }]
+        }
+      }
+    })
+
+    fireEvent.keyDown(window, { key: 'ArrowLeft' })
+    fireEvent.keyDown(window, { key: 'ArrowUp' })
+    expect(screen.getByRole('button', { name: /Second/ })).toHaveAttribute('aria-pressed', 'true')
+    fireEvent.keyDown(window, { key: 'ArrowRight' })
+
+    expect(JSON.parse(localStorage.getItem('calicoChessGraphState')!).currentPositionId)
+      .toBe(INITIAL_POSITION_ID)
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('does not navigate when an arrow key includes a modifier', () => {
+    renderWithProvider(<Chessboard />)
+
+    fireEvent.keyDown(window, { key: 'ArrowRight', ctrlKey: true })
+
+    expect(JSON.parse(localStorage.getItem('calicoChessGraphState')!).currentPositionId)
+      .toBe(INITIAL_POSITION_ID)
+  })
+
   it('stays on the current position when move selection is canceled', () => {
     const firstTargetId = 'first-target'
     const secondTargetId = 'second-target'

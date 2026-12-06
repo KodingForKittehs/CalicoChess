@@ -12,6 +12,8 @@ function isSquare(square: string): square is Square {
 interface MoveSelectionChoice {
   positionId: string
   move: string
+  sourcePositionId: string
+  targetPositionId: string
 }
 
 interface MoveSelection {
@@ -40,6 +42,7 @@ const Chessboard: React.FC<ChessboardProps> = ({
   const { state, currentTheme, addMove, navigateToPosition, updateBoardOrientation } = useAppState();
   const [selectedSquare, setSelectedSquare] = useState<Square | null>(null);
   const [moveSelection, setMoveSelection] = useState<MoveSelection | null>(null);
+  const [selectedMoveIndex, setSelectedMoveIndex] = useState(0);
   const isDraggingRef = useRef(false);
   const startPosRef = useRef({ x: 0, y: 0, size: 0 });
   const currentPosition = state.positions[state.currentPositionId];
@@ -149,6 +152,7 @@ const Chessboard: React.FC<ChessboardProps> = ({
     if (choices.length === 1) {
       navigateToPosition(choices[0].positionId);
     } else if (choices.length > 1) {
+      setSelectedMoveIndex(0);
       setMoveSelection({ title, message, choices });
     }
   }
@@ -157,7 +161,9 @@ const Chessboard: React.FC<ChessboardProps> = ({
     openMoveSelection(
       incomingMoves.map(({ sourcePositionId, move }) => ({
         positionId: sourcePositionId,
-        move: move.san
+        move: move.san,
+        sourcePositionId,
+        targetPositionId: state.currentPositionId
       })),
       'Choose a previous position',
       'Choose which move to go back through.'
@@ -168,7 +174,9 @@ const Chessboard: React.FC<ChessboardProps> = ({
     openMoveSelection(
       outgoingMoves.map(move => ({
         positionId: move.targetPositionId,
-        move: move.san
+        move: move.san,
+        sourcePositionId: state.currentPositionId,
+        targetPositionId: move.targetPositionId
       })),
       'Choose a next position',
       'Choose which move to go forward through.'
@@ -179,6 +187,60 @@ const Chessboard: React.FC<ChessboardProps> = ({
     navigateToPosition(positionId);
     setMoveSelection(null);
   }
+
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.altKey || event.ctrlKey || event.metaKey) return;
+
+      const target = event.target;
+      if (target instanceof HTMLElement) {
+        if (
+          target.isContentEditable ||
+          target.closest('input, textarea, select')
+        ) return;
+        const dialog = target.closest('[role="dialog"]');
+        if (dialog && !dialog.classList.contains('move-selection-dialog')) return;
+      }
+
+      if (moveSelection) {
+        if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
+          event.preventDefault();
+          setSelectedMoveIndex(index => {
+            const count = moveSelection.choices.length;
+            return (index + (event.key === 'ArrowDown' ? 1 : count - 1)) % count;
+          });
+          return;
+        }
+
+        if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+          event.preventDefault();
+          event.stopPropagation();
+          const choice = moveSelection.choices[selectedMoveIndex];
+          handleMoveSelection(
+            event.key === 'ArrowLeft' ? choice.sourcePositionId : choice.targetPositionId
+          );
+        } else if (event.key === 'Enter') {
+          event.preventDefault();
+          handleMoveSelection(moveSelection.choices[selectedMoveIndex].positionId);
+        }
+        return;
+      }
+
+      if (document.querySelector('[role="dialog"]') || trainingMode) return;
+      if (event.key === 'ArrowLeft') {
+        event.preventDefault();
+        event.stopPropagation();
+        handleBack();
+      } else if (event.key === 'ArrowRight') {
+        event.preventDefault();
+        event.stopPropagation();
+        handleForward();
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [moveSelection, selectedMoveIndex, trainingMode, state.currentPositionId, incomingMoves, outgoingMoves]);
 
   const handleResizeStart = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -303,7 +365,9 @@ const Chessboard: React.FC<ChessboardProps> = ({
                   <button
                     key={`${choice.positionId}-${index}`}
                     type="button"
-                    className="move-selection-choice"
+                    className={`move-selection-choice ${index === selectedMoveIndex ? 'selected' : ''}`}
+                    aria-pressed={index === selectedMoveIndex}
+                    onFocus={() => setSelectedMoveIndex(index)}
                     onClick={() => handleMoveSelection(choice.positionId)}
                   >
                     <span>{choice.move}</span>
