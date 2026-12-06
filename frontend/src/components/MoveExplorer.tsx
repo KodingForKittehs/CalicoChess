@@ -1,12 +1,14 @@
-import React, { useRef, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { useAppState } from '../contexts/AppStateContext'
 import { INITIAL_POSITION_ID } from '../utils/appState'
+import type { PositionMove, PositionNode } from '../utils/appState'
 import './MoveExplorer.css'
 
 const MoveExplorer: React.FC = () => {
   const [activeView, setActiveView] = useState<'moves' | 'details'>('moves')
   const [isTagEditorOpen, setIsTagEditorOpen] = useState(false)
   const [draftTagIds, setDraftTagIds] = useState<string[]>([])
+  const [collapsedLines, setCollapsedLines] = useState<Set<string>>(() => new Set())
   const [copyFenStatus, setCopyFenStatus] = useState<'copied' | 'error' | null>(null)
   const {
     currentTheme,
@@ -22,6 +24,7 @@ const MoveExplorer: React.FC = () => {
 
   const isDraggingRef = useRef(false)
   const startPosRef = useRef({ x: 0, y: 0, width: 0, height: 0 })
+  const moveTreeScrollRef = useRef<HTMLDivElement>(null)
 
   const currentPositionId = state.currentPositionId
   const currentPosition = state.positions[currentPositionId]
@@ -32,6 +35,13 @@ const MoveExplorer: React.FC = () => {
       .filter(move => move.targetPositionId === currentPositionId)
       .map(move => ({ sourcePosition: position, move }))
   )
+  useEffect(() => {
+    if (activeView !== 'moves') return
+    const currentMove = Array.from(
+      moveTreeScrollRef.current?.querySelectorAll<HTMLButtonElement>('.pgn-tree-move') || []
+    ).find(move => move.dataset.positionId === currentPositionId)
+    currentMove?.scrollIntoView?.({ block: 'nearest', inline: 'nearest', behavior: 'smooth' })
+  }, [activeView, currentPositionId, state.positions])
 
   const handleResizeStart = (e: React.MouseEvent) => {
     e.preventDefault()
@@ -95,74 +105,176 @@ const MoveExplorer: React.FC = () => {
     setIsTagEditorOpen(false)
   }
 
-  const renderMoveTree = (
-    nodeId: string,
-    moveNumber: number = 1,
-    depth: number = 0,
-    visited: Set<string> = new Set()
+  const displayedPositionIds = new Set([INITIAL_POSITION_ID])
+
+  const renderLine = (
+    sourcePositionId: string,
+    firstMove: PositionMove,
+    visitedPositionIds: Set<string>,
+    lineKey: string
   ): React.ReactNode => {
-    if (visited.has(nodeId)) return null
+    let sourcePosition: PositionNode | undefined = state.positions[sourcePositionId]
+    let move: PositionMove | undefined = firstMove
+    const visited = new Set(visitedPositionIds)
+    const lineMoves: Array<{
+      sourcePosition: PositionNode
+      move: PositionMove
+      targetPosition?: PositionNode
+      closesCycle: boolean
+      isTransposition: boolean
+    }> = []
+    let branchSourceId: string | null = null
+    let branchMoves: PositionMove[] = []
 
-    const node = state.positions[nodeId]
-    if (!node || node.moves.length === 0) return null
+    while (sourcePosition && move) {
+      const targetPosition: PositionNode | undefined = state.positions[move.targetPositionId]
+      const closesCycle = Boolean(targetPosition && visited.has(targetPosition.id))
+      const isTransposition = Boolean(
+        targetPosition && displayedPositionIds.has(targetPosition.id) && !closesCycle
+      )
+      lineMoves.push({ sourcePosition, move, targetPosition, closesCycle, isTransposition })
 
-    const isWhiteToMove = node.fen.split(' ')[1] === 'w'
-    const newVisited = new Set(visited)
-    newVisited.add(nodeId)
+      if (!targetPosition) break
+      if (closesCycle || isTransposition) {
+        break
+      }
+
+      visited.add(targetPosition.id)
+      displayedPositionIds.add(targetPosition.id)
+      const continuations: PositionMove[] = targetPosition.moves.filter(
+        nextMove => state.positions[nextMove.targetPositionId]
+      )
+      if (continuations.length > 1) {
+        branchSourceId = targetPosition.id
+        branchMoves = continuations
+        break
+      }
+      if (continuations.length === 0) break
+
+      sourcePosition = targetPosition
+      move = continuations[0]
+    }
+
+    const hasBranches = branchMoves.length > 1
+    const isExpanded = !collapsedLines.has(lineKey)
+    const lastMove = lineMoves[lineMoves.length - 1]?.move
 
     return (
-      <div className="move-tree-node" style={{ marginLeft: `${depth * 16}px` }}>
-        {node.moves.map((move, index) => {
-          const isMainLine = move.isMainLine
-          const isCurrentPosition = move.targetPositionId === currentPositionId
-          const targetTagIds = state.positionTags[move.targetPositionId] || []
-          const moveTreeTags = state.tags.filter(tag =>
-            targetTagIds.includes(tag.id) && tag.showInMoveTree === true
-          )
+      <div
+        key={lineKey}
+        className="pgn-tree-line"
+        role="treeitem"
+        aria-expanded={hasBranches ? isExpanded : undefined}
+      >
+        <div className="pgn-tree-row">
+          {hasBranches ? (
+            <button
+              type="button"
+              className="pgn-tree-toggle"
+              aria-label={`${isExpanded ? 'Collapse' : 'Expand'} variations after ${lastMove?.san || 'move'}`}
+              aria-expanded={isExpanded}
+              onClick={() => setCollapsedLines(current => {
+                const next = new Set(current)
+                if (next.has(lineKey)) next.delete(lineKey)
+                else next.add(lineKey)
+                return next
+              })}
+            >
+              {isExpanded ? '−' : '+'}
+            </button>
+          ) : <span className="pgn-tree-toggle-spacer" aria-hidden="true" />}
+          <div className="pgn-tree-sequence">
+            {lineMoves.map(({ sourcePosition: source, move: lineMove, targetPosition, closesCycle, isTransposition }, index) => {
+              const isWhiteToMove = source.fen.split(' ')[1] === 'w'
+              const moveNumber = source.fen.split(' ')[5] || '1'
+              const numberLabel = isWhiteToMove
+                ? `${moveNumber}.`
+                : index === 0 ? `${moveNumber}...` : ''
+              const targetId = lineMove.targetPositionId
+              const isCurrent = targetId === currentPositionId
+              const targetSide = targetPosition?.fen.split(' ')[1] === 'w' ? 'White' : 'Black'
+              const targetTagIds = state.positionTags[targetId] || []
+              const visibleTags = state.tags.filter(tag =>
+                tag.showInMoveTree === true && targetTagIds.includes(tag.id)
+              )
+              const positionDescription = closesCycle
+                ? 'returns to an earlier position'
+                : isTransposition
+                  ? 'transposes to a position already shown'
+                  : `position after ${lineMove.san}`
 
-          return (
-            <div key={`${nodeId}-${move.uci}-${index}`} className="move-line">
-              <span className="move-entry">
-                {(isWhiteToMove || index > 0) && (
-                  <span className="move-number" style={{ color: currentTheme.foreground }}>
-                    {isWhiteToMove ? `${moveNumber}.` : `${moveNumber}...`}
-                  </span>
-                )}
-                <span
-                  className={`move-text ${isMainLine ? 'main-line' : 'variation'} ${isCurrentPosition ? 'current-position' : ''}`}
-                  onClick={() => handleMoveClick(move.targetPositionId)}
-                  style={{
-                    color: isCurrentPosition ? currentTheme.accent : currentTheme.foreground,
-                    fontWeight: isMainLine ? 'bold' : 'normal',
-                    cursor: 'pointer'
-                  }}
-                  title={move.comment || 'Click to navigate'}
-                >
-                  {move.san}
+              return (
+                <span className="pgn-tree-token" key={`${source.id}-${lineMove.uci}-${index}`}>
+                  {numberLabel && <span className="pgn-tree-number">{numberLabel}</span>}
+                  <button
+                    type="button"
+                    className={`pgn-tree-move ${isCurrent ? 'current-position' : ''}`}
+                    aria-label={`Move ${lineMove.san}; ${positionDescription}${isTransposition ? '' : `, ${targetSide} to move`}`}
+                    data-position-id={targetId}
+                    title={lineMove.comment || 'Click to navigate'}
+                    onClick={() => handleMoveClick(targetId)}
+                    style={{ color: isCurrent ? currentTheme.accent : currentTheme.foreground }}
+                  >
+                    {lineMove.san}
+                  </button>
+                  {isTransposition && (
+                    <button
+                      type="button"
+                      className="pgn-tree-reference"
+                      aria-label={`Jump to existing position after ${lineMove.san}`}
+                      title="This position is already shown. Jump to its existing occurrence."
+                      onClick={() => handleMoveClick(targetId)}
+                    >
+                      ↗
+                    </button>
+                  )}
+                  {visibleTags.map(tag => (
+                    <button
+                      type="button"
+                      key={tag.id}
+                      className="pgn-tree-tag"
+                      aria-label={`Navigate to position tagged ${tag.name}`}
+                      title={`Navigate to position tagged ${tag.name}`}
+                      style={{ backgroundColor: currentTheme.accent }}
+                      onClick={() => handleMoveClick(targetId)}
+                    >
+                      {tag.name}
+                    </button>
+                  ))}
+                  {lineMove.comment && (
+                    <span className="move-comment" style={{ color: currentTheme.foreground }}>
+                      {`{${lineMove.comment}}`}
+                    </span>
+                  )}
+                  {closesCycle && (
+                    <span
+                      className="pgn-tree-cycle"
+                      title={targetId === INITIAL_POSITION_ID ? 'Returns to the starting position' : 'Returns to an earlier position'}
+                    >
+                      (cycle)
+                    </span>
+                  )}
                 </span>
-                {moveTreeTags.map(tag => (
-                  <span key={tag.id} className="move-tag" style={{ backgroundColor: currentTheme.accent }}>
-                    {tag.name}
-                  </span>
-                ))}
-                {move.comment && (
-                  <span className="move-comment" style={{ color: currentTheme.foreground }}>
-                    {` {${move.comment}}`}
-                  </span>
-                )}
-              </span>
-              {renderMoveTree(
-                move.targetPositionId,
-                isWhiteToMove ? moveNumber + 1 : moveNumber,
-                isMainLine ? depth : depth + 1,
-                newVisited
-              )}
-            </div>
-          )
-        })}
+              )
+            })}
+          </div>
+        </div>
+        {hasBranches && isExpanded && branchSourceId && (
+          <div className="pgn-tree-children" role="group">
+            {branchMoves.map(branchMove => renderLine(
+              branchSourceId,
+              branchMove,
+              visited,
+              `${lineKey}/${branchSourceId}:${branchMove.uci}`
+            ))}
+          </div>
+        )}
       </div>
     )
   }
+
+  const rootMoves = (state.positions[INITIAL_POSITION_ID]?.moves || [])
+    .filter(move => state.positions[move.targetPositionId])
 
   return (
     <div
@@ -315,8 +427,20 @@ const MoveExplorer: React.FC = () => {
 
           {activeView === 'moves' && (
             <div className="moves-display">
-              {renderMoveTree(INITIAL_POSITION_ID)}
-              {state.positions[INITIAL_POSITION_ID]?.moves.length === 0 && (
+              {rootMoves.length > 0 ? (
+                <>
+                  <div className="pgn-tree-scroll" ref={moveTreeScrollRef}>
+                    <div className="pgn-tree" role="tree" aria-label="Move variations">
+                      {rootMoves.map((move, index) => renderLine(
+                        INITIAL_POSITION_ID,
+                        move,
+                        new Set([INITIAL_POSITION_ID]),
+                        `root:${move.uci}:${index}`
+                      ))}
+                    </div>
+                  </div>
+                </>
+              ) : (
                 <p className="placeholder-text" style={{ color: currentTheme.foreground }}>
                   No moves yet. Make a move on the board to grow the shared graph.
                 </p>

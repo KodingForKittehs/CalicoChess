@@ -36,15 +36,54 @@ function graphState(currentPositionId = afterE4) {
 }
 
 describe('MoveExplorer', () => {
-  it('renders the shared move graph and prevents infinite traversal on cycles', () => {
+  it('renders compact move sequences and stops when a line loops to an earlier position', () => {
     renderWithProvider(<MoveExplorer />, graphState())
 
     expect(screen.getByRole('tab', { name: 'Move Tree' })).toBeInTheDocument()
     expect(screen.queryByText('Move Explorer')).not.toBeInTheDocument()
-    expect(screen.getByText('1.')).toBeInTheDocument()
+    expect(screen.getByRole('tree', { name: 'Move variations' })).toBeInTheDocument()
+    expect(screen.getAllByRole('treeitem')).toHaveLength(1)
     expect(screen.getByText('e4')).toBeInTheDocument()
     expect(screen.getByText('e5')).toBeInTheDocument()
     expect(screen.getByText('Nf3')).toBeInTheDocument()
+    expect(screen.getByText('(cycle)')).toBeInTheDocument()
+  })
+
+  it('links transpositions to the existing occurrence instead of duplicating continuations', () => {
+    const state = graphState(INITIAL_POSITION_ID)
+    state.positions[INITIAL_POSITION_ID].moves = [
+      { san: 'e4', uci: 'e2e4', targetPositionId: afterE4 },
+      { san: 'd4', uci: 'd2d4', targetPositionId: afterE4E5 }
+    ]
+
+    renderWithProvider(<MoveExplorer />, state)
+
+    expect(screen.getAllByRole('button', { name: /Move Nf3/ })).toHaveLength(1)
+    fireEvent.click(screen.getByRole('button', { name: 'Jump to existing position after d4' }))
+
+    expect(JSON.parse(localStorage.getItem('calicoChessGraphState') || '{}').currentPositionId)
+      .toBe(afterE4E5)
+  })
+
+  it('collapses and expands alternate continuations', () => {
+    const state = graphState(INITIAL_POSITION_ID)
+    state.positions[afterE4].moves = [
+      { san: 'e5', uci: 'e7e5', targetPositionId: afterE4E5, isMainLine: true },
+      { san: 'c5', uci: 'c7c5', targetPositionId: afterE4E5 }
+    ]
+
+    renderWithProvider(<MoveExplorer />, state)
+
+    const collapseButton = screen.getByRole('button', { name: 'Collapse variations after e4' })
+    const e5Move = screen.getByRole('button', { name: /Move e5/ })
+    const c5Move = screen.getByRole('button', { name: /Move c5/ })
+    expect(e5Move).not.toHaveClass('main-line')
+    expect(c5Move).not.toHaveClass('variation')
+    fireEvent.click(collapseButton)
+
+    expect(screen.queryByRole('button', { name: /Move e5/ })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Expand variations after e4' }))
+    expect(screen.getByRole('button', { name: /Move e5/ })).toBeInTheDocument()
   })
 
   it('shows enabled tags after moves to tagged positions in the Move Tree', () => {
@@ -57,19 +96,51 @@ describe('MoveExplorer', () => {
       positionTags: { [afterE4]: [testTag.id, 'tag-hidden'] }
     })
 
-    expect(screen.getByText('Openings')).toBeInTheDocument()
-    expect(screen.queryByText('Hidden tag')).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Navigate to position tagged Openings' }))
+    expect(screen.queryByRole('button', { name: /Hidden tag/ })).not.toBeInTheDocument()
+    expect(JSON.parse(localStorage.getItem('calicoChessGraphState') || '{}').currentPositionId)
+      .toBe(afterE4)
   })
 
-  it('navigates through the move graph and switches views from the header', () => {
+  it('shows move comments inline in the PGN-style tree', () => {
+    const state = graphState(INITIAL_POSITION_ID)
+    state.positions[INITIAL_POSITION_ID].moves[0].comment = 'A strong opening move'
+
+    renderWithProvider(<MoveExplorer />, state)
+
+    expect(screen.getByText('{A strong opening move}')).toBeInTheDocument()
+  })
+
+  it('navigates by selecting a position and switches views from the header', () => {
     const { container } = renderWithProvider(<MoveExplorer />, graphState(INITIAL_POSITION_ID))
-    fireEvent.click(screen.getByText('e4'))
-    expect(screen.getByText('e4')).toHaveClass('current-position')
+    fireEvent.click(screen.getByRole('button', { name: 'Move e4; position after e4, Black to move' }))
+    expect(screen.getByRole('button', { name: 'Move e4; position after e4, Black to move' }))
+      .toHaveClass('current-position')
 
     fireEvent.click(screen.getByRole('tab', { name: 'Details' }))
     expect(container.querySelector('.move-explorer-header [role="tablist"]')).toBeInTheDocument()
     expect(container.querySelector('.move-explorer-content [role="tablist"]')).not.toBeInTheDocument()
     expect(screen.getByText('Current Position')).toBeInTheDocument()
+  })
+
+  it('scrolls the current move into view', () => {
+    const scrollIntoViewDescriptor = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'scrollIntoView')
+    const scrollIntoView = vi.fn()
+    Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', {
+      configurable: true,
+      value: scrollIntoView
+    })
+
+    try {
+      renderWithProvider(<MoveExplorer />, graphState(INITIAL_POSITION_ID))
+      expect(scrollIntoView).toHaveBeenCalled()
+    } finally {
+      if (scrollIntoViewDescriptor) {
+        Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', scrollIntoViewDescriptor)
+      } else {
+        Reflect.deleteProperty(HTMLElement.prototype, 'scrollIntoView')
+      }
+    }
   })
 
   it('shows only assigned tags and edits them in a multi-select dialog', () => {

@@ -1,0 +1,17 @@
+# Move Tree
+
+The Move Tree presents the shared position graph as a compact, PGN-like variation tree. The visual reference is [pgn-like-treview.png](./pgn-like-treview.png).
+
+## Display
+
+- Show consecutive moves inline in a row, with standard move numbers and SAN.
+- End a row when the resulting position has multiple continuations. Show each continuation as an indented child row, preserving stored order and giving all moves equal visual weight.
+- Provide expand/collapse controls for rows with variations. Variations are expanded by default.
+- Clicking a move navigates to the position it reaches. Highlight the current move and keep it visible while navigating.
+- Show move comments and tags configured for Move Tree display beside the relevant move. Clicking a tag navigates to that position.
+
+## Shared graph behavior
+
+- Positions are shared across move paths. Expand each position's continuations at only one occurrence; later moves that transpose to it link to that existing occurrence instead of duplicating its subtree.
+- Activating a transposition link navigates to the shared position and scrolls to its displayed occurrence.
+- If a move reaches a position already on the current path, show a cycle marker and stop expanding that path.

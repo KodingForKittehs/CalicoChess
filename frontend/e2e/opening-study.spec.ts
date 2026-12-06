@@ -29,7 +29,8 @@ async function dragPiece(page: Page, from: string, to: string, boardSelector = '
 
 async function movePiece(page: Page, from: string, to: string, san: string) {
   await dragPiece(page, from, to)
-  await expect(page.locator('.move-explorer .current-position')).toHaveText(san)
+  await expect(page.locator('.move-explorer .current-position'))
+    .toHaveAttribute('aria-label', new RegExp(`position after ${san}`, 'i'))
 }
 
 async function addTaggedSicilianOpening(page: Page) {
@@ -82,7 +83,8 @@ test('persists the tagged opening across a full browser restart', async ({ brows
     page = context.pages()[0] || await context.newPage()
     await page.goto(appUrl)
 
-    await expect(page.locator('.move-explorer .current-position')).toHaveText('c3')
+    await expect(page.locator('.move-explorer .current-position'))
+      .toHaveAttribute('aria-label', /position after c3/i)
     await page.getByRole('tab', { name: 'Details' }).click()
     await expect(page.locator('.move-explorer .position-tags')).toBeVisible()
   } finally {
@@ -105,7 +107,8 @@ test('records a wrong answer, then accepts c3 when the tagged position is due ag
     localStorage.setItem('calicoChessGraphState', JSON.stringify(state))
   })
   await page.reload()
-  await expect(page.locator('.move-explorer .current-position')).toHaveText('c3')
+  await expect(page.locator('.move-explorer .current-position'))
+    .toHaveAttribute('aria-label', /position after c3/i)
 
   await page.getByRole('button', { name: 'Study Positions' }).click()
   const studySetup = page.getByRole('dialog', { name: 'Choose tags to study' })
