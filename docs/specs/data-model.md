@@ -12,6 +12,7 @@ Represent each chess position once, connect positions through moves, and organiz
 - `tags`: tag definitions (`id`, `name`, timestamps, and optional study/Move Tree display settings).
 - `positionTags`: a many-to-many association from position IDs to tag IDs.
 - `reviewSchedule`: per-position spaced-repetition intervals and attempt totals.
+- `collapsedMoveTreeNodes`: position IDs whose Move Tree continuations are collapsed.
 - `currentPositionId`: the position currently shown on the board and in Move Explorer.
 - `selectedTagId`: the optional active tag used when adding positions.
 
@@ -31,10 +32,11 @@ A `PositionNode` stores its FEN, optional position comment/evaluation, and outgo
 - Only due positions are offered. Missed cards are therefore not repeated in the same session; if no selected cards are due, study mode reports the next scheduled review time when one exists.
 - Move comments and main-line markers currently belong to the shared edge, not to a tag-specific view. If the same edge needs different annotations or recommendations under different tags, model that as a tag-to-edge association rather than duplicating positions.
 - Move Explorer provides a move-tree view, current-position details (including its comment, evaluation, and only its assigned tags), and an edge view listing incoming and outgoing moves. Tags configured to show in the Move Tree appear after moves that reach positions assigned those tags; newly created tags are shown by default. Tags are edited in a multi-select dialog from Details. Incoming edges are derived from the graph; outgoing edges come from the selected position's moves.
+- Collapsed Move Tree branches are persisted by their branch position ID, so the collapsed state survives reloads and follows the position rather than its traversal path.
 
 ## Persistence
 
-The browser stores this model under `calicoChessGraphState`; preferences and app data remain client-side. The current schema starts fresh under this key rather than migrating the previous `calicoChessState` repertoire format. State export/import uses the same graph-oriented app-state shape.
+The browser stores this model under `calicoChessGraphState`; preferences and app data remain client-side. Collapsed Move Tree branch positions are included in browser persistence and state export/import. The current schema starts fresh under this key rather than migrating the previous `calicoChessState` repertoire format. State export/import uses the same graph-oriented app-state shape.
 
 ## Implementation map
 

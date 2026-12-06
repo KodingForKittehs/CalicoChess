@@ -73,6 +73,7 @@ export interface AppState {
   tags: PositionTag[]
   positionTags: Record<string, string[]>
   reviewSchedule: Record<string, PositionReview>
+  collapsedMoveTreeNodes: string[]
   selectedTagId: string | null
   currentPositionId: string
   lastModified: string
@@ -154,6 +155,7 @@ export const DEFAULT_STATE: AppState = {
   tags: [],
   positionTags: {},
   reviewSchedule: {},
+  collapsedMoveTreeNodes: [],
   selectedTagId: null,
   currentPositionId: INITIAL_POSITION_ID,
   lastModified: new Date().toISOString()

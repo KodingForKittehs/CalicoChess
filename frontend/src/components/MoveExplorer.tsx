@@ -8,14 +8,14 @@ const MoveExplorer: React.FC = () => {
   const [activeView, setActiveView] = useState<'moves' | 'details'>('moves')
   const [isTagEditorOpen, setIsTagEditorOpen] = useState(false)
   const [draftTagIds, setDraftTagIds] = useState<string[]>([])
-  const [collapsedLines, setCollapsedLines] = useState<Set<string>>(() => new Set())
   const [copyFenStatus, setCopyFenStatus] = useState<'copied' | 'error' | null>(null)
   const {
     currentTheme,
     state,
     updateMoveExplorerDimensions,
     navigateToPosition,
-    togglePositionTag
+    togglePositionTag,
+    toggleMoveTreeNodeCollapsed
   } = useAppState()
   const dimensions = {
     width: state.preferences.moveExplorerWidth,
@@ -123,7 +123,7 @@ const MoveExplorer: React.FC = () => {
       closesCycle: boolean
       isTransposition: boolean
     }> = []
-    let branchSourceId: string | null = null
+    let branchSourceId = ''
     let branchMoves: PositionMove[] = []
 
     while (sourcePosition && move) {
@@ -156,7 +156,7 @@ const MoveExplorer: React.FC = () => {
     }
 
     const hasBranches = branchMoves.length > 1
-    const isExpanded = !collapsedLines.has(lineKey)
+    const isExpanded = !state.collapsedMoveTreeNodes.includes(branchSourceId)
     const lastMove = lineMoves[lineMoves.length - 1]?.move
 
     return (
@@ -173,12 +173,7 @@ const MoveExplorer: React.FC = () => {
               className="pgn-tree-toggle"
               aria-label={`${isExpanded ? 'Collapse' : 'Expand'} variations after ${lastMove?.san || 'move'}`}
               aria-expanded={isExpanded}
-              onClick={() => setCollapsedLines(current => {
-                const next = new Set(current)
-                if (next.has(lineKey)) next.delete(lineKey)
-                else next.add(lineKey)
-                return next
-              })}
+              onClick={() => toggleMoveTreeNodeCollapsed(branchSourceId)}
             >
               {isExpanded ? '−' : '+'}
             </button>

@@ -27,6 +27,7 @@ interface AppStateContextType {
   updateBoardOrientation: (orientation: 'white' | 'black') => void
   updateMoveExplorerDimensions: (width: number, height: number) => void
   updateLockWindowResizing: (locked: boolean) => void
+  toggleMoveTreeNodeCollapsed: (positionId: string) => void
   addTag: (name: string) => void
   updateTag: (id: string, updates: Partial<Pick<PositionTag, 'name' | 'usedForStudies' | 'showInMoveTree'>>) => void
   deleteTag: (id: string) => void
@@ -138,6 +139,15 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
         moveExplorerHeight: height
       }
     }))
+  }
+
+  const toggleMoveTreeNodeCollapsed = (positionId: string) => {
+    setState(prev => {
+      const collapsedNodes = new Set(prev.collapsedMoveTreeNodes)
+      if (collapsedNodes.has(positionId)) collapsedNodes.delete(positionId)
+      else collapsedNodes.add(positionId)
+      return { ...prev, collapsedMoveTreeNodes: [...collapsedNodes] }
+    })
   }
 
   const exportAppState = () => {
@@ -306,6 +316,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
         updateBoardOrientation,
         updateMoveExplorerDimensions,
         updateLockWindowResizing,
+        toggleMoveTreeNodeCollapsed,
         addTag,
         updateTag,
         deleteTag,

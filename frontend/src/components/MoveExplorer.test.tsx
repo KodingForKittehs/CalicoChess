@@ -65,14 +65,14 @@ describe('MoveExplorer', () => {
       .toBe(afterE4E5)
   })
 
-  it('collapses and expands alternate continuations', () => {
+  it('persists collapsed alternate continuations by position across reloads', async () => {
     const state = graphState(INITIAL_POSITION_ID)
     state.positions[afterE4].moves = [
       { san: 'e5', uci: 'e7e5', targetPositionId: afterE4E5, isMainLine: true },
       { san: 'c5', uci: 'c7c5', targetPositionId: afterE4E5 }
     ]
 
-    renderWithProvider(<MoveExplorer />, state)
+    const explorer = renderWithProvider(<MoveExplorer />, state)
 
     const collapseButton = screen.getByRole('button', { name: 'Collapse variations after e4' })
     const e5Move = screen.getByRole('button', { name: /Move e5/ })
@@ -82,8 +82,21 @@ describe('MoveExplorer', () => {
     fireEvent.click(collapseButton)
 
     expect(screen.queryByRole('button', { name: /Move e5/ })).not.toBeInTheDocument()
+    await waitFor(() => {
+      expect(JSON.parse(localStorage.getItem('calicoChessGraphState') || '{}').collapsedMoveTreeNodes)
+        .toEqual([afterE4])
+    })
+
+    explorer.unmount()
+    renderWithProvider(<MoveExplorer />)
+    expect(screen.queryByRole('button', { name: /Move e5/ })).not.toBeInTheDocument()
+
     fireEvent.click(screen.getByRole('button', { name: 'Expand variations after e4' }))
     expect(screen.getByRole('button', { name: /Move e5/ })).toBeInTheDocument()
+    await waitFor(() => {
+      expect(JSON.parse(localStorage.getItem('calicoChessGraphState') || '{}').collapsedMoveTreeNodes)
+        .toEqual([])
+    })
   })
 
   it('shows enabled tags after moves to tagged positions in the Move Tree', () => {
