@@ -9,6 +9,17 @@ function isSquare(square: string): square is Square {
   return /^[a-h][1-8]$/.test(square);
 }
 
+interface MoveSelectionChoice {
+  positionId: string
+  move: string
+}
+
+interface MoveSelection {
+  title: string
+  message: string
+  choices: MoveSelectionChoice[]
+}
+
 interface ChessboardProps {
   lightSquareColor?: string;
   darkSquareColor?: string;
@@ -27,11 +38,8 @@ const Chessboard: React.FC<ChessboardProps> = ({
   onTrainingMove
 }) => {
   const { state, currentTheme, addMove, navigateToPosition, updateBoardOrientation } = useAppState();
-  const [moveHistory, setMoveHistory] = useState<Array<{
-    fromPositionId: string
-    toPositionId: string
-  }>>([]);
   const [selectedSquare, setSelectedSquare] = useState<Square | null>(null);
+  const [moveSelection, setMoveSelection] = useState<MoveSelection | null>(null);
   const isDraggingRef = useRef(false);
   const startPosRef = useRef({ x: 0, y: 0, size: 0 });
   const currentPosition = state.positions[state.currentPositionId];
@@ -39,7 +47,12 @@ const Chessboard: React.FC<ChessboardProps> = ({
   const sideToMove = new Chess(currentPosition?.fen || INITIAL_POSITION_FEN).turn() === 'w'
     ? 'White'
     : 'Black';
-  const canUndo = moveHistory[moveHistory.length - 1]?.toPositionId === state.currentPositionId;
+  const incomingMoves = Object.values(state.positions).flatMap(sourcePosition =>
+    sourcePosition.moves
+      .filter(move => move.targetPositionId === state.currentPositionId)
+      .map(move => ({ sourcePositionId: sourcePosition.id, move }))
+  );
+  const outgoingMoves = currentPosition?.moves || [];
 
   useEffect(() => {
     setSelectedSquare(null);
@@ -72,10 +85,6 @@ const Chessboard: React.FC<ChessboardProps> = ({
       move.san,
       `${move.from}${move.to}${move.promotion || ''}`
     );
-    setMoveHistory(prev => [
-      ...prev,
-      { fromPositionId: state.currentPositionId, toPositionId: targetPositionId }
-    ]);
     navigateToPosition(targetPositionId);
 
     return true;
@@ -129,15 +138,46 @@ const Chessboard: React.FC<ChessboardProps> = ({
   }
 
   function handleReset() {
-    setMoveHistory([]);
     navigateToPosition(INITIAL_POSITION_ID);
   }
 
-  function handleUndo() {
-    if (!canUndo) return;
-    const previousPositionId = moveHistory[moveHistory.length - 1].fromPositionId;
-    setMoveHistory(prev => prev.slice(0, -1));
-    navigateToPosition(previousPositionId);
+  function openMoveSelection(
+    choices: MoveSelectionChoice[],
+    title: string,
+    message: string
+  ) {
+    if (choices.length === 1) {
+      navigateToPosition(choices[0].positionId);
+    } else if (choices.length > 1) {
+      setMoveSelection({ title, message, choices });
+    }
+  }
+
+  function handleBack() {
+    openMoveSelection(
+      incomingMoves.map(({ sourcePositionId, move }) => ({
+        positionId: sourcePositionId,
+        move: move.san
+      })),
+      'Choose a previous position',
+      'Choose which move to go back through.'
+    );
+  }
+
+  function handleForward() {
+    openMoveSelection(
+      outgoingMoves.map(move => ({
+        positionId: move.targetPositionId,
+        move: move.san
+      })),
+      'Choose a next position',
+      'Choose which move to go forward through.'
+    );
+  }
+
+  function handleMoveSelection(positionId: string) {
+    navigateToPosition(positionId);
+    setMoveSelection(null);
   }
 
   const handleResizeStart = (e: React.MouseEvent) => {
@@ -181,16 +221,31 @@ const Chessboard: React.FC<ChessboardProps> = ({
         <div className="editing-mode-buttons">
           <button
             className="edit-button"
-            onClick={handleUndo}
-            disabled={!canUndo}
+            onClick={handleBack}
+            disabled={incomingMoves.length === 0}
             style={{
               backgroundColor: currentTheme.accent,
               color: '#ffffff',
-              opacity: canUndo ? 1 : 0.5
+              opacity: incomingMoves.length > 0 ? 1 : 0.5
             }}
-            title="Undo last move"
+            title="Back to previous position"
+            aria-label="Back to previous position"
           >
-            ↶ Undo
+            &lt;
+          </button>
+          <button
+            className="edit-button"
+            onClick={handleForward}
+            disabled={outgoingMoves.length === 0}
+            style={{
+              backgroundColor: currentTheme.accent,
+              color: '#ffffff',
+              opacity: outgoingMoves.length > 0 ? 1 : 0.5
+            }}
+            title="Forward to next position"
+            aria-label="Forward to next position"
+          >
+            &gt;
           </button>
           <button
             className="edit-button"
@@ -219,6 +274,55 @@ const Chessboard: React.FC<ChessboardProps> = ({
           </button>
         </div>
       </div>}
+      {moveSelection && (
+        <div className="move-selection-overlay">
+          <section
+            className="move-selection-dialog"
+            style={{ backgroundColor: currentTheme.cardBackground, color: currentTheme.foreground }}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="move-selection-title"
+          >
+            <header
+              className="move-selection-header"
+              style={{ backgroundColor: currentTheme.headerBackground }}
+            >
+              <h2 id="move-selection-title">{moveSelection.title}</h2>
+              <button
+                type="button"
+                onClick={() => setMoveSelection(null)}
+                aria-label="Close move selection"
+              >
+                ×
+              </button>
+            </header>
+            <div className="move-selection-content">
+              <p>{moveSelection.message}</p>
+              <div className="move-selection-choices">
+                {moveSelection.choices.map((choice, index) => (
+                  <button
+                    key={`${choice.positionId}-${index}`}
+                    type="button"
+                    className="move-selection-choice"
+                    onClick={() => handleMoveSelection(choice.positionId)}
+                  >
+                    <span>{choice.move}</span>
+                  </button>
+                ))}
+              </div>
+              <div className="move-selection-actions">
+                <button
+                  type="button"
+                  onClick={() => setMoveSelection(null)}
+                  style={{ backgroundColor: currentTheme.accent }}
+                >
+                  Cancel
+                </button>
+              </div>
+            </div>
+          </section>
+        </div>
+      )}
       <div className="resizable-wrapper">
         <div className={`turn-indicator ${sideToMove.toLowerCase()}`} role="status" aria-live="polite">
           <span className="turn-indicator-dot" aria-hidden="true" />

@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from 'vitest'
 import { fireEvent, screen } from '@testing-library/react'
 import { renderWithProvider } from '../test/testUtils'
 import Chessboard from './Chessboard'
-import { INITIAL_POSITION_ID } from '../utils/appState'
+import { DEFAULT_STATE, INITIAL_POSITION_FEN, INITIAL_POSITION_ID } from '../utils/appState'
 
 vi.mock('react-chessboard', () => ({
   Chessboard: ({ options }: {
@@ -49,7 +49,20 @@ describe('Chessboard', () => {
     expect(screen.getByTestId('mock-board')).toBeInTheDocument()
     expect(screen.queryByText(/Shared graph/)).not.toBeInTheDocument()
     expect(screen.getByRole('status')).toHaveTextContent('White to move')
-    expect(screen.getByTitle('Undo last move')).toBeDisabled()
+    expect(screen.getByTitle('Back to previous position')).toBeDisabled()
+    expect(screen.getByTitle('Back to previous position')).toHaveTextContent('<')
+    expect(screen.getByTitle('Forward to next position')).toBeDisabled()
+  })
+
+  it('does nothing if back is activated without an incoming move', () => {
+    renderWithProvider(<Chessboard />)
+    const backButton = screen.getByTitle('Back to previous position')
+    backButton.removeAttribute('disabled')
+
+    fireEvent.click(backButton)
+
+    expect(JSON.parse(localStorage.getItem('calicoChessGraphState')!).currentPositionId)
+      .toBe(INITIAL_POSITION_ID)
   })
 
   it('renders resize handle and clamps board size while dragging', () => {
@@ -83,7 +96,7 @@ describe('Chessboard', () => {
     expect(screen.getByRole('status')).toHaveTextContent('White to move')
   })
 
-  it('adds a shared move, tags the target, and can undo navigation', async () => {
+  it('adds a shared move, tags the target, and can navigate back and forward', async () => {
     const tag = { id: 'tag-1', name: 'Opening', createdAt: '', updatedAt: '' }
     renderWithProvider(<Chessboard />, {
       tags: [tag],
@@ -101,12 +114,111 @@ describe('Chessboard', () => {
       expect(state.positionTags[state.currentPositionId]).toEqual([tag.id])
     })
 
-    fireEvent.click(screen.getByTitle('Undo last move'))
+    fireEvent.click(screen.getByTitle('Back to previous position'))
     await waitFor(() => {
       const state = JSON.parse(localStorage.getItem('calicoChessGraphState') || '{}')
       expect(state.currentPositionId).toBe(INITIAL_POSITION_ID)
     })
-    expect(screen.getByTitle('Undo last move')).toBeDisabled()
+    expect(screen.getByTitle('Back to previous position')).toBeDisabled()
+    expect(screen.getByTitle('Forward to next position')).toBeEnabled()
+
+    fireEvent.click(screen.getByTitle('Forward to next position'))
+    await waitFor(() => {
+      const state = JSON.parse(localStorage.getItem('calicoChessGraphState') || '{}')
+      expect(state.currentPositionId).not.toBe(INITIAL_POSITION_ID)
+    })
+    expect(screen.getByRole('status')).toHaveTextContent('Black to move')
+  })
+
+  it('shows a modal to select an incoming move when multiple positions lead here', () => {
+    const firstSourceId = 'first-source'
+    const secondSourceId = 'second-source'
+    renderWithProvider(<Chessboard />, {
+      ...DEFAULT_STATE,
+      positions: {
+        ...DEFAULT_STATE.positions,
+        [firstSourceId]: {
+          id: firstSourceId,
+          fen: INITIAL_POSITION_FEN,
+          moves: [{ san: 'First', uci: 'a2a3', targetPositionId: INITIAL_POSITION_ID }]
+        },
+        [secondSourceId]: {
+          id: secondSourceId,
+          fen: INITIAL_POSITION_FEN,
+          moves: [{ san: 'Second', uci: 'b2b3', targetPositionId: INITIAL_POSITION_ID }]
+        }
+      }
+    })
+
+    fireEvent.click(screen.getByTitle('Back to previous position'))
+
+    expect(screen.getByRole('dialog', { name: 'Choose a previous position' })).toBeInTheDocument()
+    expect(screen.getByText('First')).toBeInTheDocument()
+    expect(screen.getByText('Second')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /Second/ }))
+
+    expect(JSON.parse(localStorage.getItem('calicoChessGraphState')!).currentPositionId)
+      .toBe(secondSourceId)
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('shows a modal to select an outgoing move when multiple moves leave here', () => {
+    const firstTargetId = 'first-target'
+    const secondTargetId = 'second-target'
+    renderWithProvider(<Chessboard />, {
+      ...DEFAULT_STATE,
+      positions: {
+        ...DEFAULT_STATE.positions,
+        [INITIAL_POSITION_ID]: {
+          ...DEFAULT_STATE.positions[INITIAL_POSITION_ID],
+          moves: [
+            { san: 'First', uci: 'a2a3', targetPositionId: firstTargetId },
+            { san: 'Second', uci: 'b2b3', targetPositionId: secondTargetId }
+          ]
+        },
+        [firstTargetId]: { id: firstTargetId, fen: INITIAL_POSITION_FEN, moves: [] },
+        [secondTargetId]: { id: secondTargetId, fen: INITIAL_POSITION_FEN, moves: [] }
+      }
+    })
+
+    fireEvent.click(screen.getByTitle('Forward to next position'))
+
+    expect(screen.getByRole('dialog', { name: 'Choose a next position' })).toBeInTheDocument()
+    expect(screen.getByText('First')).toBeInTheDocument()
+    expect(screen.getByText('Second')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /Second/ }))
+
+    expect(JSON.parse(localStorage.getItem('calicoChessGraphState')!).currentPositionId)
+      .toBe(secondTargetId)
+  })
+
+  it('stays on the current position when move selection is canceled', () => {
+    const firstTargetId = 'first-target'
+    const secondTargetId = 'second-target'
+    renderWithProvider(<Chessboard />, {
+      ...DEFAULT_STATE,
+      positions: {
+        ...DEFAULT_STATE.positions,
+        [INITIAL_POSITION_ID]: {
+          ...DEFAULT_STATE.positions[INITIAL_POSITION_ID],
+          moves: [
+            { san: 'First', uci: 'a2a3', targetPositionId: firstTargetId },
+            { san: 'Second', uci: 'b2b3', targetPositionId: secondTargetId }
+          ]
+        },
+        [firstTargetId]: { id: firstTargetId, fen: INITIAL_POSITION_FEN, moves: [] },
+        [secondTargetId]: { id: secondTargetId, fen: INITIAL_POSITION_FEN, moves: [] }
+      }
+    })
+
+    const forwardButton = screen.getByTitle('Forward to next position')
+    fireEvent.click(forwardButton)
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(JSON.parse(localStorage.getItem('calicoChessGraphState')!).currentPositionId)
+      .toBe(INITIAL_POSITION_ID)
   })
 
   it('moves by selecting a source square and clicking a legal destination', async () => {
