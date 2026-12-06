@@ -10,6 +10,7 @@ import {
   resetState, 
   getCurrentTheme, 
   THEMES,
+  INITIAL_POSITION_ID,
   positionIdFromFen,
   updateSwapBoardExplorer as persistUpdateSwap
   ,
@@ -278,10 +279,43 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
 
   const navigateToPosition = (positionId: string) => {
     setState(prev => {
-      if (!prev.positions[positionId]) {
+      const targetPosition = prev.positions[positionId]
+      if (!targetPosition) {
         throw new Error(`Position "${positionId}" does not exist`)
       }
-      return { ...prev, currentPositionId: positionId }
+
+      const pathToPosition = (currentId: string, visited: Set<string>): string[] | null => {
+        if (currentId === positionId) return [currentId]
+        if (visited.has(currentId)) return null
+        visited.add(currentId)
+
+        const currentPosition = prev.positions[currentId]
+        if (!currentPosition) return null
+        for (const move of currentPosition.moves) {
+          if (!prev.positions[move.targetPositionId]) continue
+          const path = pathToPosition(move.targetPositionId, visited)
+          if (path) return [currentId, ...path]
+        }
+        return null
+      }
+
+      const path = pathToPosition(INITIAL_POSITION_ID, new Set())
+      const branchPositionIds = new Set(
+        (path || []).slice(0, -1).filter(pathPositionId =>
+          prev.positions[pathPositionId].moves.filter(
+            move => prev.positions[move.targetPositionId]
+          ).length > 1
+        )
+      )
+      const collapsedMoveTreeNodes = prev.collapsedMoveTreeNodes.filter(
+        collapsedId => !branchPositionIds.has(collapsedId)
+      )
+
+      return {
+        ...prev,
+        currentPositionId: positionId,
+        collapsedMoveTreeNodes
+      }
     })
   }
 

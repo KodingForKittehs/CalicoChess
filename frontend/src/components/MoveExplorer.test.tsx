@@ -99,6 +99,26 @@ describe('MoveExplorer', () => {
     })
   })
 
+  it('expands collapsed branches leading to a navigated position', () => {
+    const state = { ...graphState(), collapsedMoveTreeNodes: [afterE4] }
+    state.positions[afterE4].moves.push({
+      san: 'c5',
+      uci: 'c7c5',
+      targetPositionId: afterE4E5
+    })
+
+    renderWithProvider(<MoveExplorer />, state)
+    fireEvent.click(screen.getByRole('tab', { name: 'Details' }))
+    fireEvent.click(screen.getByRole('button', { name: 'e5' }))
+
+    expect(JSON.parse(localStorage.getItem('calicoChessGraphState') || '{}').collapsedMoveTreeNodes)
+      .toEqual([])
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Move Tree' }))
+    expect(screen.getByRole('button', { name: /Move e5/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Move c5/ })).toBeInTheDocument()
+  })
+
   it('shows enabled tags after moves to tagged positions in the Move Tree', () => {
     renderWithProvider(<MoveExplorer />, {
       ...graphState(INITIAL_POSITION_ID),

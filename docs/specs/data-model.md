@@ -31,6 +31,7 @@ A `PositionNode` stores its FEN, optional position comment/evaluation, and outgo
 - Move comments and main-line markers currently belong to the shared edge, not to a tag-specific view. If the same edge needs different annotations or recommendations under different tags, model that as a tag-to-edge association rather than duplicating positions.
 - Move Explorer provides a move-tree view, current-position details (including its comment, evaluation, and only its assigned tags), and an edge view listing incoming and outgoing moves. Tags configured to show in the Move Tree appear after moves that reach positions assigned those tags; newly created tags are shown by default. Tags are edited in a multi-select dialog from Details. Incoming edges are derived from the graph; outgoing edges come from the selected position's moves.
 - Collapsed Move Tree branches are persisted by their branch position ID, so the collapsed state survives reloads and follows the position rather than its traversal path.
+- Navigating to a position expands any collapsed branches along a path from the initial position to that position.
 
 ## Persistence
 
