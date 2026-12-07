@@ -70,14 +70,16 @@ function StudyMode({ isOpen, isActive, onStart, onEnd, onClose }: StudyModeProps
 
     return (
       <div className="study-session">
-        <Chessboard
-          lightSquareColor={state.preferences.lightSquareColor}
-          darkSquareColor={state.preferences.darkSquareColor}
-          boardSize={state.preferences.boardSize}
-          onBoardSizeChange={updateBoardSize}
-          trainingMode
-          onTrainingMove={handleMove}
-        />
+        {position && (
+          <Chessboard
+            lightSquareColor={state.preferences.lightSquareColor}
+            darkSquareColor={state.preferences.darkSquareColor}
+            boardSize={state.preferences.boardSize}
+            onBoardSizeChange={updateBoardSize}
+            trainingMode
+            onTrainingMove={handleMove}
+          />
+        )}
         <section
           className="study-panel"
           style={{ backgroundColor: currentTheme.cardBackground, color: currentTheme.foreground }}

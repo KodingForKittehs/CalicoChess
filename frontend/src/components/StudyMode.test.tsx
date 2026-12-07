@@ -113,6 +113,7 @@ describe('StudyMode', () => {
       <StudyMode isOpen={false} isActive onStart={onStart} onEnd={vi.fn()} onClose={vi.fn()} />
     )
     expect(screen.getByTestId('study-caught-up')).toHaveTextContent('Next review:')
+    expect(screen.queryByRole('button', { name: 'Submit recorded move' })).not.toBeInTheDocument()
 
     view.unmount()
     const onClose = vi.fn()
