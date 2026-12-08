@@ -79,8 +79,10 @@ describe('Chessboard', () => {
     expect(onBoardSizeChange).toHaveBeenLastCalledWith(800)
   })
 
-  it('flips the board and persists the orientation preference', async () => {
-    renderWithProvider(<Chessboard />)
+  it('flips the board during study and persists the orientation preference', async () => {
+    renderWithProvider(<Chessboard trainingMode />)
+    expect(screen.queryByTitle('Back to previous position')).not.toBeInTheDocument()
+    expect(screen.queryByTitle('Reset to starting position')).not.toBeInTheDocument()
     fireEvent.click(screen.getByTitle('Flip board'))
 
     const { waitFor } = await import('@testing-library/react')
@@ -373,7 +375,9 @@ describe('Chessboard', () => {
     fireEvent.click(screen.getByTestId('square-e4'))
 
     expect(onTrainingMove).toHaveBeenCalledWith('e2e4')
-    expect(container.querySelector('.editing-mode-controls')).not.toBeInTheDocument()
+    expect(container.querySelector('.editing-mode-controls')).toBeInTheDocument()
+    expect(screen.getByTitle('Flip board')).toBeInTheDocument()
+    expect(screen.queryByTitle('Back to previous position')).not.toBeInTheDocument()
     expect(JSON.parse(localStorage.getItem('calicoChessGraphState') || '{}').positions[INITIAL_POSITION_ID].moves)
       .toEqual([])
   })
