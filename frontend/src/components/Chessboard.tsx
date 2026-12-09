@@ -46,10 +46,12 @@ const Chessboard: React.FC<ChessboardProps> = ({
   const isDraggingRef = useRef(false);
   const startPosRef = useRef({ x: 0, y: 0, size: 0 });
   const currentPosition = state.positions[state.currentPositionId];
-  const orientation = state.preferences.boardOrientation || 'white';
   const sideToMove = new Chess(currentPosition?.fen || INITIAL_POSITION_FEN).turn() === 'w'
     ? 'White'
     : 'Black';
+  const orientation = trainingMode && sideToMove === 'Black'
+    ? 'black'
+    : state.preferences.boardOrientation || 'white';
   const incomingMoves = Object.values(state.positions).flatMap(sourcePosition =>
     sourcePosition.moves
       .filter(move => move.targetPositionId === state.currentPositionId)

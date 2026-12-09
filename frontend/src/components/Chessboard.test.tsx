@@ -14,11 +14,13 @@ vi.mock('react-chessboard', () => ({
         backgroundImage?: string
         boxShadow?: string
       }>
+      boardOrientation?: string
     }
   }) => (
     <>
       <button
         data-testid="mock-board"
+        data-orientation={options.boardOrientation}
         onClick={() => options.onPieceDrop?.({ piece: 'wP', sourceSquare: 'e2', targetSquare: 'e4' })}
       >
         Board
@@ -90,6 +92,25 @@ describe('Chessboard', () => {
       const savedState = JSON.parse(localStorage.getItem('calicoChessGraphState') || '{}')
       expect(savedState.preferences.boardOrientation).toBe('black')
     })
+  })
+
+  it("shows the board from Black's point of view when Black is to move in study", () => {
+    const blackToMovePositionId = 'black-to-move'
+    renderWithProvider(<Chessboard trainingMode />, {
+      ...DEFAULT_STATE,
+      currentPositionId: blackToMovePositionId,
+      positions: {
+        ...DEFAULT_STATE.positions,
+        [blackToMovePositionId]: {
+          id: blackToMovePositionId,
+          fen: 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1',
+          moves: []
+        }
+      }
+    })
+
+    expect(screen.getByTestId('mock-board')).toHaveAttribute('data-orientation', 'black')
+    expect(screen.getByRole('status')).toHaveTextContent('Black to move')
   })
 
   it('returns to the initial position using Reset', () => {
