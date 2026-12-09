@@ -3,7 +3,12 @@ import { describe, expect, it, vi } from 'vitest'
 import { renderWithProvider } from '../test/testUtils'
 import { DEFAULT_STATE, INITIAL_POSITION_ID, type AppState } from '../utils/appState'
 import type { PositionReview } from '../utils/appState'
+import { playIncorrectMoveSound } from '../utils/moveSound'
 import StudyMode from './StudyMode'
+
+vi.mock('../utils/moveSound', () => ({
+  playIncorrectMoveSound: vi.fn()
+}))
 
 vi.mock('./Chessboard', () => ({
   default: ({ onTrainingMove }: { onTrainingMove: (uci: string) => void }) => (
@@ -79,6 +84,7 @@ describe('StudyMode', () => {
     expect(screen.getByText('Studying: White')).toBeInTheDocument()
     fireEvent.click(screen.getByText('Submit recorded move'))
     expect(screen.getByRole('status')).toHaveTextContent('Correct!')
+    expect(playIncorrectMoveSound).not.toHaveBeenCalled()
     fireEvent.click(screen.getByText('Next position'))
     expect(screen.getByTestId('study-caught-up')).toHaveTextContent('No selected positions are due now.')
     fireEvent.click(screen.getByText('End study'))
@@ -154,6 +160,7 @@ describe('StudyMode', () => {
     )
     fireEvent.click(screen.getByText('Submit unrecorded move'))
     expect(screen.getByRole('status')).toHaveTextContent('Not in your repertoire. Recorded moves: e4')
+    expect(playIncorrectMoveSound).toHaveBeenCalledOnce()
 
     dueView.rerender(
       <StudyMode isOpen isActive={false} onStart={onStart} onEnd={vi.fn()} onClose={onClose} />
@@ -205,5 +212,6 @@ describe('StudyMode', () => {
     expect(screen.getByText(/Find a move tagged/)).toBeInTheDocument()
     fireEvent.click(screen.getByText('Submit alternate recorded move'))
     expect(screen.getByRole('status')).toHaveTextContent('Not in your repertoire. Recorded moves: e4')
+    expect(playIncorrectMoveSound).toHaveBeenCalledTimes(2)
   })
 })

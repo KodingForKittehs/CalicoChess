@@ -6,6 +6,7 @@ import {
   getStudyMoves,
   isPositionIncludedInStudy
 } from '../utils/study'
+import { playIncorrectMoveSound } from '../utils/moveSound'
 import Chessboard from './Chessboard'
 import './StudyMode.css'
 
@@ -45,6 +46,7 @@ function StudyMode({ isOpen, isActive, onStart, onEnd, onClose }: StudyModeProps
     const matchedMove = expectedStudyMoves.find(move => move.uci === uci)
     const expectedMoves = expectedStudyMoves.map(move => move.san)
     const succeeded = Boolean(matchedMove)
+    if (!succeeded) playIncorrectMoveSound()
     recordStudyAttempt(currentPositionId, succeeded)
     setResult({ succeeded, expectedMoves })
   }

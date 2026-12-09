@@ -3,6 +3,7 @@ import { Chessboard as ReactChessboard } from 'react-chessboard';
 import { Chess, type Square } from 'chess.js';
 import { useAppState } from '../contexts/AppStateContext';
 import { INITIAL_POSITION_FEN, INITIAL_POSITION_ID } from '../utils/appState';
+import { playMoveSound } from '../utils/moveSound';
 import './Chessboard.css';
 
 function isSquare(square: string): square is Square {
@@ -82,6 +83,7 @@ const Chessboard: React.FC<ChessboardProps> = ({
     }
     if (!move) return false;
 
+    playMoveSound(Boolean(move.captured));
     setSelectedSquare(null);
     if (trainingMode) {
       setTrainingFen(game.fen());

@@ -1,8 +1,13 @@
-import { describe, it, expect, vi } from 'vitest'
+import { beforeEach, describe, it, expect, vi } from 'vitest'
 import { fireEvent, screen } from '@testing-library/react'
 import { renderWithProvider } from '../test/testUtils'
 import Chessboard from './Chessboard'
 import { DEFAULT_STATE, INITIAL_POSITION_FEN, INITIAL_POSITION_ID } from '../utils/appState'
+import { playMoveSound } from '../utils/moveSound'
+
+vi.mock('../utils/moveSound', () => ({
+  playMoveSound: vi.fn()
+}))
 
 vi.mock('react-chessboard', () => ({
   Chessboard: ({ options }: {
@@ -33,6 +38,16 @@ vi.mock('react-chessboard', () => ({
       >
         Board
       </button>
+      <button
+        data-testid="mock-capture-board"
+        onClick={() => options.onPieceDrop({
+          piece: 'wP',
+          sourceSquare: 'e4',
+          targetSquare: 'd5'
+        })}
+      >
+        Capture
+      </button>
       {['e2', 'd2', 'e4', 'd4', 'e7', 'not-a-square'].map(square => (
         <button
           key={square}
@@ -53,6 +68,10 @@ vi.mock('react-chessboard', () => ({
 }))
 
 describe('Chessboard', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+  })
+
   it('renders the board and shared graph controls', () => {
     const { container } = renderWithProvider(<Chessboard />)
     expect(container.querySelector('.chessboard-container')).toBeInTheDocument()
@@ -134,6 +153,7 @@ describe('Chessboard', () => {
     })
 
     fireEvent.click(screen.getByTestId('mock-board'))
+    expect(playMoveSound).toHaveBeenCalledWith(false)
     expect(screen.getByRole('status')).toHaveTextContent('Black to move')
     const { waitFor } = await import('@testing-library/react')
     await waitFor(() => {
@@ -158,6 +178,24 @@ describe('Chessboard', () => {
       expect(state.currentPositionId).not.toBe(INITIAL_POSITION_ID)
     })
     expect(screen.getByRole('status')).toHaveTextContent('Black to move')
+  })
+
+  it('plays the capture sound after a legal capturing move', () => {
+    renderWithProvider(<Chessboard />, {
+      ...DEFAULT_STATE,
+      positions: {
+        ...DEFAULT_STATE.positions,
+        [INITIAL_POSITION_ID]: {
+          ...DEFAULT_STATE.positions[INITIAL_POSITION_ID],
+          fen: 'rnbqkbnr/ppp1pppp/8/3p4/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2'
+        }
+      }
+    })
+
+    fireEvent.click(screen.getByTestId('mock-capture-board'))
+
+    expect(playMoveSound).toHaveBeenCalledOnce()
+    expect(playMoveSound).toHaveBeenCalledWith(true)
   })
 
   it('shows a modal to select an incoming move when multiple positions lead here', () => {
