@@ -33,6 +33,7 @@ interface AppStateContextType {
   updateTag: (id: string, updates: Partial<Pick<PositionTag, 'name' | 'usedForStudies' | 'showInMoveTree'>>) => void
   deleteTag: (id: string) => void
   togglePositionTag: (positionId: string, tagId: string) => void
+  toggleMoveTag: (sourcePositionId: string, uci: string, tagId: string) => void
   updatePositionComment: (positionId: string, comment: string) => void
   recordStudyAttempt: (positionId: string, succeeded: boolean) => void
   addMove: (fromPositionId: string, targetFen: string, san: string, uci: string) => string
@@ -202,6 +203,17 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
           positionId,
           tagIds.filter(tagId => tagId !== id)
         ])
+      ),
+      moveTags: Object.fromEntries(
+        Object.entries(prev.moveTags).map(([positionId, moves]) => [
+          positionId,
+          Object.fromEntries(
+            Object.entries(moves).map(([uci, tagIds]) => [
+              uci,
+              tagIds.filter(tagId => tagId !== id)
+            ])
+          )
+        ])
       )
     }))
   }
@@ -220,6 +232,31 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
         positionTags: {
           ...prev.positionTags,
           [positionId]: tagIds
+        }
+      }
+    })
+  }
+
+  const toggleMoveTag = (sourcePositionId: string, uci: string, tagId: string) => {
+    setState(prev => {
+      const sourcePosition = prev.positions[sourcePositionId]
+      if (!sourcePosition?.moves.some(move => move.uci === uci) ||
+        !prev.tags.some(tag => tag.id === tagId)) {
+        return prev
+      }
+
+      const currentTagIds = prev.moveTags[sourcePositionId]?.[uci] || []
+      const tagIds = currentTagIds.includes(tagId)
+        ? currentTagIds.filter(id => id !== tagId)
+        : [...currentTagIds, tagId]
+      return {
+        ...prev,
+        moveTags: {
+          ...prev.moveTags,
+          [sourcePositionId]: {
+            ...prev.moveTags[sourcePositionId],
+            [uci]: tagIds
+          }
         }
       }
     })
@@ -358,6 +395,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
         updateTag,
         deleteTag,
         togglePositionTag,
+        toggleMoveTag,
         updatePositionComment,
         recordStudyAttempt,
         addMove,

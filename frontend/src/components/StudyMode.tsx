@@ -1,6 +1,11 @@
 import { useState } from 'react'
 import { useAppState } from '../contexts/AppStateContext'
-import { getDueStudyPositionIds, getNextStudyDueAt } from '../utils/study'
+import {
+  getDueStudyPositionIds,
+  getNextStudyDueAt,
+  getStudyMoves,
+  isPositionIncludedInStudy
+} from '../utils/study'
 import Chessboard from './Chessboard'
 import './StudyMode.css'
 
@@ -29,9 +34,9 @@ function StudyMode({ isOpen, isActive, onStart, onEnd, onClose }: StudyModeProps
 
   const handleMove = (uci: string) => {
     if (!currentPositionId || result) return
-    const position = state.positions[currentPositionId]
-    const matchedMove = position.moves.find(move => move.uci === uci)
-    const expectedMoves = position.moves.map(move => move.san)
+    const expectedStudyMoves = getStudyMoves(state, currentPositionId, selectedTagIds)
+    const matchedMove = expectedStudyMoves.find(move => move.uci === uci)
+    const expectedMoves = expectedStudyMoves.map(move => move.san)
     const succeeded = Boolean(matchedMove)
     recordStudyAttempt(currentPositionId, succeeded)
     setResult({ succeeded, expectedMoves })
@@ -53,9 +58,7 @@ function StudyMode({ isOpen, isActive, onStart, onEnd, onClose }: StudyModeProps
   if (isActive) {
     const currentPosition = currentPositionId ? state.positions[currentPositionId] : null
     const position = currentPosition &&
-      (state.positionTags[currentPosition.id] || []).some(tagId =>
-        studyTags.some(tag => tag.id === tagId) && selectedTagIds.includes(tagId)
-      )
+      isPositionIncludedInStudy(state, currentPosition.id, selectedTagIds)
       ? currentPosition
       : null
     const nextDueAt = getNextStudyDueAt(state, selectedTagIds)
@@ -96,7 +99,11 @@ function StudyMode({ isOpen, isActive, onStart, onEnd, onClose }: StudyModeProps
             </p>
             {position ? (
               <>
-                <p>Find any recorded move from this position.</p>
+                <p>
+                  {getStudyMoves(state, position.id, selectedTagIds).length < position.moves.length
+                    ? 'Find a move tagged for your selected study tags from this position.'
+                    : 'Find any recorded move from this position.'}
+                </p>
                 {result && (
                   <div role="status" className={result.succeeded ? 'study-result success' : 'study-result failure'}>
                     {result.succeeded
@@ -146,7 +153,7 @@ function StudyMode({ isOpen, isActive, onStart, onEnd, onClose }: StudyModeProps
           <button type="button" onClick={onClose} aria-label="Close">×</button>
         </header>
         <div className="study-panel-content">
-          <p>Select one or more tags. Positions with any selected tag are included.</p>
+          <p>Select one or more tags. Positions tagged directly or through an outgoing move are included.</p>
           {studyTags.length ? (
             <div className="study-tag-list">
               {studyTags.map(tag => (

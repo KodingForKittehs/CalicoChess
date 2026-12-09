@@ -66,7 +66,9 @@ describe('App', () => {
     renderWithProvider(<App />)
     fireEvent.click(screen.getByText('Study Positions'))
     expect(screen.getByRole('dialog')).toHaveTextContent('Choose tags to study')
-    expect(screen.getByText('Select one or more tags. Positions with any selected tag are included.')).toBeInTheDocument()
+    expect(screen.getByText(
+      'Select one or more tags. Positions tagged directly or through an outgoing move are included.'
+    )).toBeInTheDocument()
   })
 
   it('keeps selected study tags when starting a session', () => {

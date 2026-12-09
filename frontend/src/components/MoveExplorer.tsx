@@ -6,7 +6,11 @@ import './MoveExplorer.css'
 
 const MoveExplorer: React.FC = () => {
   const [activeView, setActiveView] = useState<'moves' | 'details'>('moves')
-  const [isTagEditorOpen, setIsTagEditorOpen] = useState(false)
+  const [tagEditorTarget, setTagEditorTarget] = useState<
+    | { kind: 'position'; positionId: string }
+    | { kind: 'move'; sourcePositionId: string; uci: string; san: string }
+    | null
+  >(null)
   const [draftTagIds, setDraftTagIds] = useState<string[]>([])
   const [isEditingComment, setIsEditingComment] = useState(false)
   const [draftPositionComment, setDraftPositionComment] = useState('')
@@ -17,6 +21,7 @@ const MoveExplorer: React.FC = () => {
     updateMoveExplorerDimensions,
     navigateToPosition,
     togglePositionTag,
+    toggleMoveTag,
     updatePositionComment,
     toggleMoveTreeNodeCollapsed
   } = useAppState()
@@ -96,20 +101,43 @@ const MoveExplorer: React.FC = () => {
 
   const openTagEditor = () => {
     setDraftTagIds(currentPositionTagIds)
-    setIsTagEditorOpen(true)
+    setTagEditorTarget({ kind: 'position', positionId: currentPositionId })
   }
 
-  const savePositionTags = () => {
+  const openMoveTagEditor = (
+    event: React.MouseEvent<HTMLButtonElement>,
+    sourcePositionId: string,
+    move: PositionMove
+  ) => {
+    event.preventDefault()
+    setDraftTagIds(state.moveTags[sourcePositionId]?.[move.uci] || [])
+    setTagEditorTarget({ kind: 'move', sourcePositionId, uci: move.uci, san: move.san })
+  }
+
+  const saveTags = () => {
     const selectedTagIds = new Set(draftTagIds)
-    currentPositionTagIds.forEach(tagId => {
-      if (!selectedTagIds.has(tagId)) togglePositionTag(currentPositionId, tagId)
+    const currentTagIds = tagEditorTarget?.kind === 'position'
+      ? state.positionTags[tagEditorTarget.positionId] || []
+      : tagEditorTarget?.kind === 'move'
+        ? state.moveTags[tagEditorTarget.sourcePositionId]?.[tagEditorTarget.uci] || []
+        : []
+    const toggleTag = (tagId: string) => {
+      if (tagEditorTarget?.kind === 'position') {
+        togglePositionTag(tagEditorTarget.positionId, tagId)
+      } else if (tagEditorTarget?.kind === 'move') {
+        toggleMoveTag(tagEditorTarget.sourcePositionId, tagEditorTarget.uci, tagId)
+      }
+    }
+
+    currentTagIds.forEach(tagId => {
+      if (!selectedTagIds.has(tagId)) toggleTag(tagId)
     })
     state.tags.forEach(tag => {
-      if (selectedTagIds.has(tag.id) && !currentPositionTagIds.includes(tag.id)) {
-        togglePositionTag(currentPositionId, tag.id)
+      if (selectedTagIds.has(tag.id) && !currentTagIds.includes(tag.id)) {
+        toggleTag(tag.id)
       }
     })
-    setIsTagEditorOpen(false)
+    setTagEditorTarget(null)
   }
 
   const openCommentEditor = (comment: string) => {
@@ -210,6 +238,10 @@ const MoveExplorer: React.FC = () => {
               const visibleTags = state.tags.filter(tag =>
                 tag.showInMoveTree === true && targetTagIds.includes(tag.id)
               )
+              const moveTagIds = state.moveTags[source.id]?.[lineMove.uci] || []
+              const visibleMoveTags = state.tags.filter(tag =>
+                tag.showInMoveTree === true && moveTagIds.includes(tag.id)
+              )
               const positionDescription = closesCycle
                 ? 'returns to an earlier position'
                 : isTransposition
@@ -226,6 +258,7 @@ const MoveExplorer: React.FC = () => {
                     data-position-id={targetId}
                     title={lineMove.comment || 'Click to navigate'}
                     onClick={() => handleMoveClick(targetId)}
+                    onContextMenu={event => openMoveTagEditor(event, source.id, lineMove)}
                     style={{ color: isCurrent ? currentTheme.accent : currentTheme.foreground }}
                   >
                     {lineMove.san}
@@ -253,6 +286,16 @@ const MoveExplorer: React.FC = () => {
                     >
                       {tag.name}
                     </button>
+                  ))}
+                  {visibleMoveTags.map(tag => (
+                    <span
+                      key={tag.id}
+                      className="pgn-tree-tag pgn-tree-move-tag"
+                      title={`Move tagged ${tag.name}`}
+                      style={{ backgroundColor: currentTheme.accent }}
+                    >
+                      {tag.name}
+                    </span>
                   ))}
                   {lineMove.comment && (
                     <span className="move-comment" style={{ color: currentTheme.foreground }}>
@@ -434,13 +477,24 @@ const MoveExplorer: React.FC = () => {
                     <div className="edge-moves">
                       {incomingMoves.map(({ sourcePosition, move }) => (
                         <div className="edge-entry" key={`${sourcePosition.id}-${move.uci}`}>
-                          <button
-                            type="button"
-                            className="edge-move"
-                            onClick={() => handleMoveClick(sourcePosition.id)}
-                          >
-                            {move.san}
-                          </button>
+                          <span className="edge-move-group">
+                            <button
+                              type="button"
+                              className="edge-move"
+                              onClick={() => handleMoveClick(sourcePosition.id)}
+                              onContextMenu={event => openMoveTagEditor(event, sourcePosition.id, move)}
+                            >
+                              {move.san}
+                            </button>
+                            {(state.moveTags[sourcePosition.id]?.[move.uci] || []).map(tagId => {
+                              const tag = state.tags.find(item => item.id === tagId)
+                              return tag ? (
+                                <span key={tag.id} className="edge-move-tag" style={{ backgroundColor: currentTheme.accent }}>
+                                  {tag.name}
+                                </span>
+                              ) : null
+                            })}
+                          </span>
                           {move.comment && <span className="move-comment">{move.comment}</span>}
                         </div>
                       ))}
@@ -454,13 +508,24 @@ const MoveExplorer: React.FC = () => {
                     <div className="edge-moves">
                       {currentPosition.moves.map(move => (
                         <div className="edge-entry" key={`${currentPositionId}-${move.uci}`}>
-                          <button
-                            type="button"
-                            className="edge-move"
-                            onClick={() => handleMoveClick(move.targetPositionId)}
-                          >
-                            {move.san}
-                          </button>
+                          <span className="edge-move-group">
+                            <button
+                              type="button"
+                              className="edge-move"
+                              onClick={() => handleMoveClick(move.targetPositionId)}
+                              onContextMenu={event => openMoveTagEditor(event, currentPositionId, move)}
+                            >
+                              {move.san}
+                            </button>
+                            {(state.moveTags[currentPositionId]?.[move.uci] || []).map(tagId => {
+                              const tag = state.tags.find(item => item.id === tagId)
+                              return tag ? (
+                                <span key={tag.id} className="edge-move-tag" style={{ backgroundColor: currentTheme.accent }}>
+                                  {tag.name}
+                                </span>
+                              ) : null
+                            })}
+                          </span>
                           {move.comment && <span className="move-comment">{move.comment}</span>}
                         </div>
                       ))}
@@ -497,30 +562,34 @@ const MoveExplorer: React.FC = () => {
         </div>
       </div>
 
-      {isTagEditorOpen && (
+      {tagEditorTarget && (
         <div className="position-tag-editor-overlay">
           <section
             className="position-tag-editor"
             style={{ backgroundColor: currentTheme.cardBackground, color: currentTheme.foreground }}
             role="dialog"
             aria-modal="true"
-            aria-labelledby="position-tag-editor-title"
+            aria-labelledby="move-tag-editor-title"
           >
             <header
               className="position-tag-editor-header"
               style={{ backgroundColor: currentTheme.headerBackground }}
             >
-              <h2 id="position-tag-editor-title">Edit position tags</h2>
+              <h2 id="move-tag-editor-title">
+                Edit {tagEditorTarget.kind === 'position' ? 'position' : `move ${tagEditorTarget.san}`} tags
+              </h2>
               <button
                 type="button"
-                onClick={() => setIsTagEditorOpen(false)}
+                onClick={() => setTagEditorTarget(null)}
                 aria-label="Close tag editor"
               >
                 ×
               </button>
             </header>
             <div className="position-tag-editor-content">
-              <p>Select any tags to assign to this position.</p>
+              <p>
+                Select any tags to assign to this {tagEditorTarget.kind === 'position' ? 'position' : 'move'}.
+              </p>
               {state.tags.length ? (
                 <div className="position-tag-options">
                   {state.tags.map(tag => {
@@ -548,8 +617,8 @@ const MoveExplorer: React.FC = () => {
                 <p>No tags yet. Create one in the Tag Manager.</p>
               )}
               <div className="position-tag-editor-actions">
-                <button type="button" onClick={savePositionTags}>Save tags</button>
-                <button type="button" onClick={() => setIsTagEditorOpen(false)}>Cancel</button>
+                <button type="button" onClick={saveTags}>Save tags</button>
+                <button type="button" onClick={() => setTagEditorTarget(null)}>Cancel</button>
               </div>
             </div>
           </section>

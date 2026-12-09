@@ -11,6 +11,7 @@ Represent each chess position once, connect positions through moves, and organiz
 - `positions`: a map of position ID to `PositionNode`.
 - `tags`: tag definitions (`id`, `name`, timestamps, and optional study/Move Tree display settings).
 - `positionTags`: a many-to-many association from position IDs to tag IDs.
+- `moveTags`: tag assignments keyed by source position ID and outgoing move UCI.
 - `reviewSchedule`: per-position spaced-repetition intervals and attempt totals.
 - `collapsedMoveTreeNodes`: position IDs whose Move Tree continuations are collapsed.
 - `currentPositionId`: the position currently shown on the board and in Move Explorer.
@@ -24,12 +25,13 @@ A `PositionNode` stores its FEN, optional position comment/evaluation, and outgo
 - Moves are directed edges. The graph may contain cycles; consumers must guard traversal against revisiting nodes.
 - Within a source position, UCI identifies an outgoing move edge; adding an existing edge reuses its target position instead of duplicating it.
 - Tags are separate from positions. One position may have zero or more tags, and one tag may apply to many positions.
-- New positions are not automatically tagged. Existing positions can be tagged or untagged explicitly from Move Explorer.
-- Study mode accepts one or more tags enabled for study and includes positions tagged with **any** selected tag. Tags without an explicit study setting remain eligible for backwards compatibility; newly created tags are enabled by default. A position is studyable only when it has at least one outgoing move; any recorded outgoing move is accepted as a correct answer. Study attempts do not add graph moves.
+- Move tags belong to a directed edge, identified by its source position and UCI. They do not tag the destination position, so a tagged move can be studied without removing alternate moves from the shared graph.
+- New positions and moves are not automatically tagged. Positions can be tagged from Details; moves can be tagged by right-clicking them in the Move Tree or Details.
+- Study mode accepts one or more tags enabled for study and includes positions tagged with **any** selected tag, either directly or through an outgoing move. Tags without an explicit study setting remain eligible for backwards compatibility; newly created tags are enabled by default. A position is studyable only when it has at least one outgoing move. When one or more outgoing moves match the selected tags, only those moves are correct study answers; otherwise, position tags retain the behavior of accepting any recorded outgoing move. Study attempts do not add graph moves.
 - Review history belongs to the shared position, not a tag, so a transposed position has one schedule across all of its tags. New cards are due immediately. The current scheduler uses an SM-2-inspired interval: correct reviews schedule 1 day, then 6 days, then round the previous interval times the ease factor (initially 2.5); a miss resets repetitions and schedules the card in 1 day while reducing ease by 0.2 (minimum 1.3). Attempts, successes, failures, last-review time, and due time are persisted and included in export/import.
 - Only due positions are offered. Missed cards are therefore not repeated in the same session; if no selected cards are due, study mode reports the next scheduled review time when one exists.
-- Move comments and main-line markers currently belong to the shared edge, not to a tag-specific view. If the same edge needs different annotations or recommendations under different tags, model that as a tag-to-edge association rather than duplicating positions.
-- Move Explorer provides a move-tree view, current-position details (including its comment, evaluation, and only its assigned tags), and an edge view listing incoming and outgoing moves. Position comments can be added, edited, or cleared from Details. Tags configured to show in the Move Tree appear after moves that reach positions assigned those tags; newly created tags are shown by default. Tags are edited in a multi-select dialog from Details. Incoming edges are derived from the graph; outgoing edges come from the selected position's moves.
+- Move comments and main-line markers belong to the shared edge. Move tags also belong to the shared edge and are stored independently from position tags.
+- Move Explorer provides a move-tree view, current-position details (including its comment, evaluation, and only its assigned tags), and an edge view listing incoming and outgoing moves. Position comments can be added, edited, or cleared from Details. Tags configured to show in the Move Tree appear after moves that reach positions assigned those tags and after tagged moves; newly created tags are shown by default. Position tags are edited from Details, and move tags are edited by right-clicking a move in either view. Incoming edges are derived from the graph; outgoing edges come from the selected position's moves.
 - Collapsed Move Tree branches are persisted by their branch position ID, so the collapsed state survives reloads and follows the position rather than its traversal path.
 - Navigating to a position expands any collapsed branches along a path from the initial position to that position.
 
@@ -44,7 +46,7 @@ The browser stores this model under `calicoChessGraphState`; preferences and app
 - Move creation and board navigation: `frontend/src/components/Chessboard.tsx`
 - Graph traversal and current-position tag editing: `frontend/src/components/MoveExplorer.tsx`
 - Tag management UI: `frontend/src/components/TagManager.tsx`
-- Spaced-repetition scheduling: `frontend/src/utils/study.ts`; study UI and move checking: `frontend/src/components/StudyMode.tsx`
+- Spaced-repetition scheduling and tag-filtered move selection: `frontend/src/utils/study.ts`; study UI and move checking: `frontend/src/components/StudyMode.tsx`
 
 ## Considerations for future changes
 

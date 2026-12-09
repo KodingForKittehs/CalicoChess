@@ -443,6 +443,10 @@
   outline-offset: 2px;
 }
 
+.pgn-tree-move-tag {
+  cursor: default;
+}
+
 .pgn-tree-cycle {
   opacity: 0.7;
   font-size: 0.85em;
@@ -510,6 +514,15 @@
   margin: 0;
 }
 
+.edge-move-group {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  padding: 1px 4px;
+  border: 1px solid rgba(0, 0, 0, 0.2);
+  border-radius: 4px;
+}
+
 .edge-entry button {
   border: 0;
   border-radius: 3px;
@@ -521,8 +534,20 @@
 }
 
 .edge-entry .edge-move {
+  padding: 1px 2px;
+  background: transparent;
   color: inherit;
   font-weight: 600;
+}
+
+.edge-move-tag {
+  display: inline-block;
+  border-radius: 3px;
+  padding: 0 4px;
+  color: #ffffff;
+  font-family: sans-serif;
+  font-size: 0.72em;
+  line-height: 1.6;
 }
 
 .move-comment {

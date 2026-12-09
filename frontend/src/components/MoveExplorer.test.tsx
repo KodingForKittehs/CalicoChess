@@ -128,11 +128,46 @@ describe('MoveExplorer', () => {
       ],
       positionTags: { [afterE4]: [testTag.id, 'tag-hidden'] }
     })
-
     fireEvent.click(screen.getByRole('button', { name: 'Navigate to position tagged Openings' }))
     expect(screen.queryByRole('button', { name: /Hidden tag/ })).not.toBeInTheDocument()
     expect(JSON.parse(localStorage.getItem('calicoChessGraphState') || '{}').currentPositionId)
       .toBe(afterE4)
+  })
+
+  it('edits move tags by right-clicking moves in the tree and Details', () => {
+    const state = graphState(INITIAL_POSITION_ID)
+    state.positions[INITIAL_POSITION_ID].moves.push({
+      san: 'd4',
+      uci: 'd2d4',
+      targetPositionId: afterE4E5
+    })
+    renderWithProvider(<MoveExplorer />, {
+      ...state,
+      tags: [{ ...testTag, showInMoveTree: true }]
+    })
+
+    fireEvent.contextMenu(screen.getByRole('button', {
+      name: 'Move e4; position after e4, Black to move'
+    }))
+    expect(screen.getByRole('dialog')).toHaveAccessibleName('Edit move e4 tags')
+    fireEvent.click(screen.getByRole('button', { name: 'Openings' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Save tags' }))
+
+    expect(JSON.parse(localStorage.getItem('calicoChessGraphState') || '{}').moveTags[INITIAL_POSITION_ID])
+      .toEqual({ 'e2e4': ['tag-1'] })
+    expect(screen.getByTitle('Move tagged Openings')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Details' }))
+    const detailMoveTag = screen.getByText('Openings')
+    expect(detailMoveTag.closest('.edge-move-group'))
+      .toContainElement(screen.getByRole('button', { name: 'e4' }))
+    fireEvent.contextMenu(screen.getByRole('button', { name: 'e4' }))
+    expect(screen.getByRole('button', { name: 'Openings' })).toHaveAttribute('aria-pressed', 'true')
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+
+    fireEvent.click(screen.getByRole('button', { name: 'e4' }))
+    fireEvent.contextMenu(screen.getByRole('button', { name: 'e4' }))
+    expect(screen.getByRole('button', { name: 'Openings' })).toHaveAttribute('aria-pressed', 'true')
   })
 
   it('shows move comments inline in the PGN-style tree', () => {

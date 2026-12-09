@@ -72,6 +72,7 @@ export interface AppState {
   positions: Record<string, PositionNode>
   tags: PositionTag[]
   positionTags: Record<string, string[]>
+  moveTags: Record<string, Record<string, string[]>>
   reviewSchedule: Record<string, PositionReview>
   collapsedMoveTreeNodes: string[]
   currentPositionId: string
@@ -153,6 +154,7 @@ export const DEFAULT_STATE: AppState = {
   },
   tags: [],
   positionTags: {},
+  moveTags: {},
   reviewSchedule: {},
   collapsedMoveTreeNodes: [],
   currentPositionId: INITIAL_POSITION_ID,
@@ -192,6 +194,7 @@ export function loadState(): AppState {
         positions,
         tags: parsed.tags || [],
         positionTags: parsed.positionTags || {},
+        moveTags: parsed.moveTags || {},
         reviewSchedule: parsed.reviewSchedule || {},
         currentPositionId: positions[parsed.currentPositionId] ? parsed.currentPositionId : INITIAL_POSITION_ID
       }
@@ -336,6 +339,7 @@ export function importState(): Promise<AppState> {
             },
             tags: importedState.tags,
             positionTags: importedState.positionTags,
+            moveTags: importedState.moveTags || {},
             reviewSchedule: importedState.reviewSchedule || {},
             currentPositionId: (
               importedState.currentPositionId &&

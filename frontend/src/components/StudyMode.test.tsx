@@ -9,6 +9,7 @@ vi.mock('./Chessboard', () => ({
   default: ({ onTrainingMove }: { onTrainingMove: (uci: string) => void }) => (
     <>
       <button onClick={() => onTrainingMove('e2e4')}>Submit recorded move</button>
+      <button onClick={() => onTrainingMove('d2d4')}>Submit alternate recorded move</button>
       <button onClick={() => onTrainingMove('e2e3')}>Submit unrecorded move</button>
     </>
   )
@@ -147,5 +148,37 @@ describe('StudyMode', () => {
     fireEvent.click(screen.getByText('Cancel'))
     expect(emptyOnClose).toHaveBeenCalledOnce()
     emptyView.unmount()
+  })
+
+  it('uses selected move tags to constrain study answers while retaining alternate moves', () => {
+    const state = makeState()
+    state.positions = {
+      ...state.positions,
+      [positionId]: {
+        ...position,
+        moves: [
+          ...position.moves,
+          { san: 'd4', uci: 'd2d4', targetPositionId: INITIAL_POSITION_ID }
+        ]
+      }
+    }
+    state.positionTags = {}
+    state.moveTags = { [positionId]: { 'e2e4': [tag.id] } }
+    const onStart = vi.fn()
+    const view = renderWithProvider(
+      <StudyMode isOpen isActive={false} onStart={onStart} onEnd={vi.fn()} onClose={vi.fn()} />,
+      state
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'White' }))
+    expect(screen.getByText('1 positions due now')).toBeInTheDocument()
+    fireEvent.click(screen.getByText('Start study'))
+    view.rerender(
+      <StudyMode isOpen={false} isActive onStart={onStart} onEnd={vi.fn()} onClose={vi.fn()} />
+    )
+
+    expect(screen.getByText(/Find a move tagged/)).toBeInTheDocument()
+    fireEvent.click(screen.getByText('Submit alternate recorded move'))
+    expect(screen.getByRole('status')).toHaveTextContent('Not in your repertoire. Recorded moves: e4')
   })
 })

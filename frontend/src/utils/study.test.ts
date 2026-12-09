@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { DEFAULT_STATE, type AppState } from './appState'
-import { getDueStudyPositionIds, getNextStudyDueAt, gradePositionReview } from './study'
+import {
+  getDueStudyPositionIds,
+  getNextStudyDueAt,
+  getStudyMoves,
+  gradePositionReview
+} from './study'
 
 describe('spaced repetition scheduling', () => {
   const now = new Date('2026-01-01T00:00:00.000Z')
@@ -31,6 +36,9 @@ describe('spaced repetition scheduling', () => {
         future: ['tag-white'],
         empty: ['tag-white']
       },
+      moveTags: {
+        untagged: { 'b2b3': ['tag-white'] }
+      },
       reviewSchedule: {
         b: {
           repetitions: 1,
@@ -55,7 +63,8 @@ describe('spaced repetition scheduling', () => {
       }
     }
 
-    expect(getDueStudyPositionIds(state, ['tag-white', 'tag-french-advance'], now)).toEqual(['a', 'a2', 'b'])
+    expect(getDueStudyPositionIds(state, ['tag-white', 'tag-french-advance'], now))
+      .toEqual(['a', 'a2', 'untagged', 'b'])
     expect(getDueStudyPositionIds(state, ['other-tag'], now)).toEqual([])
     expect(getDueStudyPositionIds(state, [], now)).toEqual([])
     expect(getNextStudyDueAt(state, ['tag-white'])).toBe('2026-01-02T00:00:00.000Z')
@@ -81,5 +90,9 @@ describe('spaced repetition scheduling', () => {
     })
     expect(minimumEaseFailure.easeFactor).toBe(1.3)
     expect(fallbackEase.easeFactor).toBe(2.5)
+  })
+
+  it('returns no study moves when a position does not exist', () => {
+    expect(getStudyMoves(DEFAULT_STATE, 'missing-position', [])).toEqual([])
   })
 })

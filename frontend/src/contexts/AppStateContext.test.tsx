@@ -16,6 +16,7 @@ function TestComponent() {
     updateTag,
     deleteTag,
     togglePositionTag,
+    toggleMoveTag,
     updatePositionComment,
     recordStudyAttempt,
     addMove,
@@ -40,6 +41,7 @@ function TestComponent() {
       <button onClick={() => tag && updateTag(tag.id, { name: 'Updated' })}>Update Tag</button>
       <button onClick={() => tag && deleteTag(tag.id)}>Delete Tag</button>
       <button onClick={() => tag && togglePositionTag(INITIAL_POSITION_ID, tag.id)}>Toggle Position Tag</button>
+      <button onClick={() => tag && toggleMoveTag(INITIAL_POSITION_ID, 'e2e4', tag.id)}>Toggle Move Tag</button>
       <button onClick={() => updatePositionComment('missing-position', 'Comment')}>Update Missing Position Comment</button>
       <button onClick={() => recordStudyAttempt(INITIAL_POSITION_ID, true)}>Record Study Success</button>
       <button onClick={() => recordStudyAttempt('missing-position', true)}>Record Missing Position Study Attempt</button>
@@ -187,15 +189,19 @@ describe('AppStateContext', () => {
   it('removes tag references when a tag is deleted', async () => {
     renderWithProvider(<TestComponent />)
     fireEvent.click(screen.getByText('Add Tag'))
+    fireEvent.click(screen.getByText('Add Move'))
     fireEvent.click(screen.getByText('Toggle Position Tag'))
+    fireEvent.click(screen.getByText('Toggle Move Tag'))
     await waitFor(() => {
       const state = JSON.parse(localStorage.getItem('calicoChessGraphState') || '{}')
       expect(state.positionTags[INITIAL_POSITION_ID]).toHaveLength(1)
+      expect(state.moveTags[INITIAL_POSITION_ID]['e2e4']).toHaveLength(1)
     })
     fireEvent.click(screen.getByText('Delete Tag'))
     await waitFor(() => {
       const state = JSON.parse(localStorage.getItem('calicoChessGraphState') || '{}')
       expect(state.positionTags[INITIAL_POSITION_ID]).toEqual([])
+      expect(state.moveTags[INITIAL_POSITION_ID]['e2e4']).toEqual([])
     })
   })
 })
