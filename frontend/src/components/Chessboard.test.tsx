@@ -276,10 +276,35 @@ describe('Chessboard', () => {
     fireEvent.keyDown(window, { key: 'ArrowRight' })
     expect(JSON.parse(localStorage.getItem('calicoChessGraphState')!).currentPositionId)
       .toBe('after-e4')
+    expect(playMoveSound).toHaveBeenCalledOnce()
+    expect(playMoveSound).toHaveBeenCalledWith(false)
 
     fireEvent.keyDown(window, { key: 'ArrowLeft' })
     expect(JSON.parse(localStorage.getItem('calicoChessGraphState')!).currentPositionId)
       .toBe(INITIAL_POSITION_ID)
+    expect(playMoveSound).toHaveBeenCalledOnce()
+  })
+
+  it('plays the capture sound when navigating forward to a capture with the right arrow', () => {
+    const targetPositionId = 'after-capture'
+    renderWithProvider(<Chessboard />, {
+      ...DEFAULT_STATE,
+      positions: {
+        ...DEFAULT_STATE.positions,
+        [INITIAL_POSITION_ID]: {
+          ...DEFAULT_STATE.positions[INITIAL_POSITION_ID],
+          moves: [{ san: 'exd5', uci: 'e4d5', targetPositionId }]
+        },
+        [targetPositionId]: { id: targetPositionId, fen: INITIAL_POSITION_FEN, moves: [] }
+      }
+    })
+
+    fireEvent.keyDown(window, { key: 'ArrowRight' })
+
+    expect(playMoveSound).toHaveBeenCalledOnce()
+    expect(playMoveSound).toHaveBeenCalledWith(true)
+    expect(JSON.parse(localStorage.getItem('calicoChessGraphState')!).currentPositionId)
+      .toBe(targetPositionId)
   })
 
   it('uses arrow keys to highlight and navigate through a selected move', () => {

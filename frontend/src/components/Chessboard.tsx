@@ -153,12 +153,23 @@ const Chessboard: React.FC<ChessboardProps> = ({
     navigateToPosition(INITIAL_POSITION_ID);
   }
 
+  function playSoundForMove(sourcePositionId: string, targetPositionId: string) {
+    const move = state.positions[sourcePositionId]?.moves.find(
+      candidate => candidate.targetPositionId === targetPositionId
+    );
+    if (move) playMoveSound(move.san.includes('x'));
+  }
+
   function openMoveSelection(
     choices: MoveSelectionChoice[],
     title: string,
-    message: string
+    message: string,
+    playSound = false
   ) {
     if (choices.length === 1) {
+      if (playSound) {
+        playSoundForMove(choices[0].sourcePositionId, choices[0].targetPositionId);
+      }
       navigateToPosition(choices[0].positionId);
     } else if (choices.length > 1) {
       setSelectedMoveIndex(0);
@@ -179,7 +190,7 @@ const Chessboard: React.FC<ChessboardProps> = ({
     );
   }
 
-  function handleForward() {
+  function handleForward(playSound = false) {
     openMoveSelection(
       outgoingMoves.map(move => ({
         positionId: move.targetPositionId,
@@ -188,7 +199,8 @@ const Chessboard: React.FC<ChessboardProps> = ({
         targetPositionId: move.targetPositionId
       })),
       'Choose a next position',
-      'Choose which move to go forward through.'
+      'Choose which move to go forward through.',
+      playSound
     );
   }
 
@@ -225,12 +237,19 @@ const Chessboard: React.FC<ChessboardProps> = ({
           event.preventDefault();
           event.stopPropagation();
           const choice = moveSelection.choices[selectedMoveIndex];
+          if (event.key === 'ArrowRight') {
+            playSoundForMove(choice.sourcePositionId, choice.targetPositionId);
+          }
           handleMoveSelection(
             event.key === 'ArrowLeft' ? choice.sourcePositionId : choice.targetPositionId
           );
         } else if (event.key === 'Enter') {
           event.preventDefault();
-          handleMoveSelection(moveSelection.choices[selectedMoveIndex].positionId);
+          const choice = moveSelection.choices[selectedMoveIndex];
+          if (choice.sourcePositionId === state.currentPositionId) {
+            playSoundForMove(choice.sourcePositionId, choice.targetPositionId);
+          }
+          handleMoveSelection(choice.positionId);
         }
         return;
       }
@@ -243,7 +262,7 @@ const Chessboard: React.FC<ChessboardProps> = ({
       } else if (event.key === 'ArrowRight') {
         event.preventDefault();
         event.stopPropagation();
-        handleForward();
+        handleForward(true);
       }
     };
 
@@ -308,7 +327,7 @@ const Chessboard: React.FC<ChessboardProps> = ({
               </button>
               <button
                 className="edit-button"
-                onClick={handleForward}
+                onClick={() => handleForward()}
                 disabled={outgoingMoves.length === 0}
                 style={{
                   backgroundColor: currentTheme.accent,
