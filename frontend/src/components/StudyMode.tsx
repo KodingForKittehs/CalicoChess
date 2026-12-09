@@ -18,7 +18,14 @@ interface StudyModeProps {
 }
 
 function StudyMode({ isOpen, isActive, onStart, onEnd, onClose }: StudyModeProps) {
-  const { state, currentTheme, navigateToPosition, recordStudyAttempt, updateBoardSize } = useAppState()
+  const {
+    state,
+    currentTheme,
+    navigateToPosition,
+    recordStudyAttempt,
+    togglePositionTag,
+    updateBoardSize
+  } = useAppState()
   const [selectedTagIds, setSelectedTagIds] = useState<string[]>([])
   const [currentPositionId, setCurrentPositionId] = useState<string | null>(null)
   const [result, setResult] = useState<{ succeeded: boolean; expectedMoves: string[] } | null>(null)
@@ -104,6 +111,33 @@ function StudyMode({ isOpen, isActive, onStart, onEnd, onClose }: StudyModeProps
                     ? 'Find a move tagged for your selected study tags from this position.'
                     : 'Find any recorded move from this position.'}
                 </p>
+                <fieldset className="study-position-tags">
+                  <legend>Tags for this position</legend>
+                  {state.tags.length ? (
+                    <div className="study-tag-list">
+                      {state.tags.map(tag => {
+                        const isSelected = (state.positionTags[position.id] || []).includes(tag.id)
+                        return (
+                          <button
+                            key={tag.id}
+                            type="button"
+                            className="study-tag"
+                            aria-pressed={isSelected}
+                            onClick={() => togglePositionTag(position.id, tag.id)}
+                            style={{
+                              backgroundColor: isSelected ? currentTheme.accent : 'rgba(0, 0, 0, 0.05)',
+                              color: isSelected ? '#ffffff' : currentTheme.foreground
+                            }}
+                          >
+                            {tag.name}
+                          </button>
+                        )
+                      })}
+                    </div>
+                  ) : (
+                    <p>No tags yet. Create one in the Tag Manager after ending study.</p>
+                  )}
+                </fieldset>
                 {result && (
                   <div role="status" className={result.succeeded ? 'study-result success' : 'study-result failure'}>
                     {result.succeeded
