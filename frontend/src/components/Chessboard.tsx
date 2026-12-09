@@ -46,6 +46,9 @@ const Chessboard: React.FC<ChessboardProps> = ({
   const isDraggingRef = useRef(false);
   const startPosRef = useRef({ x: 0, y: 0, size: 0 });
   const currentPosition = state.positions[state.currentPositionId];
+  const [trainingFen, setTrainingFen] = useState(
+    currentPosition?.fen || INITIAL_POSITION_FEN
+  );
   const sideToMove = new Chess(currentPosition?.fen || INITIAL_POSITION_FEN).turn() === 'w'
     ? 'White'
     : 'Black';
@@ -61,11 +64,12 @@ const Chessboard: React.FC<ChessboardProps> = ({
 
   useEffect(() => {
     setSelectedSquare(null);
-  }, [state.currentPositionId]);
+    setTrainingFen(currentPosition?.fen || INITIAL_POSITION_FEN);
+  }, [state.currentPositionId, currentPosition?.fen]);
 
   function makeMove(sourceSquare: string, targetSquare: string): boolean {
     if (!currentPosition) return false;
-    const game = new Chess(currentPosition.fen);
+    const game = new Chess(trainingMode ? trainingFen : currentPosition.fen);
     let move;
     try {
       move = game.move({
@@ -80,8 +84,9 @@ const Chessboard: React.FC<ChessboardProps> = ({
 
     setSelectedSquare(null);
     if (trainingMode) {
+      setTrainingFen(game.fen());
       onTrainingMove?.(`${move.from}${move.to}${move.promotion || ''}`);
-      return false;
+      return true;
     }
 
     const targetPositionId = addMove(
@@ -111,7 +116,7 @@ const Chessboard: React.FC<ChessboardProps> = ({
     }
 
     if (selectedSquare) {
-      const game = new Chess(currentPosition.fen);
+      const game = new Chess(trainingMode ? trainingFen : currentPosition.fen);
       const isLegalDestination = game
         .moves({ square: selectedSquare, verbose: true })
         .some(move => move.to === clickedSquare);
@@ -400,7 +405,7 @@ const Chessboard: React.FC<ChessboardProps> = ({
         </div>
         <ReactChessboard 
           options={{
-            position: currentPosition?.fen || INITIAL_POSITION_FEN,
+            position: trainingMode ? trainingFen : currentPosition?.fen || INITIAL_POSITION_FEN,
             onPieceDrop: onDrop,
             onSquareClick: ({ piece, square }) => onSquareClick(square, piece?.pieceType || null),
             squareStyles,

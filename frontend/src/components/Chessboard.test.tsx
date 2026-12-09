@@ -7,7 +7,7 @@ import { DEFAULT_STATE, INITIAL_POSITION_FEN, INITIAL_POSITION_ID } from '../uti
 vi.mock('react-chessboard', () => ({
   Chessboard: ({ options }: {
     options: {
-      onPieceDrop?: (args: { piece: string; sourceSquare: string; targetSquare: string | null }) => boolean
+      onPieceDrop: (args: { piece: string; sourceSquare: string; targetSquare: string | null }) => boolean
       onSquareClick?: (args: { piece: { pieceType: string } | null; square: string }) => void
       squareStyles?: Record<string, {
         backgroundColor?: string
@@ -15,13 +15,21 @@ vi.mock('react-chessboard', () => ({
         boxShadow?: string
       }>
       boardOrientation?: string
+      position?: string
     }
   }) => (
     <>
       <button
         data-testid="mock-board"
         data-orientation={options.boardOrientation}
-        onClick={() => options.onPieceDrop?.({ piece: 'wP', sourceSquare: 'e2', targetSquare: 'e4' })}
+        data-position={options.position}
+        onClick={event => {
+          event.currentTarget.dataset.dropAccepted = String(options.onPieceDrop({
+            piece: 'wP',
+            sourceSquare: 'e2',
+            targetSquare: 'e4'
+          }))
+        }}
       >
         Board
       </button>
@@ -386,7 +394,7 @@ describe('Chessboard', () => {
     })
   })
 
-  it('submits legal moves for study without changing the graph', () => {
+  it('moves attempted pieces during study without changing the graph', () => {
     const onTrainingMove = vi.fn()
     const { container } = renderWithProvider(
       <Chessboard trainingMode onTrainingMove={onTrainingMove} />
@@ -396,10 +404,30 @@ describe('Chessboard', () => {
     fireEvent.click(screen.getByTestId('square-e4'))
 
     expect(onTrainingMove).toHaveBeenCalledWith('e2e4')
+    expect(screen.getByTestId('mock-board')).toHaveAttribute(
+      'data-position',
+      'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1'
+    )
     expect(container.querySelector('.editing-mode-controls')).toBeInTheDocument()
     expect(screen.getByTitle('Flip board')).toBeInTheDocument()
     expect(screen.queryByTitle('Back to previous position')).not.toBeInTheDocument()
     expect(JSON.parse(localStorage.getItem('calicoChessGraphState') || '{}').positions[INITIAL_POSITION_ID].moves)
+      .toEqual([])
+  })
+
+  it('accepts dropped moves during study and displays the attempted position', () => {
+    const onTrainingMove = vi.fn()
+    renderWithProvider(<Chessboard trainingMode onTrainingMove={onTrainingMove} />)
+
+    fireEvent.click(screen.getByTestId('mock-board'))
+
+    expect(screen.getByTestId('mock-board')).toHaveAttribute('data-drop-accepted', 'true')
+    expect(screen.getByTestId('mock-board')).toHaveAttribute(
+      'data-position',
+      'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1'
+    )
+    expect(onTrainingMove).toHaveBeenCalledWith('e2e4')
+    expect(JSON.parse(localStorage.getItem('calicoChessGraphState')!).positions[INITIAL_POSITION_ID].moves)
       .toEqual([])
   })
 })
