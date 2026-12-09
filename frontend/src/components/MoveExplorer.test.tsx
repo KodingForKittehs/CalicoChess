@@ -206,6 +206,39 @@ describe('MoveExplorer', () => {
     })
   })
 
+  it('marks tagged moves even when their tag names are hidden from the Move Tree', () => {
+    const state = graphState(INITIAL_POSITION_ID)
+    state.positions[INITIAL_POSITION_ID].moves.push({
+      san: 'd4',
+      uci: 'd2d4',
+      targetPositionId: afterE4E5
+    })
+    renderWithProvider(<MoveExplorer />, {
+      ...state,
+      tags: [
+        { ...testTag, showInMoveTree: false },
+        { id: 'tag-2', name: 'Endgames', createdAt: '', updatedAt: '', showInMoveTree: false }
+      ],
+      moveTags: {
+        [INITIAL_POSITION_ID]: {
+          'e2e4': [testTag.id],
+          'd2d4': [testTag.id, 'tag-2']
+        }
+      }
+    })
+
+    const e4TagIcon = screen.getByRole('button', { name: 'Edit tags for move e4' })
+    expect(e4TagIcon).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Edit tags for move d4' }))
+      .toHaveAttribute('title', 'Tags: Openings, Endgames')
+    expect(screen.queryByRole('button', { name: 'Remove tag Openings from move e4' }))
+      .not.toBeInTheDocument()
+
+    fireEvent.click(e4TagIcon)
+    expect(screen.getByRole('dialog')).toHaveAccessibleName('Edit move e4 tags')
+    expect(screen.getByRole('button', { name: 'Openings' })).toHaveAttribute('aria-pressed', 'true')
+  })
+
   it('shows move comments inline in the PGN-style tree', () => {
     const state = graphState(INITIAL_POSITION_ID)
     state.positions[INITIAL_POSITION_ID].moves[0].comment = 'A strong opening move'

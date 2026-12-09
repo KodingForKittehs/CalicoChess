@@ -273,9 +273,8 @@ const MoveExplorer: React.FC = () => {
                 tag.showInMoveTree === true && targetTagIds.includes(tag.id)
               )
               const moveTagIds = state.moveTags[source.id]?.[lineMove.uci] || []
-              const visibleMoveTags = state.tags.filter(tag =>
-                tag.showInMoveTree === true && moveTagIds.includes(tag.id)
-              )
+              const moveTags = state.tags.filter(tag => moveTagIds.includes(tag.id))
+              const visibleMoveTags = moveTags.filter(tag => tag.showInMoveTree === true)
               const positionDescription = closesCycle
                 ? 'returns to an earlier position'
                 : isTransposition
@@ -297,6 +296,21 @@ const MoveExplorer: React.FC = () => {
                   >
                     {lineMove.san}
                   </button>
+                  {moveTagIds.length > 0 && (
+                    <button
+                      type="button"
+                      className="pgn-tree-move-tag-indicator"
+                      aria-label={`Edit tags for move ${lineMove.san}`}
+                      title={`Tags: ${moveTags.map(tag => tag.name).join(', ')}`}
+                      style={{ color: currentTheme.accent }}
+                      onClick={event => openMoveTagEditor(event, source.id, lineMove)}
+                    >
+                      <svg viewBox="0 0 16 16" aria-hidden="true">
+                        <path d="M2 3h6l6 5-6 5-6-5V3Z" />
+                        <circle cx="5" cy="6" r="0.8" />
+                      </svg>
+                    </button>
+                  )}
                   {isTransposition && (
                     <button
                       type="button"
