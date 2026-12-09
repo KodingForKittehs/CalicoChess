@@ -4,6 +4,14 @@ import { INITIAL_POSITION_ID } from '../utils/appState'
 import type { PositionMove, PositionNode } from '../utils/appState'
 import './MoveExplorer.css'
 
+type MoveTagRemovalTarget = {
+  sourcePositionId: string
+  uci: string
+  san: string
+  tagId: string
+  tagName: string
+}
+
 const MoveExplorer: React.FC = () => {
   const [activeView, setActiveView] = useState<'moves' | 'details'>('moves')
   const [tagEditorTarget, setTagEditorTarget] = useState<
@@ -11,6 +19,7 @@ const MoveExplorer: React.FC = () => {
     | { kind: 'move'; sourcePositionId: string; uci: string; san: string }
     | null
   >(null)
+  const [moveTagRemovalTarget, setMoveTagRemovalTarget] = useState<MoveTagRemovalTarget | null>(null)
   const [draftTagIds, setDraftTagIds] = useState<string[]>([])
   const [isEditingComment, setIsEditingComment] = useState(false)
   const [draftPositionComment, setDraftPositionComment] = useState('')
@@ -112,6 +121,31 @@ const MoveExplorer: React.FC = () => {
     event.preventDefault()
     setDraftTagIds(state.moveTags[sourcePositionId]?.[move.uci] || [])
     setTagEditorTarget({ kind: 'move', sourcePositionId, uci: move.uci, san: move.san })
+  }
+
+  const openMoveTagRemovalDialog = (
+    sourcePositionId: string,
+    move: PositionMove,
+    tagId: string,
+    tagName: string
+  ) => {
+    setMoveTagRemovalTarget({ sourcePositionId, uci: move.uci, san: move.san, tagId, tagName })
+  }
+
+  const handleMoveTagContextMenu = (
+    event: React.MouseEvent<HTMLButtonElement>,
+    sourcePositionId: string,
+    move: PositionMove,
+    tagId: string,
+    tagName: string
+  ) => {
+    event.preventDefault()
+    openMoveTagRemovalDialog(sourcePositionId, move, tagId, tagName)
+  }
+
+  const removeMoveTag = (target: MoveTagRemovalTarget) => {
+    toggleMoveTag(target.sourcePositionId, target.uci, target.tagId)
+    setMoveTagRemovalTarget(null)
   }
 
   const saveTags = () => {
@@ -288,14 +322,24 @@ const MoveExplorer: React.FC = () => {
                     </button>
                   ))}
                   {visibleMoveTags.map(tag => (
-                    <span
+                    <button
+                      type="button"
                       key={tag.id}
                       className="pgn-tree-tag pgn-tree-move-tag"
+                      aria-label={`Remove tag ${tag.name} from move ${lineMove.san}`}
                       title={`Move tagged ${tag.name}`}
                       style={{ backgroundColor: currentTheme.accent }}
+                      onClick={() => openMoveTagRemovalDialog(source.id, lineMove, tag.id, tag.name)}
+                      onContextMenu={event => handleMoveTagContextMenu(
+                        event,
+                        source.id,
+                        lineMove,
+                        tag.id,
+                        tag.name
+                      )}
                     >
                       {tag.name}
-                    </span>
+                    </button>
                   ))}
                   {lineMove.comment && (
                     <span className="move-comment" style={{ color: currentTheme.foreground }}>
@@ -489,9 +533,23 @@ const MoveExplorer: React.FC = () => {
                             {(state.moveTags[sourcePosition.id]?.[move.uci] || []).map(tagId => {
                               const tag = state.tags.find(item => item.id === tagId)
                               return tag ? (
-                                <span key={tag.id} className="edge-move-tag" style={{ backgroundColor: currentTheme.accent }}>
+                                <button
+                                  key={tag.id}
+                                  type="button"
+                                  className="edge-move-tag"
+                                  aria-label={`Remove tag ${tag.name} from move ${move.san}`}
+                                  style={{ backgroundColor: currentTheme.accent }}
+                                  onClick={() => openMoveTagRemovalDialog(sourcePosition.id, move, tag.id, tag.name)}
+                                  onContextMenu={event => handleMoveTagContextMenu(
+                                    event,
+                                    sourcePosition.id,
+                                    move,
+                                    tag.id,
+                                    tag.name
+                                  )}
+                                >
                                   {tag.name}
-                                </span>
+                                </button>
                               ) : null
                             })}
                           </span>
@@ -520,9 +578,23 @@ const MoveExplorer: React.FC = () => {
                             {(state.moveTags[currentPositionId]?.[move.uci] || []).map(tagId => {
                               const tag = state.tags.find(item => item.id === tagId)
                               return tag ? (
-                                <span key={tag.id} className="edge-move-tag" style={{ backgroundColor: currentTheme.accent }}>
+                                <button
+                                  key={tag.id}
+                                  type="button"
+                                  className="edge-move-tag"
+                                  aria-label={`Remove tag ${tag.name} from move ${move.san}`}
+                                  style={{ backgroundColor: currentTheme.accent }}
+                                  onClick={() => openMoveTagRemovalDialog(currentPositionId, move, tag.id, tag.name)}
+                                  onContextMenu={event => handleMoveTagContextMenu(
+                                    event,
+                                    currentPositionId,
+                                    move,
+                                    tag.id,
+                                    tag.name
+                                  )}
+                                >
                                   {tag.name}
-                                </span>
+                                </button>
                               ) : null
                             })}
                           </span>
@@ -619,6 +691,38 @@ const MoveExplorer: React.FC = () => {
               <div className="position-tag-editor-actions">
                 <button type="button" onClick={saveTags}>Save tags</button>
                 <button type="button" onClick={() => setTagEditorTarget(null)}>Cancel</button>
+              </div>
+            </div>
+          </section>
+        </div>
+      )}
+
+      {moveTagRemovalTarget && (
+        <div className="position-tag-editor-overlay">
+          <section
+            className="position-tag-editor"
+            style={{ backgroundColor: currentTheme.cardBackground, color: currentTheme.foreground }}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="remove-move-tag-title"
+          >
+            <header
+              className="position-tag-editor-header"
+              style={{ backgroundColor: currentTheme.headerBackground }}
+            >
+              <h2 id="remove-move-tag-title">Remove tag from move {moveTagRemovalTarget.san}?</h2>
+            </header>
+            <div className="position-tag-editor-content">
+              <p>Remove “{moveTagRemovalTarget.tagName}” from this move?</p>
+              <div className="position-tag-editor-actions">
+                <button
+                  type="button"
+                  className="remove-move-tag-button"
+                  onClick={() => removeMoveTag(moveTagRemovalTarget)}
+                >
+                  Remove tag
+                </button>
+                <button type="button" onClick={() => setMoveTagRemovalTarget(null)}>Cancel</button>
               </div>
             </div>
           </section>

@@ -444,7 +444,7 @@
 }
 
 .pgn-tree-move-tag {
-  cursor: default;
+  cursor: pointer;
 }
 
 .pgn-tree-cycle {
@@ -542,12 +542,23 @@
 
 .edge-move-tag {
   display: inline-block;
+  border: 0;
   border-radius: 3px;
   padding: 0 4px;
   color: #ffffff;
   font-family: sans-serif;
   font-size: 0.72em;
   line-height: 1.6;
+  cursor: pointer;
+}
+
+.edge-move-tag:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+.position-tag-editor-actions .remove-move-tag-button {
+  background: #a33;
 }
 
 .move-comment {

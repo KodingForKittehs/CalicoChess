@@ -134,7 +134,7 @@ describe('MoveExplorer', () => {
       .toBe(afterE4)
   })
 
-  it('edits move tags by right-clicking moves in the tree and Details', () => {
+  it('edits move tags by right-clicking moves in the tree and Details', async () => {
     const state = graphState(INITIAL_POSITION_ID)
     state.positions[INITIAL_POSITION_ID].moves.push({
       san: 'd4',
@@ -168,6 +168,42 @@ describe('MoveExplorer', () => {
     fireEvent.click(screen.getByRole('button', { name: 'e4' }))
     fireEvent.contextMenu(screen.getByRole('button', { name: 'e4' }))
     expect(screen.getByRole('button', { name: 'Openings' })).toHaveAttribute('aria-pressed', 'true')
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+
+    fireEvent.contextMenu(screen.getByRole('button', { name: 'Remove tag Openings from move e4' }))
+    expect(screen.getByRole('dialog')).toHaveAccessibleName('Remove tag from move e4?')
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(JSON.parse(localStorage.getItem('calicoChessGraphState') || '{}').moveTags[INITIAL_POSITION_ID]['e2e4'])
+      .toEqual(['tag-1'])
+
+    fireEvent.contextMenu(screen.getByRole('button', { name: 'Remove tag Openings from move e4' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Remove tag' }))
+    await waitFor(() => {
+      expect(JSON.parse(localStorage.getItem('calicoChessGraphState') || '{}').moveTags[INITIAL_POSITION_ID]['e2e4'])
+        .toEqual([])
+    })
+    expect(screen.queryByRole('button', { name: 'Remove tag Openings from move e4' })).not.toBeInTheDocument()
+  })
+
+  it('opens the move-tag removal dialog from the move tree and removes only after confirmation', async () => {
+    renderWithProvider(<MoveExplorer />, {
+      ...graphState(INITIAL_POSITION_ID),
+      tags: [{ ...testTag, showInMoveTree: true }],
+      moveTags: { [INITIAL_POSITION_ID]: { 'e2e4': [testTag.id] } }
+    })
+
+    fireEvent.contextMenu(screen.getByRole('button', { name: 'Remove tag Openings from move e4' }))
+    expect(screen.getByRole('dialog')).toHaveAccessibleName('Remove tag from move e4?')
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(JSON.parse(localStorage.getItem('calicoChessGraphState') || '{}').moveTags[INITIAL_POSITION_ID]['e2e4'])
+      .toEqual(['tag-1'])
+
+    fireEvent.contextMenu(screen.getByRole('button', { name: 'Remove tag Openings from move e4' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Remove tag' }))
+    await waitFor(() => {
+      expect(JSON.parse(localStorage.getItem('calicoChessGraphState') || '{}').moveTags[INITIAL_POSITION_ID]['e2e4'])
+        .toEqual([])
+    })
   })
 
   it('shows move comments inline in the PGN-style tree', () => {
