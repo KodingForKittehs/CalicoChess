@@ -222,6 +222,12 @@
   user-select: all;
 }
 
+.lock-option label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
 .preset-themes {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));

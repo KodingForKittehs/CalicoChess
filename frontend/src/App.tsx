@@ -2,6 +2,7 @@ import { useState } from 'react'
 import Chessboard from './components/Chessboard'
 import Menu from './components/Menu'
 import MoveExplorer from './components/MoveExplorer'
+import StatsModal from './components/StatsModal'
 import SettingsModal from './components/SettingsModal'
 import StudyMode from './components/StudyMode'
 import TagManager from './components/TagManager'
@@ -11,6 +12,7 @@ import versionFile from './version.json'
 
 function App() {
   const [isSettingsOpen, setIsSettingsOpen] = useState(false)
+  const [isStatsOpen, setIsStatsOpen] = useState(false)
   const [isTagManagerOpen, setIsTagManagerOpen] = useState(false)
   const [isStudySetupOpen, setIsStudySetupOpen] = useState(false)
   const [isStudying, setIsStudying] = useState(false)
@@ -18,6 +20,10 @@ function App() {
 
   const handleSettings = () => {
     setIsSettingsOpen(true)
+  }
+
+  const handleStats = () => {
+    setIsStatsOpen(true)
   }
 
   const handleCloseSettings = () => {
@@ -51,6 +57,7 @@ function App() {
       <div className="app-container">
         <Menu
           onSettings={handleSettings}
+          onStats={handleStats}
           onTags={handleTags}
           onStudy={handleStudy}
           isStudying={isStudying}
@@ -80,6 +87,7 @@ function App() {
             )}
           </div>
         )}
+        <StatsModal isOpen={isStatsOpen} onClose={() => setIsStatsOpen(false)} />
         <SettingsModal
           isOpen={isSettingsOpen}
           onClose={handleCloseSettings}

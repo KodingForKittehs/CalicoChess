@@ -36,6 +36,56 @@ describe('App', () => {
     expect(screen.getByRole('tab', { name: 'Move Tree' })).toBeInTheDocument()
   })
 
+  it('opens Stats with a summary of positions, moves, tags, and reviewed positions', () => {
+    const tag = { id: 'tag-white', name: 'White', createdAt: '', updatedAt: '' }
+    const nextPositionId = 'after-e4'
+    const { container } = renderWithProvider(<App />, {
+      tags: [tag],
+      positions: {
+        ...DEFAULT_STATE.positions,
+        [INITIAL_POSITION_ID]: {
+          ...DEFAULT_STATE.positions[INITIAL_POSITION_ID],
+          moves: [{
+            san: 'e4',
+            uci: 'e2e4',
+            targetPositionId: nextPositionId
+          }]
+        },
+        [nextPositionId]: {
+          id: nextPositionId,
+          fen: DEFAULT_STATE.positions[INITIAL_POSITION_ID].fen,
+          moves: []
+        }
+      },
+      reviewSchedule: {
+        [INITIAL_POSITION_ID]: {
+          repetitions: 1,
+          intervalDays: 1,
+          easeFactor: 2.5,
+          dueAt: '',
+          attempts: 1,
+          successes: 1,
+          failures: 0,
+          lastReviewedAt: ''
+        }
+      }
+    })
+
+    expect(container.querySelector('.stats-modal')).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Stats' }))
+
+    const stats = screen.getByRole('dialog', { name: 'Stats' })
+    expect(within(stats).getByText('Unique positions')).toBeInTheDocument()
+    expect(within(stats).getByText('Recorded moves')).toBeInTheDocument()
+    expect(within(stats).getByText('Tags')).toBeInTheDocument()
+    expect(within(stats).getByText('Reviewed positions')).toBeInTheDocument()
+    expect(Array.from(container.querySelectorAll('.stats-item dd')).map(value => value.textContent))
+      .toEqual(['2', '1', '1', '1'])
+
+    fireEvent.click(within(stats).getByRole('button', { name: 'Close stats' }))
+    expect(container.querySelector('.stats-modal')).not.toBeInTheDocument()
+  })
+
   it('supports swapping the board and move explorer order', () => {
     const { container } = renderWithProvider(<App />, {
       preferences: { swapBoardExplorer: true }
