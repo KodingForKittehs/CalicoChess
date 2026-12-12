@@ -21,6 +21,15 @@
   gap: 4px;
 }
 
+.move-tree-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.1);
+}
+
 .move-explorer-content {
   flex: 1;
   padding: 16px;
@@ -334,6 +343,51 @@
 
 .moves-display {
   margin-top: 8px;
+}
+
+.fen-navigation-trigger {
+  flex: 1 1 220px;
+  min-width: 0;
+  padding: 6px 8px;
+  border: 1px solid rgba(127, 127, 127, 0.6);
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 12px;
+  font-family: 'Courier New', monospace;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.fen-navigation-dialog-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.fen-navigation-dialog-form input {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 8px;
+  border: 1px solid rgba(0, 0, 0, 0.25);
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.05);
+  color: inherit;
+  font: inherit;
+}
+
+.fen-navigation-dialog-form [role='status'] {
+  font-size: 0.9em;
+}
+
+.fen-navigation-trigger:focus-visible,
+.fen-navigation-dialog-form input:focus-visible,
+.fen-navigation-dialog-form button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
 }
 
 .move-tree-action {

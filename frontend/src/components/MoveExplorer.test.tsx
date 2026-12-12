@@ -99,6 +99,51 @@ describe('MoveExplorer', () => {
     expect(screen.getByText('(cycle)')).toBeInTheDocument()
   })
 
+  it('navigates to a position by FEN while ignoring move counters', () => {
+    renderWithProvider(<MoveExplorer />, graphState(INITIAL_POSITION_ID))
+    const fenTrigger = screen.getByRole('button', { name: /Current position FEN:/ })
+    expect(fenTrigger).toHaveTextContent(
+      'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'
+    )
+    expect(fenTrigger.closest('.move-tree-header')).toBeInTheDocument()
+    expect(fenTrigger.closest('.move-explorer-header')).not.toBeInTheDocument()
+    fireEvent.click(fenTrigger)
+    const fenInput = screen.getByRole('textbox', { name: 'FEN' })
+    expect(fenInput).toHaveValue(
+      'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'
+    )
+    fireEvent.change(fenInput, {
+      target: {
+        value: 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 12 9'
+      }
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Go to position' }))
+
+    expect(JSON.parse(localStorage.getItem('calicoChessGraphState') || '{}').currentPositionId)
+      .toBe(afterE4)
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Current position FEN:/ }))
+      .toHaveTextContent('rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1')
+  })
+
+  it('reports invalid and unmatched FEN searches without changing the current position', () => {
+    renderWithProvider(<MoveExplorer />, graphState(INITIAL_POSITION_ID))
+    fireEvent.click(screen.getByRole('button', { name: /Current position FEN:/ }))
+    const fenInput = screen.getByRole('textbox', { name: 'FEN' })
+
+    fireEvent.change(fenInput, { target: { value: 'not a FEN' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Go to position' }))
+    expect(screen.getByRole('status')).toHaveTextContent('Enter a FEN with at least four fields.')
+
+    fireEvent.change(fenInput, {
+      target: { value: '8/8/8/8/8/8/8/8 w - - 0 1' }
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Go to position' }))
+    expect(screen.getByRole('status')).toHaveTextContent('No position in the move tree matches that FEN.')
+    expect(JSON.parse(localStorage.getItem('calicoChessGraphState') || '{}').currentPositionId)
+      .toBe(INITIAL_POSITION_ID)
+  })
+
   it('previews position comments and opens the destination position details', () => {
     const state = graphState(INITIAL_POSITION_ID)
     state.positions[afterE4].comment = 'A useful note'
@@ -200,7 +245,7 @@ describe('MoveExplorer', () => {
 
     renderWithProvider(<MoveExplorer />, state)
     const collapseOtherBranches = screen.getByRole('button', { name: 'Collapse other branches' })
-    expect(collapseOtherBranches.closest('.move-explorer-header')).toHaveClass('move-explorer-header')
+    expect(collapseOtherBranches.closest('.move-tree-header')).toBeInTheDocument()
     expect(collapseOtherBranches).toHaveStyle({ color: '#2c1810' })
     fireEvent.click(collapseOtherBranches)
 

@@ -1,7 +1,7 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useAppState } from '../contexts/AppStateContext'
 import { useConfirmationDialog } from '../contexts/ConfirmationDialogContext'
-import { getPositionIdsToDelete, INITIAL_POSITION_ID } from '../utils/appState'
+import { getPositionIdsToDelete, INITIAL_POSITION_ID, positionIdFromFen } from '../utils/appState'
 import type { PositionMove, PositionNode } from '../utils/appState'
 import {
   logPerformanceMetric,
@@ -42,6 +42,9 @@ const MoveExplorer: React.FC = () => {
   const [isEditingComment, setIsEditingComment] = useState(false)
   const [draftPositionComment, setDraftPositionComment] = useState('')
   const [copyFenStatus, setCopyFenStatus] = useState<'copied' | 'error' | null>(null)
+  const [fenSearch, setFenSearch] = useState('')
+  const [fenSearchStatus, setFenSearchStatus] = useState<string | null>(null)
+  const [isFenDialogOpen, setIsFenDialogOpen] = useState(false)
   const [draggedMoveUci, setDraggedMoveUci] = useState<string | null>(null)
   const [previewMoves, setPreviewMoves] = useState<PositionMove[] | null>(null)
   const {
@@ -219,6 +222,29 @@ const MoveExplorer: React.FC = () => {
 
   const handleMoveClick = (targetNodeId: string) => {
     navigateToPosition(targetNodeId)
+  }
+
+  const handleFenSearch = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    let targetPositionId: string
+    try {
+      const targetPositionIdentity = positionIdFromFen(fenSearch)
+      const targetPosition = Object.values(state.positions).find(
+        position => positionIdFromFen(position.fen) === targetPositionIdentity
+      )
+      if (!targetPosition) {
+        setFenSearchStatus('No position in the move tree matches that FEN.')
+        return
+      }
+
+      targetPositionId = targetPosition.id
+    } catch {
+      setFenSearchStatus('Enter a FEN with at least four fields.')
+      return
+    }
+
+    navigateToPosition(targetPositionId)
+    setIsFenDialogOpen(false)
   }
 
   const handleMoveDragStart = (
@@ -659,19 +685,38 @@ const MoveExplorer: React.FC = () => {
             </button>
           ))}
         </div>
-        {activeView === 'moves' && rootMoves.length > 0 && (
+      </div>
+
+      {activeView === 'moves' && (
+        <div className="move-tree-header" style={{ backgroundColor: currentTheme.headerBackground }}>
           <button
             type="button"
-            className="move-tree-action"
-            style={{
-              color: state.preferences.theme === 'calico' ? currentTheme.foreground : currentTheme.accent
+            className="fen-navigation-trigger"
+            aria-label={`Current position FEN: ${currentPosition?.fen || ''}. Click to change or navigate.`}
+            aria-haspopup="dialog"
+            title={currentPosition?.fen || 'Current position FEN'}
+            onClick={() => {
+              setFenSearch(currentPosition?.fen || '')
+              setFenSearchStatus(null)
+              setIsFenDialogOpen(true)
             }}
-            onClick={collapseMoveTreeExceptCurrentPosition}
           >
-            Collapse other branches
+            {currentPosition?.fen || ''}
           </button>
-        )}
-      </div>
+          {rootMoves.length > 0 && (
+            <button
+              type="button"
+              className="move-tree-action"
+              style={{
+                color: state.preferences.theme === 'calico' ? currentTheme.foreground : currentTheme.accent
+              }}
+              onClick={collapseMoveTreeExceptCurrentPosition}
+            >
+              Collapse other branches
+            </button>
+          )}
+        </div>
+      )}
 
       <div className="move-explorer-content">
         <div
@@ -972,6 +1017,65 @@ const MoveExplorer: React.FC = () => {
                 <button type="button" onClick={saveTags}>Save tags</button>
                 <button type="button" onClick={() => setTagEditorTarget(null)}>Cancel</button>
               </div>
+            </div>
+          </section>
+        </div>
+      )}
+
+      {isFenDialogOpen && (
+        <div
+          className="position-tag-editor-overlay"
+          onClick={event => {
+            if (event.target === event.currentTarget) setIsFenDialogOpen(false)
+          }}
+        >
+          <section
+            className="position-tag-editor"
+            style={{ backgroundColor: currentTheme.cardBackground, color: currentTheme.foreground }}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="fen-navigation-title"
+            onKeyDown={event => {
+              if (event.key === 'Escape') setIsFenDialogOpen(false)
+            }}
+          >
+            <header
+              className="position-tag-editor-header"
+              style={{ backgroundColor: currentTheme.headerBackground }}
+            >
+              <h2 id="fen-navigation-title">Navigate to Position</h2>
+              <button
+                type="button"
+                onClick={() => setIsFenDialogOpen(false)}
+                aria-label="Close FEN navigation"
+              >
+                ×
+              </button>
+            </header>
+            <div className="position-tag-editor-content">
+              <form className="fen-navigation-dialog-form" onSubmit={handleFenSearch}>
+                <label htmlFor="fen-navigation-input">FEN</label>
+                <input
+                  id="fen-navigation-input"
+                  type="text"
+                  autoFocus
+                  value={fenSearch}
+                  onChange={event => {
+                    setFenSearch(event.target.value)
+                    setFenSearchStatus(null)
+                  }}
+                  placeholder="Paste a FEN"
+                />
+                {fenSearchStatus && <span role="status">{fenSearchStatus}</span>}
+                <div className="position-tag-editor-actions">
+                  <button type="submit" style={{ backgroundColor: currentTheme.accent }}>
+                    Go to position
+                  </button>
+                  <button type="button" onClick={() => setIsFenDialogOpen(false)}>
+                    Cancel
+                  </button>
+                </div>
+              </form>
             </div>
           </section>
         </div>
