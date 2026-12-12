@@ -52,6 +52,18 @@ const Chessboard: React.FC<ChessboardProps> = ({
   const [trainingFen, setTrainingFen] = useState(
     currentPosition?.fen || INITIAL_POSITION_FEN
   );
+  const [previousPosition, setPreviousPosition] = useState({
+    id: state.currentPositionId,
+    fen: currentPosition?.fen
+  });
+  if (
+    previousPosition.id !== state.currentPositionId ||
+    previousPosition.fen !== currentPosition?.fen
+  ) {
+    setPreviousPosition({ id: state.currentPositionId, fen: currentPosition?.fen });
+    setSelectedSquare(null);
+    setTrainingFen(currentPosition?.fen || INITIAL_POSITION_FEN);
+  }
   const sideToMove = new Chess(currentPosition?.fen || INITIAL_POSITION_FEN).turn() === 'w'
     ? 'White'
     : 'Black';
@@ -64,11 +76,6 @@ const Chessboard: React.FC<ChessboardProps> = ({
       .map(move => ({ sourcePositionId: sourcePosition.id, move }))
   );
   const outgoingMoves = currentPosition?.moves || [];
-
-  useEffect(() => {
-    setSelectedSquare(null);
-    setTrainingFen(currentPosition?.fen || INITIAL_POSITION_FEN);
-  }, [state.currentPositionId, currentPosition?.fen]);
 
   function makeMove(sourceSquare: string, targetSquare: string): boolean {
     if (!currentPosition) return false;

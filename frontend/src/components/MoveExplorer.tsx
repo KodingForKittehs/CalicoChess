@@ -51,6 +51,11 @@ const MoveExplorer: React.FC = () => {
   const currentPosition = state.positions[currentPositionId]
   const currentPositionTagIds = state.positionTags[currentPositionId] || []
   const currentPositionTags = state.tags.filter(tag => currentPositionTagIds.includes(tag.id))
+  const [previousPositionId, setPreviousPositionId] = useState(currentPositionId)
+  if (previousPositionId !== currentPositionId) {
+    setPreviousPositionId(currentPositionId)
+    setIsEditingComment(false)
+  }
   const incomingMovesByTarget = useMemo(() => {
     const incomingByTarget = new Map<
       string,
@@ -68,9 +73,6 @@ const MoveExplorer: React.FC = () => {
     return incomingByTarget
   }, [activeView, state.positions])
   const incomingMoves = incomingMovesByTarget.get(currentPositionId) || []
-  useEffect(() => {
-    setIsEditingComment(false)
-  }, [currentPositionId])
 
   useEffect(() => {
     if (activeView !== 'moves') return
