@@ -9,7 +9,7 @@
 ```
 
 - Do not declare work complete unless this script exits successfully.
-- The script runs unit tests with coverage, checks the coverage thresholds (85%+ lines, 83%+ functions, 88%+ branches), builds/type-checks the frontend, and runs the full Playwright end-to-end suite.
+- The script runs `npm audit`, unit tests with coverage, checks the coverage thresholds (85%+ lines, 83%+ functions, 88%+ branches), builds/type-checks the frontend, and runs the full Playwright end-to-end suite.
 - On a fresh machine, install the Playwright browser first with `cd frontend && npx playwright install chromium` (Linux may also need `npx playwright install-deps chromium`).
 - Run it after refactoring, adding features, fixing bugs, or modifying source code or end-to-end tests.
 
@@ -54,4 +54,4 @@ The app uses React Context API for state management:
 
 ## Before Completing Work
 
-Run `./verify.sh` from the repository root and wait for all three stages to pass before declaring work complete. If a stage fails, fix the failure or report the blocker; never treat omitted or skipped checks as passing.
+Run `./verify.sh` from the repository root and wait for every check to pass before declaring work complete. If a check fails, fix the failure or report the blocker; never treat omitted or skipped checks as passing.
