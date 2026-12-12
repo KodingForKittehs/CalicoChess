@@ -138,3 +138,69 @@ test('records a wrong answer, then accepts c3 when the tagged position is due ag
   await expect(page.locator('.study-result.success')).toHaveText('Correct!')
   await expect(page.locator('.study-statistics')).toHaveText('Attempts: 2 · Correct: 1 · Missed: 1')
 })
+
+test('persists navigation in large graphs through background compression', async ({ page }) => {
+  const initialPositionId = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR|w|KQkq|-'
+  const afterE4Id = 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR|b|KQkq|e3'
+
+  await page.goto(appPath)
+  await page.evaluate(({ initialPositionId, afterE4Id }) => {
+    const positions = Object.fromEntries(Array.from({ length: 14_000 }, (_, index) => {
+      const id = `unused-${index}`
+      return [id, {
+        id,
+        fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',
+        moves: []
+      }]
+    }))
+    positions[initialPositionId] = {
+      id: initialPositionId,
+      fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',
+      moves: [{ san: 'e4', uci: 'e2e4', targetPositionId: afterE4Id }]
+    }
+    positions[afterE4Id] = {
+      id: afterE4Id,
+      fen: 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1',
+      moves: []
+    }
+
+    localStorage.setItem('calicoChessGraphState', JSON.stringify({
+      version: '1.0.0',
+      preferences: {
+        lightSquareColor: '#f0d9b5',
+        darkSquareColor: '#b58863',
+        boardSize: 480,
+        theme: 'calico',
+        boardOrientation: 'white',
+        moveExplorerWidth: 320,
+        moveExplorerHeight: 400,
+        swapBoardExplorer: false,
+        lockWindowResizing: false
+      },
+      positions,
+      tags: [],
+      positionTags: {},
+      moveTags: {},
+      reviewSchedule: {},
+      collapsedMoveTreeNodes: [],
+      currentPositionId: initialPositionId,
+      lastModified: new Date().toISOString()
+    }))
+  }, { initialPositionId, afterE4Id })
+  await page.reload()
+  await page.waitForFunction(() =>
+    localStorage.getItem('calicoChessGraphState')?.startsWith('lz:')
+  )
+  const previousSave = await page.evaluate(() => localStorage.getItem('calicoChessGraphState'))
+
+  await page.getByRole('button', { name: /Move e4/ }).click()
+  await expect(page.locator('.move-explorer .current-position'))
+    .toHaveAttribute('aria-label', /position after e4/i)
+  await page.waitForFunction(previousSave =>
+    localStorage.getItem('calicoChessGraphState') !== previousSave,
+  previousSave)
+
+  await page.reload()
+  await expect(page.locator('.move-explorer .current-position'))
+    .toHaveAttribute('aria-label', /position after e4/i)
+})

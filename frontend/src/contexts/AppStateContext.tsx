@@ -6,7 +6,7 @@ import type { PgnImportResult } from '../utils/pgnImport'
 import { gradePositionReview } from '../utils/study'
 import { 
   loadState, 
-  saveState, 
+  saveStateInBackground,
   exportState, 
   importState, 
   resetState, 
@@ -51,7 +51,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
 
   // Automatically sync to localStorage whenever state changes
   useEffect(() => {
-    saveState(state)
+    saveStateInBackground(state)
   }, [state])
 
   const updateLightSquareColor = (color: string) => {

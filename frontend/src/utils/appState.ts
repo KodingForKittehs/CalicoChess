@@ -1,8 +1,9 @@
-import { compressToBase64, decompressFromBase64 } from 'lz-string'
+import { decompressFromBase64 } from 'lz-string'
 import {
   logPerformanceMetric,
   performanceMetricsEnabled
 } from './performanceMetrics'
+import { COMPRESSED_STATE_PREFIX, encodeState } from './stateEncoding'
 
 /**
  * Application State Management
@@ -168,9 +169,120 @@ export const DEFAULT_STATE: AppState = {
 }
 
 const STORAGE_KEY = 'calicoChessGraphState'
-const COMPRESSED_STATE_PREFIX = 'lz:'
-const COMPRESSION_THRESHOLD = 1024 * 1024
 export const LARGE_GRAPH_POSITION_THRESHOLD = 1000
+
+interface BackgroundSaveRequest {
+  id: number
+  state: AppState
+  startedAt: number
+  serializedAt: number
+  serializedCharacters: number
+  serialized: string
+  positions: number
+}
+
+interface BackgroundEncodeResult {
+  requestId: number
+  stored: string
+  compressed: boolean
+  encodingMs: number
+}
+
+let stateSaveWorker: Worker | null = null
+let activeBackgroundSave: BackgroundSaveRequest | null = null
+let pendingBackgroundSave: BackgroundSaveRequest | null = null
+let nextBackgroundSaveId = 0
+let pageHideHandlerRegistered = false
+
+function beginBackgroundSave(request: BackgroundSaveRequest): void {
+  const worker = stateSaveWorker
+  if (!worker) {
+    saveState(request.state)
+    return
+  }
+
+  activeBackgroundSave = request
+  try {
+    worker.postMessage({ requestId: request.id, serialized: request.serialized })
+  } catch (error) {
+    activeBackgroundSave = null
+    worker.terminate()
+    stateSaveWorker = null
+    throw error
+  }
+}
+
+function handleBackgroundSaveResult(result: BackgroundEncodeResult): void {
+  const request = activeBackgroundSave
+  if (!request || request.id !== result.requestId) return
+  activeBackgroundSave = null
+
+  if (pendingBackgroundSave) {
+    const pending = pendingBackgroundSave
+    pendingBackgroundSave = null
+    try {
+      beginBackgroundSave(pending)
+    } catch (error) {
+      console.error('Failed to continue background state save; falling back to synchronous save:', error)
+      try {
+        saveState(pending.state)
+      } catch (saveError) {
+        console.error('Failed to save state after background encoding failed:', saveError)
+      }
+    }
+    return
+  }
+
+  try {
+    const storageStartedAt = performance.now()
+    localStorage.setItem(STORAGE_KEY, result.stored)
+    const savedAt = performance.now()
+    logPerformanceMetric('state-save', {
+      positions: request.positions,
+      serializedCharacters: request.serializedCharacters,
+      storedCharacters: result.stored.length,
+      compressed: result.compressed,
+      serializationMs: Number((request.serializedAt - request.startedAt).toFixed(1)),
+      encodingMs: result.encodingMs,
+      storageWriteMs: Number((savedAt - storageStartedAt).toFixed(1)),
+      totalMs: Number((savedAt - request.startedAt).toFixed(1)),
+      backgroundEncoding: true
+    })
+  } catch (error) {
+    console.error('Failed to save state to localStorage:', error)
+  }
+}
+
+function handleBackgroundSaveError(event: ErrorEvent): void {
+  console.error('Background state encoding failed; falling back to synchronous save:', event.message)
+  stateSaveWorker?.terminate()
+  stateSaveWorker = null
+  const request = pendingBackgroundSave || activeBackgroundSave
+  pendingBackgroundSave = null
+  activeBackgroundSave = null
+  if (!request) return
+
+  try {
+    saveState(request.state)
+  } catch (error) {
+    console.error('Failed to save state after background encoding failed:', error)
+  }
+}
+
+function flushBackgroundSaveOnPageHide(): void {
+  const request = pendingBackgroundSave || activeBackgroundSave
+  if (!request) return
+
+  stateSaveWorker?.terminate()
+  stateSaveWorker = null
+  activeBackgroundSave = null
+  pendingBackgroundSave = null
+  try {
+    saveState(request.state)
+  } catch (error) {
+    console.error('Failed to flush state before leaving the page:', error)
+  }
+}
 
 function pickAppStateFields(state: AppState): AppState {
   const picked = { ...state }
@@ -261,10 +373,7 @@ export function saveState(state: AppState): void {
     }
     const serialized = JSON.stringify(stateToSave)
     const serializedAt = collectMetrics ? performance.now() : 0
-    const isCompressed = serialized.length > COMPRESSION_THRESHOLD
-    const stored = isCompressed
-      ? `${COMPRESSED_STATE_PREFIX}${compressToBase64(serialized)}`
-      : JSON.stringify(stateToSave, null, 2)
+    const { stored, compressed: isCompressed } = encodeState(serialized)
     const encodedAt = collectMetrics ? performance.now() : 0
     localStorage.setItem(STORAGE_KEY, stored)
     if (collectMetrics) {
@@ -283,6 +392,60 @@ export function saveState(state: AppState): void {
   } catch (error) {
     console.error('Failed to save state to localStorage:', error)
     throw new Error('Failed to save state')
+  }
+}
+
+/**
+ * Persist large graphs without blocking the UI while compressing them.
+ */
+export function saveStateInBackground(state: AppState): void {
+  if (
+    typeof Worker === 'undefined' ||
+    Object.keys(state.positions).length <= LARGE_GRAPH_POSITION_THRESHOLD
+  ) {
+    saveState(state)
+    return
+  }
+
+  try {
+    if (!stateSaveWorker) {
+      stateSaveWorker = new Worker(new URL('./stateEncoding.worker.ts', import.meta.url), {
+        type: 'module'
+      })
+      stateSaveWorker.onmessage = event => {
+        handleBackgroundSaveResult(event.data as BackgroundEncodeResult)
+      }
+      stateSaveWorker.onerror = handleBackgroundSaveError
+    }
+    if (!pageHideHandlerRegistered && typeof window !== 'undefined') {
+      window.addEventListener('pagehide', flushBackgroundSaveOnPageHide)
+      pageHideHandlerRegistered = true
+    }
+
+    const startedAt = performance.now()
+    const serialized = JSON.stringify({
+      ...state,
+      lastModified: new Date().toISOString()
+    })
+    const serializedAt = performance.now()
+    const request: BackgroundSaveRequest = {
+      id: nextBackgroundSaveId++,
+      state,
+      startedAt,
+      serializedAt,
+      serializedCharacters: serialized.length,
+      serialized,
+      positions: Object.keys(state.positions).length
+    }
+
+    if (activeBackgroundSave) {
+      pendingBackgroundSave = request
+    } else {
+      beginBackgroundSave(request)
+    }
+  } catch (error) {
+    console.error('Failed to start background state save; falling back to synchronous save:', error)
+    saveState(state)
   }
 }
 
