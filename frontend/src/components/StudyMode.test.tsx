@@ -96,7 +96,7 @@ describe('StudyMode', () => {
     expect(screen.getByText('0 positions remaining to be studied')).toBeInTheDocument()
     expect(playIncorrectMoveSound).not.toHaveBeenCalled()
     fireEvent.click(screen.getByText('Next position'))
-    expect(screen.getByTestId('study-caught-up')).toHaveTextContent('No selected positions are due now.')
+    expect(screen.queryByText('No selected positions are due now.')).not.toBeInTheDocument()
     fireEvent.click(screen.getByText('End study'))
     expect(onEnd).toHaveBeenCalledOnce()
 

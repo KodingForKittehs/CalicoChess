@@ -130,10 +130,11 @@ function StudyMode({ isOpen, isActive, onStart, onEnd, onClose }: StudyModeProps
                 )}
               </>
             ) : (
-              <p role="status" data-testid="study-caught-up">
-                No selected positions are due now.
-                {nextDueAt && ` Next review: ${new Date(nextDueAt).toLocaleString()}.`}
-              </p>
+              nextDueAt && (
+                <p role="status" data-testid="study-caught-up">
+                  Next review: {new Date(nextDueAt).toLocaleString()}.
+                </p>
+              )
             )}
             <p className="study-statistics">
               Attempts: {reviewTotals.attempts} · Correct: {reviewTotals.successes} · Missed: {reviewTotals.failures}
