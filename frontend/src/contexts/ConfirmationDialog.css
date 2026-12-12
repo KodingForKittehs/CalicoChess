@@ -1,0 +1,65 @@
+.app-confirmation-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background-color: rgba(0, 0, 0, 0.7);
+}
+
+.app-confirmation-dialog {
+  width: 100%;
+  max-width: 440px;
+  overflow: hidden;
+  border-radius: 8px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+}
+
+.app-confirmation-header {
+  padding: 18px 22px;
+  color: #ffffff;
+}
+
+.app-confirmation-header h2 {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+.app-confirmation-content {
+  padding: 22px;
+}
+
+.app-confirmation-content p {
+  margin: 0 0 24px;
+  line-height: 1.5;
+}
+
+.app-confirmation-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.app-confirmation-cancel,
+.app-confirmation-submit {
+  padding: 8px 14px;
+  border: 2px solid transparent;
+  border-radius: 4px;
+  color: #ffffff;
+  cursor: pointer;
+  font-size: 0.95rem;
+  font-weight: 600;
+  transition: filter 0.2s, transform 0.2s;
+}
+
+.app-confirmation-cancel {
+  background-color: #9e9e9e;
+}
+
+.app-confirmation-cancel:hover,
+.app-confirmation-submit:hover {
+  filter: brightness(1.1);
+  transform: translateY(-1px);
+}

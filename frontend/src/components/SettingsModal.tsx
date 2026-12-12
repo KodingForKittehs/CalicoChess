@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useAppState } from '../contexts/AppStateContext'
+import { useConfirmationDialog } from '../contexts/ConfirmationDialogContext'
 import { THEMES } from '../utils/appState'
 import './SettingsModal.css'
 
@@ -13,6 +14,7 @@ function SettingsModal({
   onClose
 }: SettingsModalProps) {
   const { state, currentTheme, updateLightSquareColor, updateDarkSquareColor, updateTheme, exportAppState, importAppState, importPgn, resetAppState, updateSwapBoardExplorer, updateLockWindowResizing } = useAppState()
+  const { confirm } = useConfirmationDialog()
   const [message, setMessage] = useState<{ text: string; type: 'success' | 'error' } | null>(null)
 
   if (!isOpen) return null
@@ -77,14 +79,20 @@ function SettingsModal({
     }
   }
 
-  const handleReset = () => {
-    if (window.confirm('Are you sure you want to reset all settings to default? This cannot be undone.')) {
-      try {
-        resetAppState()
-        showMessage('Settings reset successfully!', 'success')
-      } catch {
-        showMessage('Failed to reset settings', 'error')
-      }
+  const handleReset = async () => {
+    const confirmed = await confirm({
+      title: 'Reset to default?',
+      message: 'Are you sure you want to reset all settings to default? This cannot be undone.',
+      confirmLabel: 'Reset',
+      destructive: true
+    })
+    if (!confirmed) return
+
+    try {
+      resetAppState()
+      showMessage('Settings reset successfully!', 'success')
+    } catch {
+      showMessage('Failed to reset settings', 'error')
     }
   }
 

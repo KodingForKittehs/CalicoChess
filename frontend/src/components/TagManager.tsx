@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useAppState } from '../contexts/AppStateContext'
+import { useConfirmationDialog } from '../contexts/ConfirmationDialogContext'
 import './TagManager.css'
 
 interface TagManagerProps {
@@ -9,10 +10,10 @@ interface TagManagerProps {
 
 function TagManager({ isOpen, onClose }: TagManagerProps) {
   const { state, currentTheme, addTag, updateTag, deleteTag } = useAppState()
+  const { confirm } = useConfirmationDialog()
   const [newTagName, setNewTagName] = useState('')
   const [editingId, setEditingId] = useState<string | null>(null)
   const [editName, setEditName] = useState('')
-  const [tagToDelete, setTagToDelete] = useState<{ id: string; name: string } | null>(null)
 
   if (!isOpen) return null
 
@@ -41,15 +42,16 @@ function TagManager({ isOpen, onClose }: TagManagerProps) {
     setEditName('')
   }
 
-  const handleDelete = (id: string) => {
+  const handleDelete = async (id: string) => {
     const tag = state.tags.find(item => item.id === id)
-    if (tag) setTagToDelete({ id: tag.id, name: tag.name })
-  }
-
-  const confirmDelete = () => {
-    if (!tagToDelete) return
-    deleteTag(tagToDelete.id)
-    setTagToDelete(null)
+    if (!tag) return
+    const confirmed = await confirm({
+      title: 'Delete tag?',
+      message: `Are you sure you want to delete "${tag.name}"?`,
+      confirmLabel: 'Delete',
+      destructive: true
+    })
+    if (confirmed) deleteTag(tag.id)
   }
 
   return (
@@ -178,38 +180,6 @@ function TagManager({ isOpen, onClose }: TagManagerProps) {
           </div>
         </div>
       </div>
-      {tagToDelete && (
-        <div className="tag-delete-overlay">
-          <div
-            className="tag-delete-dialog"
-            role="alertdialog"
-            aria-modal="true"
-            aria-labelledby="tag-delete-title"
-            aria-describedby="tag-delete-description"
-            style={{
-              backgroundColor: currentTheme.cardBackground,
-              color: currentTheme.foreground
-            }}
-          >
-            <h2 id="tag-delete-title">Delete tag?</h2>
-            <p id="tag-delete-description">
-              Are you sure you want to delete "{tagToDelete.name}"?
-            </p>
-            <div className="tag-delete-actions">
-              <button
-                type="button"
-                className="cancel-button"
-                onClick={() => setTagToDelete(null)}
-              >
-                Cancel
-              </button>
-              <button type="button" className="delete-button" onClick={confirmDelete}>
-                Delete
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   )
 }

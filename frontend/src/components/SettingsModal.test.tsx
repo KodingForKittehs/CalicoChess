@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest'
-import { screen, fireEvent, waitFor } from '@testing-library/react'
+import { screen, fireEvent, waitFor, within } from '@testing-library/react'
 import { renderWithProvider } from '../test/testUtils'
 import SettingsModal from './SettingsModal'
 
@@ -186,10 +186,6 @@ describe('SettingsModal', () => {
   })
 
   it('resets settings with confirmation', async () => {
-    // Mock window.confirm before render
-    const confirmSpy = vi.spyOn(window, 'confirm')
-    confirmSpy.mockReturnValue(true)
-    
     renderWithProvider(
       <SettingsModal isOpen={true} onClose={mockOnClose} />
     )
@@ -204,29 +200,25 @@ describe('SettingsModal', () => {
     
     // Reset
     fireEvent.click(screen.getByText('Reset to Default'))
+    const dialog = await screen.findByRole('alertdialog', { name: 'Reset to default?' })
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Reset' }))
     
     await waitFor(() => {
-      expect(confirmSpy).toHaveBeenCalled()
       expect(screen.getByText('Settings reset successfully!')).toBeInTheDocument()
     })
-
-    confirmSpy.mockRestore()
   })
 
-  it('does not reset if user cancels confirmation', () => {
-    const confirmSpy = vi.spyOn(window, 'confirm')
-    confirmSpy.mockReturnValue(false)
-    
+  it('does not reset if user cancels confirmation', async () => {
     renderWithProvider(
       <SettingsModal isOpen={true} onClose={mockOnClose} />
     )
     
     fireEvent.click(screen.getByText('Reset to Default'))
+    const dialog = await screen.findByRole('alertdialog', { name: 'Reset to default?' })
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }))
     
-    expect(confirmSpy).toHaveBeenCalled()
     expect(screen.queryByText('Settings reset successfully!')).not.toBeInTheDocument()
-
-    confirmSpy.mockRestore()
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
   })
 
   it('shows all app theme options', () => {

@@ -3,11 +3,14 @@ import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App.tsx'
 import { AppStateProvider } from './contexts/AppStateContext.tsx'
+import { ConfirmationDialogProvider } from './contexts/ConfirmationDialogContext.tsx'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <AppStateProvider>
-      <App />
+      <ConfirmationDialogProvider>
+        <App />
+      </ConfirmationDialogProvider>
     </AppStateProvider>
   </StrictMode>,
 )

@@ -1,5 +1,9 @@
 # Project documentation
 
+## UI interaction conventions
+
+Use the shared `useConfirmationDialog()` hook from `frontend/src/contexts/ConfirmationDialogContext.tsx` for user-facing confirmations. It renders an accessible, theme-aware app dialog; do not use native browser `window.confirm`, `window.alert`, or `window.prompt` for app UI. Pass a concise title and message, and set `destructive: true` for irreversible actions. The provider is installed around the app in `frontend/src/main.tsx`.
+
 ## Performance diagnostics
 
 Append `?calicoPerf=1` to the app URL and reload to enable performance metrics in the browser console. The `[CalicoChess performance]` entries report state load and save timings, Move Tree render duration and rendered item counts, and PGN import duration and graph counts. Import metrics are logged when a PGN is imported; diagnostics are otherwise silent when the query parameter is absent.
