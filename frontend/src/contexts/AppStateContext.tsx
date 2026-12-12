@@ -10,6 +10,7 @@ import {
   saveStateInBackground,
   exportState, 
   importState, 
+  mergeImportedState,
   resetState, 
   getCurrentTheme, 
   THEMES,
@@ -165,8 +166,8 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   }
 
   const importAppState = async () => {
-    const newState = await importState()
-    setState(newState)
+    const importedState = await importState()
+    setState(currentState => mergeImportedState(currentState, importedState))
   }
 
   const importPgn = (pgn: string, sourceName: string): PgnImportResult => {
@@ -419,8 +420,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
                 {
                   san,
                   uci,
-                  targetPositionId,
-                  isMainLine: sourcePosition.moves.length === 0
+                  targetPositionId
                 }
               ]
             }

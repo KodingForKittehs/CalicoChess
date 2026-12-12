@@ -19,12 +19,12 @@ function graphState(currentPositionId = afterE4) {
     positions: {
       [INITIAL_POSITION_ID]: {
         ...createInitialPosition(),
-        moves: [{ san: 'e4', uci: 'e2e4', targetPositionId: afterE4, isMainLine: true }]
+        moves: [{ san: 'e4', uci: 'e2e4', targetPositionId: afterE4 }]
       },
       [afterE4]: {
         id: afterE4,
         fen: 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1',
-        moves: [{ san: 'e5', uci: 'e7e5', targetPositionId: afterE4E5, isMainLine: true }]
+        moves: [{ san: 'e5', uci: 'e7e5', targetPositionId: afterE4E5 }]
       },
       [afterE4E5]: {
         id: afterE4E5,
@@ -187,7 +187,7 @@ describe('MoveExplorer', () => {
   it('persists collapsed alternate continuations by position across reloads', async () => {
     const state = graphState(INITIAL_POSITION_ID)
     state.positions[afterE4].moves = [
-      { san: 'e5', uci: 'e7e5', targetPositionId: afterE4E5, isMainLine: true },
+      { san: 'e5', uci: 'e7e5', targetPositionId: afterE4E5 },
       { san: 'c5', uci: 'c7c5', targetPositionId: afterE4E5 }
     ]
 
@@ -731,7 +731,7 @@ describe('MoveExplorer', () => {
   it('reorders outgoing moves by dragging and uses the new order in the Move Tree', async () => {
     const state = graphState(INITIAL_POSITION_ID)
     state.positions[INITIAL_POSITION_ID].moves = [
-      { san: 'e4', uci: 'e2e4', targetPositionId: afterE4, isMainLine: true },
+      { san: 'e4', uci: 'e2e4', targetPositionId: afterE4 },
       { san: 'd4', uci: 'd2d4', targetPositionId: afterE4E5 }
     ]
     renderWithProvider(<MoveExplorer />, state)

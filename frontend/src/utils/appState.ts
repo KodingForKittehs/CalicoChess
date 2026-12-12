@@ -39,7 +39,6 @@ export interface PositionMove {
   uci: string // Universal Chess Interface format (e.g., "e2e4")
   targetPositionId: string
   comment?: string // Optional comment about the move
-  isMainLine?: boolean // Whether this is the main/recommended line
 }
 
 /**
@@ -320,7 +319,129 @@ function pickAppStateFields(state: AppState): AppState {
   Object.keys(picked).forEach(key => {
     if (!(key in DEFAULT_STATE)) Reflect.deleteProperty(picked, key)
   })
+  picked.positions = Object.fromEntries(
+    Object.entries(picked.positions).map(([positionId, position]) => [
+      positionId,
+      {
+        ...position,
+        moves: position.moves.map(move => {
+          const normalizedMove = { ...move }
+          Reflect.deleteProperty(normalizedMove, 'isMainLine')
+          return normalizedMove
+        })
+      }
+    ])
+  )
   return picked
+}
+
+function mergeComments(existing?: string, incoming?: string): string | undefined {
+  if (!existing) return incoming
+  if (!incoming) return existing
+
+  const existingLines = new Set(existing.split('\n'))
+  const newLines = incoming.split('\n').filter(line => !existingLines.has(line))
+  return newLines.length > 0 ? `${existing}\n${newLines.join('\n')}` : existing
+}
+
+/**
+ * Merge an imported backup into the current state without replacing existing data.
+ */
+export function mergeImportedState(existing: AppState, imported: AppState): AppState {
+  const tags = [...existing.tags]
+  const tagIdMap = new Map<string, string>()
+
+  for (const importedTag of imported.tags) {
+    const matchingTag = tags.find(tag =>
+      tag.id === importedTag.id || tag.name === importedTag.name
+    )
+    if (matchingTag) {
+      tagIdMap.set(importedTag.id, matchingTag.id)
+    } else {
+      tags.push(importedTag)
+      tagIdMap.set(importedTag.id, importedTag.id)
+    }
+  }
+
+  const positions = { ...existing.positions }
+  for (const [positionId, importedPosition] of Object.entries(imported.positions)) {
+    const existingPosition = positions[positionId]
+    if (!existingPosition) {
+      positions[positionId] = importedPosition
+      continue
+    }
+
+    const moves = [...existingPosition.moves]
+    for (const importedMove of importedPosition.moves) {
+      const existingMoveIndex = moves.findIndex(move => move.uci === importedMove.uci)
+      if (existingMoveIndex === -1) {
+        moves.push(importedMove)
+      } else {
+        const existingMove = moves[existingMoveIndex]
+        moves[existingMoveIndex] = {
+          ...importedMove,
+          ...existingMove,
+          comment: mergeComments(existingMove.comment, importedMove.comment)
+        }
+      }
+    }
+
+    positions[positionId] = {
+      ...importedPosition,
+      ...existingPosition,
+      moves,
+      comment: mergeComments(existingPosition.comment, importedPosition.comment),
+      evaluation: existingPosition.evaluation ?? importedPosition.evaluation
+    }
+  }
+
+  const mergeTagIds = (existingIds: string[] = [], importedIds: string[] = []) => {
+    const mergedIds = [...existingIds]
+    for (const importedId of importedIds) {
+      const mappedId = tagIdMap.get(importedId)
+      if (mappedId && !mergedIds.includes(mappedId)) mergedIds.push(mappedId)
+    }
+    return mergedIds
+  }
+
+  const positionTags = { ...existing.positionTags }
+  for (const [positionId, importedTagIds] of Object.entries(imported.positionTags)) {
+    positionTags[positionId] = mergeTagIds(positionTags[positionId], importedTagIds)
+  }
+
+  const moveTags = { ...existing.moveTags }
+  for (const [positionId, importedMoves] of Object.entries(imported.moveTags)) {
+    const positionMoveTags = { ...moveTags[positionId] }
+    for (const [uci, importedTagIds] of Object.entries(importedMoves)) {
+      positionMoveTags[uci] = mergeTagIds(positionMoveTags[uci], importedTagIds)
+    }
+    moveTags[positionId] = positionMoveTags
+  }
+
+  return {
+    ...imported,
+    ...existing,
+    preferences: {
+      ...imported.preferences,
+      ...existing.preferences
+    },
+    positions,
+    tags,
+    positionTags,
+    moveTags,
+    reviewSchedule: {
+      ...imported.reviewSchedule,
+      ...existing.reviewSchedule
+    },
+    collapsedMoveTreeNodes: [
+      ...new Set([...existing.collapsedMoveTreeNodes, ...imported.collapsedMoveTreeNodes])
+    ],
+    currentPositionId: positions[existing.currentPositionId]
+      ? existing.currentPositionId
+      : positions[imported.currentPositionId]
+        ? imported.currentPositionId
+        : INITIAL_POSITION_ID
+  }
 }
 
 /**
@@ -568,7 +689,6 @@ export function importState(): Promise<AppState> {
               : INITIAL_POSITION_ID
           }
           
-          saveState(validatedState)
           resolve(validatedState)
         } catch (error) {
           console.error('Failed to parse imported file:', error)

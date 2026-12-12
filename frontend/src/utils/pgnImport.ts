@@ -297,8 +297,7 @@ export function importPgnIntoState(
               {
                 san: move.san,
                 uci,
-                targetPositionId: targetId,
-                isMainLine: source.moves.length === 0
+                targetPositionId: targetId
               }
             ]
           }

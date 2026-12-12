@@ -5,6 +5,7 @@ import {
   INITIAL_POSITION_FEN,
   getCurrentTheme,
   loadState,
+  mergeImportedState,
   positionIdFromFen,
   resetState,
   saveState,
@@ -65,6 +66,32 @@ describe('appState utility', () => {
       saveState(state)
       expect(JSON.parse(localStorage.getItem('calicoChessGraphState') || '{}'))
         .not.toHaveProperty('unexpectedField')
+    })
+
+    it('removes the obsolete main-line flag from persisted moves', () => {
+      localStorage.setItem('calicoChessGraphState', JSON.stringify({
+        ...DEFAULT_STATE,
+        positions: {
+          ...DEFAULT_STATE.positions,
+          [INITIAL_POSITION_ID]: {
+            ...DEFAULT_STATE.positions[INITIAL_POSITION_ID],
+            moves: [{
+              san: 'e4',
+              uci: 'e2e4',
+              targetPositionId: 'after-e4',
+              isMainLine: true
+            }]
+          }
+        }
+      }))
+
+      const state = loadState()
+      expect(state.positions[INITIAL_POSITION_ID].moves[0]).not.toHaveProperty('isMainLine')
+      saveState(state)
+      expect(
+        JSON.parse(localStorage.getItem('calicoChessGraphState') || '{}')
+          .positions[INITIAL_POSITION_ID].moves[0]
+      ).not.toHaveProperty('isMainLine')
     })
 
     it('returns defaults on invalid JSON', () => {
@@ -140,6 +167,132 @@ describe('appState utility', () => {
     resetState()
     expect(loadState().preferences.lightSquareColor).toBe('#f0d9b5')
     expect(loadState().tags).toEqual([])
+  })
+
+  it('merges imported state without replacing existing data or duplicating tags and comments', () => {
+    const rootPosition = DEFAULT_STATE.positions[INITIAL_POSITION_ID]
+    const localTag = {
+      id: 'local-tag',
+      name: 'Local repertoire',
+      createdAt: '2026-01-01T00:00:00.000Z',
+      updatedAt: '2026-01-01T00:00:00.000Z'
+    }
+    const existing = {
+      ...DEFAULT_STATE,
+      preferences: { ...DEFAULT_STATE.preferences, lightSquareColor: '#123456' },
+      positions: {
+        [INITIAL_POSITION_ID]: {
+          ...rootPosition,
+          comment: 'Local note',
+          evaluation: '0.2',
+          moves: [{
+            san: 'e4',
+            uci: 'e2e4',
+            targetPositionId: 'after-e4',
+            comment: 'Local move'
+          }]
+        },
+        'after-e4': { id: 'after-e4', fen: INITIAL_POSITION_FEN, moves: [] }
+      },
+      tags: [localTag],
+      positionTags: { [INITIAL_POSITION_ID]: ['local-tag'] },
+      moveTags: { [INITIAL_POSITION_ID]: { 'e2e4': ['local-tag'] } },
+      reviewSchedule: {
+        [INITIAL_POSITION_ID]: {
+          repetitions: 1,
+          intervalDays: 1,
+          easeFactor: 2.5,
+          dueAt: '2026-01-02T00:00:00.000Z',
+          attempts: 1,
+          successes: 1,
+          failures: 0,
+          lastReviewedAt: '2026-01-01T00:00:00.000Z'
+        }
+      },
+      currentPositionId: INITIAL_POSITION_ID
+    }
+    const imported = {
+      ...DEFAULT_STATE,
+      preferences: { ...DEFAULT_STATE.preferences, lightSquareColor: '#abcdef' },
+      positions: {
+        [INITIAL_POSITION_ID]: {
+          ...rootPosition,
+          comment: 'Local note\nImported note',
+          evaluation: '0.8',
+          moves: [
+            {
+              san: 'e4',
+              uci: 'e2e4',
+              targetPositionId: 'after-e4',
+              comment: 'Local move\nImported move'
+            },
+            { san: 'd4', uci: 'd2d4', targetPositionId: 'after-d4' }
+          ]
+        },
+        'after-e4': { id: 'after-e4', fen: INITIAL_POSITION_FEN, moves: [] },
+        'after-d4': {
+          id: 'after-d4',
+          fen: INITIAL_POSITION_FEN,
+          moves: [],
+          comment: 'New position'
+        }
+      },
+      tags: [
+        { ...localTag, id: 'imported-local-tag', name: 'Local repertoire' },
+        {
+          id: 'imported-tag',
+          name: 'Imported repertoire',
+          createdAt: '2026-01-01T00:00:00.000Z',
+          updatedAt: '2026-01-01T00:00:00.000Z'
+        }
+      ],
+      positionTags: {
+        [INITIAL_POSITION_ID]: ['imported-local-tag', 'imported-tag'],
+        'after-d4': ['imported-tag']
+      },
+      moveTags: {
+        [INITIAL_POSITION_ID]: {
+          'e2e4': ['imported-local-tag', 'imported-tag']
+        }
+      },
+      reviewSchedule: {
+        [INITIAL_POSITION_ID]: {
+          repetitions: 9,
+          intervalDays: 30,
+          easeFactor: 3,
+          dueAt: '2026-02-01T00:00:00.000Z',
+          attempts: 9,
+          successes: 9,
+          failures: 0,
+          lastReviewedAt: '2026-01-01T00:00:00.000Z'
+        }
+      },
+      collapsedMoveTreeNodes: ['after-d4'],
+      currentPositionId: 'after-d4'
+    }
+
+    const merged = mergeImportedState(existing, imported)
+
+    expect(merged.preferences.lightSquareColor).toBe('#123456')
+    expect(merged.positions[INITIAL_POSITION_ID].comment).toBe('Local note\nImported note')
+    expect(merged.positions[INITIAL_POSITION_ID].evaluation).toBe('0.2')
+    expect(merged.positions[INITIAL_POSITION_ID].moves).toEqual([
+      {
+        san: 'e4',
+        uci: 'e2e4',
+        targetPositionId: 'after-e4',
+        comment: 'Local move\nImported move'
+      },
+      { san: 'd4', uci: 'd2d4', targetPositionId: 'after-d4' }
+    ])
+    expect(merged.positions['after-d4'].comment).toBe('New position')
+    expect(merged.tags.map(tag => tag.id)).toEqual(['local-tag', 'imported-tag'])
+    expect(merged.positionTags[INITIAL_POSITION_ID]).toEqual(['local-tag', 'imported-tag'])
+    expect(merged.positionTags['after-d4']).toEqual(['imported-tag'])
+    expect(merged.moveTags[INITIAL_POSITION_ID]['e2e4']).toEqual(['local-tag', 'imported-tag'])
+    expect(merged.reviewSchedule[INITIAL_POSITION_ID].attempts).toBe(1)
+    expect(merged.collapsedMoveTreeNodes).toContain('after-d4')
+    expect(merged.currentPositionId).toBe(INITIAL_POSITION_ID)
   })
 
   it('returns the configured theme or the default fallback', () => {
