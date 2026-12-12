@@ -108,10 +108,8 @@ describe('Chessboard', () => {
     expect(onBoardSizeChange).toHaveBeenLastCalledWith(800)
   })
 
-  it('flips the board during study and persists the orientation preference', async () => {
-    renderWithProvider(<Chessboard trainingMode />)
-    expect(screen.queryByTitle('Back to previous position')).not.toBeInTheDocument()
-    expect(screen.queryByTitle('Reset to starting position')).not.toBeInTheDocument()
+  it('flips the board in the main view and persists the orientation preference', async () => {
+    renderWithProvider(<Chessboard />)
     fireEvent.click(screen.getByTitle('Flip board'))
 
     const { waitFor } = await import('@testing-library/react')
@@ -119,6 +117,12 @@ describe('Chessboard', () => {
       const savedState = JSON.parse(localStorage.getItem('calicoChessGraphState') || '{}')
       expect(savedState.preferences.boardOrientation).toBe('black')
     })
+    expect(screen.getByTestId('mock-board')).toHaveAttribute('data-orientation', 'black')
+  })
+
+  it('does not render a manual flip control during study', () => {
+    renderWithProvider(<Chessboard trainingMode />)
+    expect(screen.queryByTitle('Flip board')).not.toBeInTheDocument()
   })
 
   it("shows the board from Black's point of view when Black is to move in study", () => {
@@ -472,7 +476,7 @@ describe('Chessboard', () => {
       'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1'
     )
     expect(container.querySelector('.editing-mode-controls')).toBeInTheDocument()
-    expect(screen.getByTitle('Flip board')).toBeInTheDocument()
+    expect(screen.queryByTitle('Flip board')).not.toBeInTheDocument()
     expect(screen.queryByTitle('Back to previous position')).not.toBeInTheDocument()
     expect(JSON.parse(localStorage.getItem('calicoChessGraphState') || '{}').positions[INITIAL_POSITION_ID].moves)
       .toEqual([])

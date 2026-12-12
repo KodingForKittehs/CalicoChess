@@ -82,8 +82,10 @@ describe('StudyMode', () => {
 
     rerender(<StudyMode isOpen={false} isActive onStart={onStart} onEnd={onEnd} onClose={onClose} />)
     expect(screen.getByText('Studying: White')).toBeInTheDocument()
+    expect(screen.getByText('1 position remaining to be studied')).toBeInTheDocument()
     fireEvent.click(screen.getByText('Submit recorded move'))
     expect(screen.getByRole('status')).toHaveTextContent('Correct!')
+    expect(screen.getByText('0 positions remaining to be studied')).toBeInTheDocument()
     expect(playIncorrectMoveSound).not.toHaveBeenCalled()
     fireEvent.click(screen.getByText('Next position'))
     expect(screen.getByTestId('study-caught-up')).toHaveTextContent('No selected positions are due now.')
@@ -93,31 +95,6 @@ describe('StudyMode', () => {
     await waitFor(() => {
       const state = JSON.parse(localStorage.getItem('calicoChessGraphState') || '{}')
       expect(state.reviewSchedule[positionId]).toMatchObject({ successes: 1, failures: 0 })
-    })
-  })
-
-  it('lets the user tag the current position during study', async () => {
-    const positionTag = { id: 'tag-opening', name: 'Opening', createdAt: '', updatedAt: '' }
-    const onStart = vi.fn()
-    const view = renderWithProvider(
-      <StudyMode isOpen isActive={false} onStart={onStart} onEnd={vi.fn()} onClose={vi.fn()} />,
-      { ...makeState(), tags: [tag, positionTag] }
-    )
-
-    fireEvent.click(screen.getByRole('button', { name: 'White' }))
-    fireEvent.click(screen.getByText('Start study'))
-    view.rerender(
-      <StudyMode isOpen={false} isActive onStart={onStart} onEnd={vi.fn()} onClose={vi.fn()} />
-    )
-
-    const openingTag = screen.getByRole('button', { name: 'Opening' })
-    expect(openingTag).toHaveAttribute('aria-pressed', 'false')
-    fireEvent.click(openingTag)
-    expect(openingTag).toHaveAttribute('aria-pressed', 'true')
-
-    await waitFor(() => {
-      const state = JSON.parse(localStorage.getItem('calicoChessGraphState') || '{}')
-      expect(state.positionTags[positionId]).toEqual([tag.id, positionTag.id])
     })
   })
 

@@ -118,7 +118,8 @@ test('records a wrong answer, then accepts c3 when the tagged position is due ag
   await expect(studySetup).toContainText('1 positions due now')
   await studySetup.getByRole('button', { name: 'Start study' }).click()
 
-  await expect(page.locator('.study-panel-content')).toContainText('Find any recorded move from this position.')
+  await expect(page.locator('.study-panel-content'))
+    .not.toContainText('Find any recorded move from this position.')
   await page.clock.setFixedTime(new Date('2026-01-01T00:00:00.000Z'))
   await dragPiece(page, 'd2', 'd4', '.study-session')
   await expect(page.locator('.study-result.failure')).toHaveText('Not in your repertoire. Recorded moves: c3')
@@ -130,7 +131,8 @@ test('records a wrong answer, then accepts c3 when the tagged position is due ag
   await nextStudySetup.getByRole('button', { name: 'white', exact: true }).click()
   await expect(nextStudySetup).toContainText('1 positions due now')
   await nextStudySetup.getByRole('button', { name: 'Start study' }).click()
-  await expect(page.locator('.study-panel-content')).toContainText('Find any recorded move from this position.')
+  await expect(page.locator('.study-panel-content'))
+    .not.toContainText('Find any recorded move from this position.')
 
   await dragPiece(page, 'c2', 'c3', '.study-session')
   await expect(page.locator('.study-result.success')).toHaveText('Correct!')

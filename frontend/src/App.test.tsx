@@ -92,7 +92,7 @@ describe('App', () => {
     fireEvent.click(screen.getByText('Start study'))
 
     expect(screen.getByText('Studying: White')).toBeInTheDocument()
-    expect(screen.getByText('Find any recorded move from this position.')).toBeInTheDocument()
+    expect(screen.queryByText('Find any recorded move from this position.')).not.toBeInTheDocument()
     fireEvent.click(screen.getByText('End Study'))
     expect(screen.getByRole('tab', { name: 'Move Tree' })).toBeInTheDocument()
   })

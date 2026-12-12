@@ -350,22 +350,22 @@ const Chessboard: React.FC<ChessboardProps> = ({
               >
                 ⟲ Reset
               </button>
+              <button
+                className="edit-button flip-board-button"
+                onClick={() => {
+                  const next = orientation === 'white' ? 'black' : 'white'
+                  updateBoardOrientation(next)
+                }}
+                title="Flip board"
+                style={{
+                  backgroundColor: currentTheme.accent,
+                  color: '#ffffff'
+                }}
+              >
+                ⇅ Flip
+              </button>
             </>
           )}
-          <button
-            className="edit-button flip-board-button"
-            onClick={() => {
-              const next = orientation === 'white' ? 'black' : 'white'
-              updateBoardOrientation(next)
-            }}
-            title="Flip board"
-            style={{
-              backgroundColor: currentTheme.accent,
-              color: '#ffffff'
-            }}
-          >
-            ⇅ Flip
-          </button>
         </div>
       </div>
       {moveSelection && (

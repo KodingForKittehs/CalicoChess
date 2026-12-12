@@ -24,7 +24,6 @@ function StudyMode({ isOpen, isActive, onStart, onEnd, onClose }: StudyModeProps
     currentTheme,
     navigateToPosition,
     recordStudyAttempt,
-    togglePositionTag,
     updateBoardSize
   } = useAppState()
   const [selectedTagIds, setSelectedTagIds] = useState<string[]>([])
@@ -71,6 +70,7 @@ function StudyMode({ isOpen, isActive, onStart, onEnd, onClose }: StudyModeProps
       ? currentPosition
       : null
     const nextDueAt = getNextStudyDueAt(state, selectedTagIds)
+    const remainingPositionCount = getDueStudyPositionIds(state, selectedTagIds).length
     const reviewTotals = Object.values(state.reviewSchedule).reduce(
       (totals, review) => ({
         attempts: totals.attempts + review.attempts,
@@ -106,40 +106,14 @@ function StudyMode({ isOpen, isActive, onStart, onEnd, onClose }: StudyModeProps
               Studying: {selectedTagIds.map(id => state.tags.find(tag => tag.id === id)?.name)
                 .filter(Boolean).join(', ')}
             </p>
+            <p aria-live="polite">
+              {remainingPositionCount} {remainingPositionCount === 1 ? 'position' : 'positions'} remaining to be studied
+            </p>
             {position ? (
               <>
-                <p>
-                  {getStudyMoves(state, position.id, selectedTagIds).length < position.moves.length
-                    ? 'Find a move tagged for your selected study tags from this position.'
-                    : 'Find any recorded move from this position.'}
-                </p>
-                <fieldset className="study-position-tags">
-                  <legend>Tags for this position</legend>
-                  {state.tags.length ? (
-                    <div className="study-tag-list">
-                      {state.tags.map(tag => {
-                        const isSelected = (state.positionTags[position.id] || []).includes(tag.id)
-                        return (
-                          <button
-                            key={tag.id}
-                            type="button"
-                            className="study-tag"
-                            aria-pressed={isSelected}
-                            onClick={() => togglePositionTag(position.id, tag.id)}
-                            style={{
-                              backgroundColor: isSelected ? currentTheme.accent : 'rgba(0, 0, 0, 0.05)',
-                              color: isSelected ? '#ffffff' : currentTheme.foreground
-                            }}
-                          >
-                            {tag.name}
-                          </button>
-                        )
-                      })}
-                    </div>
-                  ) : (
-                    <p>No tags yet. Create one in the Tag Manager after ending study.</p>
-                  )}
-                </fieldset>
+                {getStudyMoves(state, position.id, selectedTagIds).length < position.moves.length && (
+                  <p>Find a move tagged for your selected study tags from this position.</p>
+                )}
                 {result && (
                   <div role="status" className={result.succeeded ? 'study-result success' : 'study-result failure'}>
                     {result.succeeded
