@@ -41,7 +41,12 @@ export function ConfirmationDialogProvider({ children }: { children: ReactNode }
     <ConfirmationDialogContext.Provider value={{ confirm }}>
       {children}
       {activeRequest && createPortal(
-        <div className="app-confirmation-overlay">
+        <div
+          className="app-confirmation-overlay"
+          onClick={event => {
+            if (event.target === event.currentTarget) respond(false)
+          }}
+        >
           <section
             className="app-confirmation-dialog"
             role="alertdialog"
