@@ -34,11 +34,10 @@ const MoveExplorer: React.FC = () => {
   const [activeView, setActiveView] = useState<'moves' | 'details'>('moves')
   const [tagEditorTarget, setTagEditorTarget] = useState<
     | { kind: 'position'; positionId: string }
-    | { kind: 'move'; sourcePositionId: string; uci: string; san: string }
+    | { kind: 'move'; sourcePositionId: string; targetPositionId: string; uci: string; san: string }
     | null
   >(null)
   const [moveTagRemovalTarget, setMoveTagRemovalTarget] = useState<MoveTagRemovalTarget | null>(null)
-  const [draftTagIds, setDraftTagIds] = useState<string[]>([])
   const [isEditingComment, setIsEditingComment] = useState(false)
   const [draftPositionComment, setDraftPositionComment] = useState('')
   const [copyFenStatus, setCopyFenStatus] = useState<'copied' | 'error' | null>(null)
@@ -79,6 +78,11 @@ const MoveExplorer: React.FC = () => {
   const currentPosition = state.positions[currentPositionId]
   const currentPositionTagIds = state.positionTags[currentPositionId] || []
   const currentPositionTags = state.tags.filter(tag => currentPositionTagIds.includes(tag.id))
+  const tagEditorTagIds = tagEditorTarget?.kind === 'position'
+    ? state.positionTags[tagEditorTarget.positionId] || []
+    : tagEditorTarget?.kind === 'move'
+      ? state.moveTags[tagEditorTarget.sourcePositionId]?.[tagEditorTarget.uci] || []
+      : []
   const [previousPositionId, setPreviousPositionId] = useState(currentPositionId)
   if (previousPositionId !== currentPositionId) {
     setPreviousPositionId(currentPositionId)
@@ -319,7 +323,6 @@ const MoveExplorer: React.FC = () => {
   }
 
   const openTagEditor = () => {
-    setDraftTagIds(currentPositionTagIds)
     setTagEditorTarget({ kind: 'position', positionId: currentPositionId })
   }
 
@@ -329,8 +332,21 @@ const MoveExplorer: React.FC = () => {
     move: PositionMove
   ) => {
     event.preventDefault()
-    setDraftTagIds(state.moveTags[sourcePositionId]?.[move.uci] || [])
-    setTagEditorTarget({ kind: 'move', sourcePositionId, uci: move.uci, san: move.san })
+    setTagEditorTarget({
+      kind: 'move',
+      sourcePositionId,
+      targetPositionId: move.targetPositionId,
+      uci: move.uci,
+      san: move.san
+    })
+  }
+
+  const toggleTagEditorTag = (tagId: string) => {
+    if (tagEditorTarget?.kind === 'position') {
+      togglePositionTag(tagEditorTarget.positionId, tagId)
+    } else if (tagEditorTarget?.kind === 'move') {
+      toggleMoveTag(tagEditorTarget.sourcePositionId, tagEditorTarget.uci, tagId)
+    }
   }
 
   const openMoveTagRemovalDialog = (
@@ -358,32 +374,6 @@ const MoveExplorer: React.FC = () => {
     setMoveTagRemovalTarget(null)
   }
 
-  const saveTags = () => {
-    const selectedTagIds = new Set(draftTagIds)
-    const currentTagIds = tagEditorTarget?.kind === 'position'
-      ? state.positionTags[tagEditorTarget.positionId] || []
-      : tagEditorTarget?.kind === 'move'
-        ? state.moveTags[tagEditorTarget.sourcePositionId]?.[tagEditorTarget.uci] || []
-        : []
-    const toggleTag = (tagId: string) => {
-      if (tagEditorTarget?.kind === 'position') {
-        togglePositionTag(tagEditorTarget.positionId, tagId)
-      } else if (tagEditorTarget?.kind === 'move') {
-        toggleMoveTag(tagEditorTarget.sourcePositionId, tagEditorTarget.uci, tagId)
-      }
-    }
-
-    currentTagIds.forEach(tagId => {
-      if (!selectedTagIds.has(tagId)) toggleTag(tagId)
-    })
-    state.tags.forEach(tag => {
-      if (selectedTagIds.has(tag.id) && !currentTagIds.includes(tag.id)) {
-        toggleTag(tag.id)
-      }
-    })
-    setTagEditorTarget(null)
-  }
-
   const openCommentEditor = (comment: string) => {
     setDraftPositionComment(comment)
     setIsEditingComment(true)
@@ -395,8 +385,8 @@ const MoveExplorer: React.FC = () => {
     setIsEditingComment(false)
   }
 
-  const handleDeletePosition = async () => {
-    const positionIdsToDelete = getPositionIdsToDelete(state.positions, currentPositionId)
+  const handleDeletePosition = async (positionId = currentPositionId) => {
+    const positionIdsToDelete = getPositionIdsToDelete(state.positions, positionId)
     if (positionIdsToDelete.length === 0) return
 
     const count = positionIdsToDelete.length
@@ -406,7 +396,10 @@ const MoveExplorer: React.FC = () => {
       confirmLabel: 'Delete position',
       destructive: true
     })
-    if (confirmed) deletePosition(currentPositionId)
+    if (confirmed) {
+      setTagEditorTarget(null)
+      deletePosition(positionId)
+    }
   }
 
   const displayedPositionIds = new Set([INITIAL_POSITION_ID])
@@ -856,7 +849,7 @@ const MoveExplorer: React.FC = () => {
                   <button
                     type="button"
                     className="delete-position-button"
-                    onClick={handleDeletePosition}
+                    onClick={() => handleDeletePosition()}
                   >
                     Delete position
                   </button>
@@ -1023,16 +1016,14 @@ const MoveExplorer: React.FC = () => {
               {state.tags.length ? (
                 <div className="position-tag-options">
                   {state.tags.map(tag => {
-                    const isSelected = draftTagIds.includes(tag.id)
+                    const isSelected = tagEditorTagIds.includes(tag.id)
                     return (
                       <button
                         key={tag.id}
                         type="button"
                         className="position-tag-option"
                         aria-pressed={isSelected}
-                        onClick={() => setDraftTagIds(current =>
-                          isSelected ? current.filter(id => id !== tag.id) : [...current, tag.id]
-                        )}
+                        onClick={() => toggleTagEditorTag(tag.id)}
                         style={{
                           backgroundColor: isSelected ? currentTheme.accent : 'rgba(0, 0, 0, 0.05)',
                           color: isSelected ? '#ffffff' : currentTheme.foreground
@@ -1047,8 +1038,17 @@ const MoveExplorer: React.FC = () => {
                 <p>No tags yet. Create one in the Tag Manager.</p>
               )}
               <div className="position-tag-editor-actions">
-                <button type="button" onClick={saveTags}>Save tags</button>
-                <button type="button" onClick={() => setTagEditorTarget(null)}>Cancel</button>
+                <button type="button" onClick={() => setTagEditorTarget(null)}>Done</button>
+                {tagEditorTarget.kind === 'move' &&
+                  tagEditorTarget.targetPositionId !== INITIAL_POSITION_ID && (
+                    <button
+                      type="button"
+                      className="delete-position-button"
+                      onClick={() => handleDeletePosition(tagEditorTarget.targetPositionId)}
+                    >
+                      Delete position
+                    </button>
+                  )}
               </div>
             </div>
           </section>

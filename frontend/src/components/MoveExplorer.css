@@ -341,6 +341,11 @@
   background: #666666;
 }
 
+.position-tag-editor-actions .delete-position-button {
+  margin-top: 0;
+  background: #f44336;
+}
+
 .moves-display {
   margin-top: 8px;
 }

@@ -299,11 +299,11 @@ describe('MoveExplorer', () => {
     }))
     expect(screen.getByRole('dialog')).toHaveAccessibleName('Edit move e4 tags')
     fireEvent.click(screen.getByRole('button', { name: 'Openings' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Save tags' }))
 
     expect(JSON.parse(localStorage.getItem('calicoChessGraphState') || '{}').moveTags[INITIAL_POSITION_ID])
       .toEqual({ 'e2e4': ['tag-1'] })
     expect(screen.getByTitle('Move tagged Openings')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }))
 
     fireEvent.click(screen.getByRole('tab', { name: 'Details' }))
     const detailMoveTag = screen.getByText('Openings')
@@ -311,12 +311,12 @@ describe('MoveExplorer', () => {
       .toContainElement(screen.getByRole('button', { name: 'e4' }))
     fireEvent.contextMenu(screen.getByRole('button', { name: 'e4' }))
     expect(screen.getByRole('button', { name: 'Openings' })).toHaveAttribute('aria-pressed', 'true')
-    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }))
 
     fireEvent.click(screen.getByRole('button', { name: 'e4' }))
     fireEvent.contextMenu(screen.getByRole('button', { name: 'e4' }))
     expect(screen.getByRole('button', { name: 'Openings' })).toHaveAttribute('aria-pressed', 'true')
-    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }))
 
     fireEvent.contextMenu(screen.getByRole('button', { name: 'Remove tag Openings from move e4' }))
     expect(screen.getByRole('dialog')).toHaveAccessibleName('Remove tag from move e4?')
@@ -352,6 +352,37 @@ describe('MoveExplorer', () => {
       expect(JSON.parse(localStorage.getItem('calicoChessGraphState') || '{}').moveTags[INITIAL_POSITION_ID]['e2e4'])
         .toEqual([])
     })
+  })
+
+  it('deletes the position after a right-clicked move only after confirmation', async () => {
+    renderWithProvider(<MoveExplorer />, graphState())
+
+    fireEvent.contextMenu(screen.getByRole('button', {
+      name: 'Move e4; position after e4, Black to move'
+    }))
+    const tagEditor = screen.getByRole('dialog', { name: 'Edit move e4 tags' })
+    fireEvent.click(within(tagEditor).getByRole('button', { name: 'Delete position' }))
+    expect(screen.getByRole('alertdialog')).toHaveTextContent(
+      'This will delete 2 positions in total, including any positions orphaned by the deletion.'
+    )
+    fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Cancel' }))
+    expect(Object.keys(JSON.parse(
+      localStorage.getItem('calicoChessGraphState') || '{}'
+    ).positions)).toHaveLength(3)
+    expect(screen.getByRole('dialog', { name: 'Edit move e4 tags' })).toBeInTheDocument()
+
+    fireEvent.click(within(tagEditor).getByRole('button', { name: 'Delete position' }))
+    fireEvent.click(within(screen.getByRole('alertdialog')).getByRole(
+        'button',
+        { name: 'Delete position' }
+    ))
+    await waitFor(() => {
+      const savedState = JSON.parse(localStorage.getItem('calicoChessGraphState') || '{}')
+      expect(Object.keys(savedState.positions)).toEqual([INITIAL_POSITION_ID])
+      expect(savedState.positions[INITIAL_POSITION_ID].moves).toEqual([])
+      expect(savedState.currentPositionId).toBe(INITIAL_POSITION_ID)
+    })
+    expect(screen.queryByRole('dialog', { name: 'Edit move e4 tags' })).not.toBeInTheDocument()
   })
 
   it('marks tagged moves even when their tag names are hidden from the Move Tree', () => {
@@ -448,7 +479,7 @@ describe('MoveExplorer', () => {
     expect(endgamesOption).toHaveAttribute('aria-pressed', 'false')
     fireEvent.click(endgamesOption)
     expect(endgamesOption).toHaveAttribute('aria-pressed', 'true')
-    fireEvent.click(screen.getByRole('button', { name: 'Save tags' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }))
 
     expect(JSON.parse(localStorage.getItem('calicoChessGraphState') || '{}').positionTags[afterE4])
       .toEqual(['tag-1', 'tag-2'])
@@ -457,7 +488,7 @@ describe('MoveExplorer', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 
-  it('discards unsaved tag edits when the editor is cancelled', () => {
+  it('applies tag changes immediately and keeps them when the editor is closed', () => {
     renderWithProvider(<MoveExplorer />, {
       ...graphState(),
       tags: [
@@ -470,12 +501,14 @@ describe('MoveExplorer', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Edit tags' }))
     fireEvent.click(screen.getByRole('button', { name: 'Openings' }))
     fireEvent.click(screen.getByRole('button', { name: 'Endgames' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(JSON.parse(localStorage.getItem('calicoChessGraphState') || '{}').positionTags[afterE4])
+      .toEqual(['tag-2'])
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }))
 
     expect(JSON.parse(localStorage.getItem('calicoChessGraphState') || '{}').positionTags[afterE4])
-      .toEqual(['tag-1'])
-    expect(screen.getByText('Openings')).toBeInTheDocument()
-    expect(screen.queryByText('Endgames')).not.toBeInTheDocument()
+      .toEqual(['tag-2'])
+    expect(screen.queryByText('Openings')).not.toBeInTheDocument()
+    expect(screen.getByText('Endgames')).toBeInTheDocument()
   })
 
   it('switches to position details and displays its annotations', () => {
