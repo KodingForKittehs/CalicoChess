@@ -10,6 +10,7 @@ import {
 
 type PgnToken =
   | { type: 'header'; key: string; value: string }
+  | { type: 'comment'; value: string }
   | { type: 'variation-start' | 'variation-end' }
   | { type: 'word'; value: string }
 
@@ -39,12 +40,17 @@ function tokenizePgn(pgn: string): PgnToken[] {
     if (character === '{') {
       const commentEnd = pgn.indexOf('}', index + 1)
       if (commentEnd === -1) throw new Error('Unclosed PGN comment')
+      tokens.push({ type: 'comment', value: pgn.slice(index + 1, commentEnd) })
       index = commentEnd + 1
       continue
     }
 
     if (character === ';') {
       const commentEnd = pgn.indexOf('\n', index + 1)
+      tokens.push({
+        type: 'comment',
+        value: pgn.slice(index + 1, commentEnd === -1 ? pgn.length : commentEnd)
+      })
       index = commentEnd === -1 ? pgn.length : commentEnd + 1
       continue
     }
@@ -184,6 +190,28 @@ export function importPgnIntoState(
     return id
   }
 
+  const addPositionComment = (fen: string, value: string) => {
+    const comment = value.trim()
+    if (!comment) return
+
+    const positionId = ensurePosition(fen)
+    const position = positions[positionId]
+    const existingComment = position.comment
+    if (
+      existingComment === comment ||
+      existingComment?.startsWith(`${comment}\n`) ||
+      existingComment?.endsWith(`\n${comment}`) ||
+      existingComment?.includes(`\n${comment}\n`)
+    ) {
+      return
+    }
+
+    positions[positionId] = {
+      ...position,
+      comment: existingComment ? `${existingComment}\n${comment}` : comment
+    }
+  }
+
   const addMoveTag = (sourceId: string, uci: string) => {
     const taggedMoves = moveTags[sourceId] || {}
     const tagIds = taggedMoves[uci] || []
@@ -232,6 +260,10 @@ export function importPgnIntoState(
         }
 
         index++
+        if (token.type === 'comment') {
+          addPositionComment(board.fen(), token.value)
+          continue
+        }
         if (token.type !== 'word') continue
         const san = normalizeMoveToken(token.value)
         if (!san) continue

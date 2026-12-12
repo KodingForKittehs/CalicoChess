@@ -69,14 +69,62 @@ describe('importPgnIntoState', () => {
     expect(result.state.collapsedMoveTreeNodes).toContain(INITIAL_POSITION_ID)
   })
 
-  it('ignores comments and annotation glyphs while parsing move numbers', () => {
+  it('imports comments for the current position, including within variations', () => {
     const result = importPgnIntoState(
       DEFAULT_STATE,
-      '1.e4 {main line} e5 (1... c5 $1) ; ignored comment\n2.Nf3!? *',
+      '1.e4 {main line} e5 (1... c5 {variation note}) ; ignored comment\n2.Nf3!? *',
+      'comments.pgn'
+    )
+    const afterE4 = new Chess()
+    afterE4.move('e4')
+    const afterE5 = new Chess(afterE4.fen())
+    afterE5.move('e5')
+    const afterC5 = new Chess(afterE4.fen())
+    afterC5.move('c5')
+
+    expect(result.movesAdded).toBe(4)
+    expect(result.state.positions[positionIdFromFen(afterE4.fen())].comment).toBe('main line')
+    expect(result.state.positions[positionIdFromFen(afterE5.fen())].comment).toBe('ignored comment')
+    expect(result.state.positions[positionIdFromFen(afterC5.fen())].comment).toBe('variation note')
+  })
+
+  it('imports the comment from the nested variation in the supplied repertoire', () => {
+    const result = importPgnIntoState(
+      DEFAULT_STATE,
+      '1.e4 e5 (1...e6 2.d4 c5 (2...d5 3.e5 c5 (3...b6 4.Nf3 c5 (4...Qd7 5.c3 { Bd3 might be met with ..Ba6 } 5...c5)))) *',
+      'ct-all-repertoires.pgn'
+    )
+    const chess = new Chess()
+    for (const san of ['e4', 'e6', 'd4', 'd5', 'e5', 'b6', 'Nf3', 'Qd7', 'c3']) {
+      chess.move(san)
+    }
+
+    expect(result.state.positions[positionIdFromFen(chess.fen())].comment)
+      .toBe('Bd3 might be met with ..Ba6')
+  })
+
+  it('preserves existing comments and does not add empty or duplicate comments', () => {
+    const result = importPgnIntoState(
+      DEFAULT_STATE,
+      '{} {Starting position} {Imported note} 1.e4 *',
       'comments.pgn'
     )
 
-    expect(result.movesAdded).toBe(4)
+    expect(result.state.positions[INITIAL_POSITION_ID].comment)
+      .toBe('Starting position\nImported note')
+  })
+
+  it('does not duplicate repeated multiline comments', () => {
+    const result = importPgnIntoState(
+      DEFAULT_STATE,
+      '1.e4 {First line\nsecond line} {First line\nsecond line} *',
+      'comments.pgn'
+    )
+    const afterE4 = new Chess()
+    afterE4.move('e4')
+
+    expect(result.state.positions[positionIdFromFen(afterE4.fen())].comment)
+      .toBe('First line\nsecond line')
   })
 
   it('rejects PGNs without moves and invalid SAN without mutating state', () => {
