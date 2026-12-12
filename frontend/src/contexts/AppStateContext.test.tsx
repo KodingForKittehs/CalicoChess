@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { screen, fireEvent, waitFor } from '@testing-library/react'
 import { renderWithProvider } from '../test/testUtils'
-import { useAppState } from './AppStateContext'
+import { useAppState } from './useAppState'
 import { INITIAL_POSITION_ID } from '../utils/appState'
 
 const afterE4Fen = 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1'

@@ -1,6 +1,6 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { useAppState } from '../contexts/AppStateContext'
-import { useConfirmationDialog } from '../contexts/ConfirmationDialogContext'
+import { useAppState } from '../contexts/useAppState'
+import { useConfirmationDialog } from '../contexts/useConfirmationDialog'
 import { getPositionIdsToDelete, INITIAL_POSITION_ID, positionIdFromFen } from '../utils/appState'
 import type { PositionMove, PositionNode } from '../utils/appState'
 import {

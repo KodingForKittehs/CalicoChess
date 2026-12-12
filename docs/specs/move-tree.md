@@ -1,6 +1,6 @@
 # Move Tree
 
-The Move Tree presents the shared position graph as a compact, PGN-like variation tree. The visual reference is [pgn-like-treview.png](./pgn-like-treview.png).
+The Move Tree presents the shared position graph as a compact, PGN-like variation tree.
 
 ## Display
 

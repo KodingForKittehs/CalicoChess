@@ -1,26 +1,14 @@
-import { createContext, useCallback, useContext, useState } from 'react'
+import { useCallback, useState } from 'react'
 import type { ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { useAppState } from './AppStateContext'
+import { useAppState } from './useAppState'
+import { ConfirmationDialogContext } from './useConfirmationDialog'
+import type { ConfirmationOptions } from './useConfirmationDialog'
 import './ConfirmationDialog.css'
-
-export interface ConfirmationOptions {
-  title: string
-  message: string
-  confirmLabel?: string
-  cancelLabel?: string
-  destructive?: boolean
-}
 
 interface ConfirmationRequest extends ConfirmationOptions {
   resolve: (confirmed: boolean) => void
 }
-
-interface ConfirmationDialogContextValue {
-  confirm: (options: ConfirmationOptions) => Promise<boolean>
-}
-
-const ConfirmationDialogContext = createContext<ConfirmationDialogContextValue | undefined>(undefined)
 
 export function ConfirmationDialogProvider({ children }: { children: ReactNode }) {
   const { currentTheme } = useAppState()
@@ -101,12 +89,4 @@ export function ConfirmationDialogProvider({ children }: { children: ReactNode }
   )
 
   return content
-}
-
-export function useConfirmationDialog() {
-  const context = useContext(ConfirmationDialogContext)
-  if (!context) {
-    throw new Error('useConfirmationDialog must be used within a ConfirmationDialogProvider')
-  }
-  return context
 }

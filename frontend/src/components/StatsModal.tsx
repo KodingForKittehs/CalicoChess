@@ -1,5 +1,5 @@
 import type { MouseEvent } from 'react'
-import { useAppState } from '../contexts/AppStateContext'
+import { useAppState } from '../contexts/useAppState'
 import './StatsModal.css'
 
 interface StatsModalProps {

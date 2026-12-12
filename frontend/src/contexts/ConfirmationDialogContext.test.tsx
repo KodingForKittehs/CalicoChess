@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { useState } from 'react'
 import { act, fireEvent, screen } from '@testing-library/react'
 import { renderWithProvider } from '../test/testUtils'
-import { useConfirmationDialog } from './ConfirmationDialogContext'
+import { useConfirmationDialog } from './useConfirmationDialog'
 
 function ConfirmationTrigger() {
   const { confirm } = useConfirmationDialog()

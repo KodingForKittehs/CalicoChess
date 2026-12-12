@@ -1,4 +1,4 @@
-import { useAppState } from '../contexts/AppStateContext'
+import { useAppState } from '../contexts/useAppState'
 import './Menu.css'
 
 interface MenuProps {

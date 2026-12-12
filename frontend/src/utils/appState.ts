@@ -481,46 +481,6 @@ export function saveStateInBackground(state: AppState): void {
 }
 
 /**
- * Update preferences in state
- */
-export function updatePreferences(preferences: Partial<BoardPreferences>): void {
-  const currentState = loadState()
-  const updatedState: AppState = {
-    ...currentState,
-    preferences: {
-      ...currentState.preferences,
-      ...preferences
-    }
-  }
-  saveState(updatedState)
-}
-
-/**
- * Update theme
- */
-export function updateTheme(themeName: string): void {
-  if (!THEMES[themeName]) {
-    console.error(`Theme "${themeName}" not found`)
-    return
-  }
-  updatePreferences({ theme: themeName })
-}
-
-/**
- * Update swapBoardExplorer preference
- */
-export function updateSwapBoardExplorer(swap: boolean): void {
-  updatePreferences({ swapBoardExplorer: swap })
-}
-
-/**
- * Update lockWindowResizing preference
- */
-export function updateLockWindowResizing(locked: boolean): void {
-  updatePreferences({ lockWindowResizing: locked })
-}
-
-/**
  * Get current theme
  */
 export function getCurrentTheme(state: AppState): Theme {

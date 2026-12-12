@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest'
+import { describe, it, expect, beforeEach } from 'vitest'
 import {
   DEFAULT_STATE,
   INITIAL_POSITION_ID,
@@ -8,10 +8,6 @@ import {
   positionIdFromFen,
   resetState,
   saveState,
-  updateLockWindowResizing,
-  updatePreferences,
-  updateSwapBoardExplorer,
-  updateTheme,
   exportState,
   THEMES
 } from './appState'
@@ -136,39 +132,14 @@ describe('appState utility', () => {
     expect(loadState().collapsedMoveTreeNodes).toContain(INITIAL_POSITION_ID)
   })
 
-  it('updates preferences without replacing other values', () => {
-    updatePreferences({ lightSquareColor: '#123456' })
-    updatePreferences({ darkSquareColor: '#abcdef' })
-    const state = loadState()
-    expect(state.preferences.lightSquareColor).toBe('#123456')
-    expect(state.preferences.darkSquareColor).toBe('#abcdef')
-    expect(state.preferences.boardSize).toBe(480)
-  })
-
   it('resets to the empty graph defaults', () => {
-    updatePreferences({ lightSquareColor: '#123456' })
+    saveState({
+      ...DEFAULT_STATE,
+      preferences: { ...DEFAULT_STATE.preferences, lightSquareColor: '#123456' }
+    })
     resetState()
     expect(loadState().preferences.lightSquareColor).toBe('#f0d9b5')
     expect(loadState().tags).toEqual([])
-  })
-
-  it('updates valid theme names and rejects invalid ones', () => {
-    updateTheme('dark')
-    expect(loadState().preferences.theme).toBe('dark')
-
-    const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
-    updateTheme('missing')
-    expect(consoleErrorSpy).toHaveBeenCalledWith('Theme "missing" not found')
-    expect(loadState().preferences.theme).toBe('dark')
-    consoleErrorSpy.mockRestore()
-  })
-
-  it('updates board and window preferences', () => {
-    updateSwapBoardExplorer(true)
-    updateLockWindowResizing(true)
-    const state = loadState()
-    expect(state.preferences.swapBoardExplorer).toBe(true)
-    expect(state.preferences.lockWindowResizing).toBe(true)
   })
 
   it('returns the configured theme or the default fallback', () => {

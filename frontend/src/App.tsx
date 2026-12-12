@@ -6,7 +6,7 @@ import StatsModal from './components/StatsModal'
 import SettingsModal from './components/SettingsModal'
 import StudyMode from './components/StudyMode'
 import TagManager from './components/TagManager'
-import { useAppState } from './contexts/AppStateContext'
+import { useAppState } from './contexts/useAppState'
 import './App.css'
 import versionFile from './version.json'
 

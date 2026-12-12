@@ -1,7 +1,7 @@
-import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Chessboard as ReactChessboard } from 'react-chessboard';
 import { Chess, type Square } from 'chess.js';
-import { useAppState } from '../contexts/AppStateContext';
+import { useAppState } from '../contexts/useAppState';
 import { INITIAL_POSITION_FEN, INITIAL_POSITION_ID } from '../utils/appState';
 import { playMoveSound } from '../utils/moveSound';
 import './Chessboard.css';
@@ -85,12 +85,15 @@ const Chessboard: React.FC<ChessboardProps> = ({
   const orientation = trainingMode && sideToMove === 'Black'
     ? 'black'
     : state.preferences.boardOrientation || 'white';
-  const incomingMoves = Object.values(state.positions).flatMap(sourcePosition =>
-    sourcePosition.moves
-      .filter(move => move.targetPositionId === state.currentPositionId)
-      .map(move => ({ sourcePositionId: sourcePosition.id, move }))
+  const incomingMoves = useMemo(
+    () => Object.values(state.positions).flatMap(sourcePosition =>
+      sourcePosition.moves
+        .filter(move => move.targetPositionId === state.currentPositionId)
+        .map(move => ({ sourcePositionId: sourcePosition.id, move }))
+    ),
+    [state.positions, state.currentPositionId]
   );
-  const outgoingMoves = currentPosition?.moves || [];
+  const outgoingMoves = useMemo(() => currentPosition?.moves || [], [currentPosition?.moves]);
 
   useLayoutEffect(() => {
     const previousRects = previousChoiceRectsRef.current;
@@ -220,20 +223,20 @@ const Chessboard: React.FC<ChessboardProps> = ({
     navigateToPosition(INITIAL_POSITION_ID);
   }
 
-  function playSoundForMove(sourcePositionId: string, targetPositionId: string) {
+  const playSoundForMove = useCallback((sourcePositionId: string, targetPositionId: string) => {
     const move = state.positions[sourcePositionId]?.moves.find(
       candidate => candidate.targetPositionId === targetPositionId
     );
     if (move) playMoveSound(move.san.includes('x'));
-  }
+  }, [state.positions]);
 
-  function openMoveSelection(
+  const openMoveSelection = useCallback((
     choices: MoveSelectionChoice[],
     title: string,
     message: string,
     playSound = false,
     reorderSourcePositionId?: string
-  ) {
+  ) => {
     if (choices.length === 1) {
       if (playSound) {
         playSoundForMove(choices[0].sourcePositionId, choices[0].targetPositionId);
@@ -244,9 +247,9 @@ const Chessboard: React.FC<ChessboardProps> = ({
       setPreviewMoveChoices(null);
       setMoveSelection({ title, message, choices, reorderSourcePositionId });
     }
-  }
+  }, [navigateToPosition, playSoundForMove]);
 
-  function handleBack() {
+  const handleBack = useCallback(() => {
     openMoveSelection(
       incomingMoves.map(({ sourcePositionId, move }) => ({
         positionId: sourcePositionId,
@@ -258,9 +261,9 @@ const Chessboard: React.FC<ChessboardProps> = ({
       'Choose a previous position',
       'Choose which move to go back through.'
     );
-  }
+  }, [incomingMoves, openMoveSelection, state.currentPositionId]);
 
-  function handleForward(playSound = false) {
+  const handleForward = useCallback((playSound = false) => {
     openMoveSelection(
       outgoingMoves.map(move => ({
         positionId: move.targetPositionId,
@@ -274,15 +277,15 @@ const Chessboard: React.FC<ChessboardProps> = ({
       playSound,
       state.currentPositionId
     );
-  }
+  }, [openMoveSelection, outgoingMoves, state.currentPositionId]);
 
-  function clearMoveReorderPreview() {
+  const clearMoveReorderPreview = useCallback(() => {
     setPreviewMoveChoices(null);
     setDraggedMoveUci(null);
     previousChoiceRectsRef.current = null;
     draggedMoveUciRef.current = null;
     lastPreviewTargetUciRef.current = null;
-  }
+  }, []);
 
   function handleMoveChoiceDragStart(
     event: React.DragEvent<HTMLButtonElement>,
@@ -341,11 +344,11 @@ const Chessboard: React.FC<ChessboardProps> = ({
     clearMoveReorderPreview();
   }
 
-  function handleMoveSelection(positionId: string) {
+  const handleMoveSelection = useCallback((positionId: string) => {
     navigateToPosition(positionId);
     setMoveSelection(null);
     clearMoveReorderPreview();
-  }
+  }, [clearMoveReorderPreview, navigateToPosition]);
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -413,7 +416,11 @@ const Chessboard: React.FC<ChessboardProps> = ({
     trainingMode,
     state.currentPositionId,
     incomingMoves,
-    outgoingMoves
+    outgoingMoves,
+    handleBack,
+    handleForward,
+    handleMoveSelection,
+    playSoundForMove
   ]);
 
   const handleResizeStart = (e: React.MouseEvent) => {

@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { useAppState } from '../contexts/AppStateContext'
-import { useConfirmationDialog } from '../contexts/ConfirmationDialogContext'
+import { useAppState } from '../contexts/useAppState'
+import { useConfirmationDialog } from '../contexts/useConfirmationDialog'
 import { THEMES } from '../utils/appState'
 import './SettingsModal.css'
 

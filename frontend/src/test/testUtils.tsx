@@ -1,17 +1,8 @@
 import type { ReactElement } from 'react'
 import { render } from '@testing-library/react'
-import { AppStateProvider } from '../contexts/AppStateContext'
-import { ConfirmationDialogProvider } from '../contexts/ConfirmationDialogContext'
 import type { AppState } from '../utils/appState'
 import { DEFAULT_STATE } from '../utils/appState'
-
-function TestProviders({ children }: { children: ReactElement }) {
-  return (
-    <AppStateProvider>
-      <ConfirmationDialogProvider>{children}</ConfirmationDialogProvider>
-    </AppStateProvider>
-  )
-}
+import { TestProviders } from './TestProviders'
 
 /**
  * Custom render function that wraps components with AppStateProvider
