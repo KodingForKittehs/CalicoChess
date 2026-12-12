@@ -81,6 +81,11 @@ describe('Chessboard', () => {
     expect(screen.getByTitle('Back to previous position')).toBeDisabled()
     expect(screen.getByTitle('Back to previous position')).toHaveTextContent('<')
     expect(screen.getByTitle('Forward to next position')).toBeDisabled()
+    expect(
+      screen.getByTestId('mock-board').compareDocumentPosition(
+        screen.getByTitle('Back to previous position')
+      ) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy()
   })
 
   it('does nothing if back is activated without an incoming move', () => {

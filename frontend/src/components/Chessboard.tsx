@@ -321,67 +321,6 @@ const Chessboard: React.FC<ChessboardProps> = ({
         backgroundColor: currentTheme.cardBackground 
       }}
     >
-      <div className="editing-mode-controls">
-        <div className="editing-mode-buttons">
-          {!trainingMode && (
-            <>
-              <button
-                className="edit-button"
-                onClick={handleBack}
-                disabled={incomingMoves.length === 0}
-                style={{
-                  backgroundColor: currentTheme.accent,
-                  color: '#ffffff',
-                  opacity: incomingMoves.length > 0 ? 1 : 0.5
-                }}
-                title="Back to previous position"
-                aria-label="Back to previous position"
-              >
-                &lt;
-              </button>
-              <button
-                className="edit-button"
-                onClick={() => handleForward()}
-                disabled={outgoingMoves.length === 0}
-                style={{
-                  backgroundColor: currentTheme.accent,
-                  color: '#ffffff',
-                  opacity: outgoingMoves.length > 0 ? 1 : 0.5
-                }}
-                title="Forward to next position"
-                aria-label="Forward to next position"
-              >
-                &gt;
-              </button>
-              <button
-                className="edit-button"
-                onClick={handleReset}
-                style={{
-                  backgroundColor: currentTheme.accent,
-                  color: '#ffffff'
-                }}
-                title="Reset to starting position"
-              >
-                ⟲ Reset
-              </button>
-              <button
-                className="edit-button flip-board-button"
-                onClick={() => {
-                  const next = orientation === 'white' ? 'black' : 'white'
-                  updateBoardOrientation(next)
-                }}
-                title="Flip board"
-                style={{
-                  backgroundColor: currentTheme.accent,
-                  color: '#ffffff'
-                }}
-              >
-                ⇅ Flip
-              </button>
-            </>
-          )}
-        </div>
-      </div>
       {moveSelection && (
         <div className="move-selection-overlay">
           <section
@@ -460,6 +399,67 @@ const Chessboard: React.FC<ChessboardProps> = ({
             title="Drag to resize"
           />
         )}
+      </div>
+      <div className="editing-mode-controls">
+        <div className="editing-mode-buttons">
+          {!trainingMode && (
+            <>
+              <button
+                className="edit-button"
+                onClick={handleBack}
+                disabled={incomingMoves.length === 0}
+                style={{
+                  backgroundColor: currentTheme.accent,
+                  color: '#ffffff',
+                  opacity: incomingMoves.length > 0 ? 1 : 0.5
+                }}
+                title="Back to previous position"
+                aria-label="Back to previous position"
+              >
+                &lt;
+              </button>
+              <button
+                className="edit-button"
+                onClick={() => handleForward()}
+                disabled={outgoingMoves.length === 0}
+                style={{
+                  backgroundColor: currentTheme.accent,
+                  color: '#ffffff',
+                  opacity: outgoingMoves.length > 0 ? 1 : 0.5
+                }}
+                title="Forward to next position"
+                aria-label="Forward to next position"
+              >
+                &gt;
+              </button>
+              <button
+                className="edit-button"
+                onClick={handleReset}
+                style={{
+                  backgroundColor: currentTheme.accent,
+                  color: '#ffffff'
+                }}
+                title="Reset to starting position"
+              >
+                ⟲ Reset
+              </button>
+              <button
+                className="edit-button flip-board-button"
+                onClick={() => {
+                  const next = orientation === 'white' ? 'black' : 'white'
+                  updateBoardOrientation(next)
+                }}
+                title="Flip board"
+                style={{
+                  backgroundColor: currentTheme.accent,
+                  color: '#ffffff'
+                }}
+              >
+                ⇅ Flip
+              </button>
+            </>
+          )}
+        </div>
       </div>
     </div>
   );
