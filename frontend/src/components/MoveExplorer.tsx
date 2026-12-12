@@ -1,7 +1,11 @@
-import React, { useEffect, useRef, useState } from 'react'
+import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { useAppState } from '../contexts/AppStateContext'
 import { INITIAL_POSITION_ID } from '../utils/appState'
 import type { PositionMove, PositionNode } from '../utils/appState'
+import {
+  logPerformanceMetric,
+  performanceMetricsEnabled
+} from '../utils/performanceMetrics'
 import './MoveExplorer.css'
 
 type MoveTagRemovalTarget = {
@@ -47,11 +51,23 @@ const MoveExplorer: React.FC = () => {
   const currentPosition = state.positions[currentPositionId]
   const currentPositionTagIds = state.positionTags[currentPositionId] || []
   const currentPositionTags = state.tags.filter(tag => currentPositionTagIds.includes(tag.id))
-  const incomingMoves = Object.values(state.positions).flatMap(position =>
-    position.moves
-      .filter(move => move.targetPositionId === currentPositionId)
-      .map(move => ({ sourcePosition: position, move }))
-  )
+  const incomingMovesByTarget = useMemo(() => {
+    const incomingByTarget = new Map<
+      string,
+      Array<{ sourcePosition: PositionNode; move: PositionMove }>
+    >()
+    if (activeView !== 'details') return incomingByTarget
+
+    for (const sourcePosition of Object.values(state.positions)) {
+      for (const move of sourcePosition.moves) {
+        const incoming = incomingByTarget.get(move.targetPositionId) || []
+        incoming.push({ sourcePosition, move })
+        incomingByTarget.set(move.targetPositionId, incoming)
+      }
+    }
+    return incomingByTarget
+  }, [activeView, state.positions])
+  const incomingMoves = incomingMovesByTarget.get(currentPositionId) || []
   useEffect(() => {
     setIsEditingComment(false)
   }, [currentPositionId])
@@ -391,15 +407,30 @@ const MoveExplorer: React.FC = () => {
     .filter(move => state.positions[move.targetPositionId])
 
   return (
-    <div
-      className="move-explorer"
-      style={{
-        width: `${dimensions.width}px`,
-        height: `${dimensions.height}px`,
-        backgroundColor: currentTheme.cardBackground,
-        color: currentTheme.foreground
+    <React.Profiler
+      id="MoveExplorer"
+      onRender={(_, phase, actualDuration, baseDuration) => {
+        if (!performanceMetricsEnabled() || activeView !== 'moves') return
+        logPerformanceMetric('move-tree-render', {
+          phase,
+          graphPositions: Object.keys(state.positions).length,
+          renderedRows: moveTreeScrollRef.current?.querySelectorAll('.pgn-tree-line').length || 0,
+          renderedMoves: moveTreeScrollRef.current?.querySelectorAll('.pgn-tree-move').length || 0,
+          collapsedBranches: state.collapsedMoveTreeNodes.length,
+          actualRenderMs: Number(actualDuration.toFixed(1)),
+          baseRenderMs: Number(baseDuration.toFixed(1))
+        })
       }}
     >
+      <div
+        className="move-explorer"
+        style={{
+          width: `${dimensions.width}px`,
+          height: `${dimensions.height}px`,
+          backgroundColor: currentTheme.cardBackground,
+          color: currentTheme.foreground
+        }}
+      >
       <div className="move-explorer-header" style={{ backgroundColor: currentTheme.headerBackground }}>
         <div className="move-explorer-tabs" role="tablist" aria-label="Move Explorer views">
           {([
@@ -746,7 +777,8 @@ const MoveExplorer: React.FC = () => {
       {!state.preferences.lockWindowResizing && (
         <div className="resize-handle" onMouseDown={handleResizeStart} title="Drag to resize" />
       )}
-    </div>
+      </div>
+    </React.Profiler>
   )
 }
 

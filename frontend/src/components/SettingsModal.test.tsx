@@ -150,7 +150,39 @@ describe('SettingsModal', () => {
     
     expect(screen.getByText('Export Settings')).toBeInTheDocument()
     expect(screen.getByText('Import Settings')).toBeInTheDocument()
+    expect(screen.getByText('Import PGN')).toBeInTheDocument()
     expect(screen.getByText('Reset to Default')).toBeInTheDocument()
+  })
+
+  it('imports PGN variations as tagged moves', async () => {
+    renderWithProvider(
+      <SettingsModal isOpen={true} onClose={mockOnClose} />
+    )
+    const input = screen.getByLabelText('Import PGN') as HTMLInputElement
+    const file = new File([
+      '[Event "Test"]\n\n1. e4 e5 (1... c5) 2. Nf3 *'
+    ], 'test-repertoire.pgn', { type: 'application/x-chess-pgn' })
+    Object.defineProperty(file, 'text', {
+      value: vi.fn().mockResolvedValue(
+        '[Event "Test"]\n\n1. e4 e5 (1... c5) 2. Nf3 *'
+      )
+    })
+
+    fireEvent.change(input, { target: { files: [file] } })
+
+    await waitFor(() => {
+      expect(screen.getByText(/Imported 4 moves \(4 new positions\) as "test-repertoire"/))
+        .toBeInTheDocument()
+    })
+    const savedState = JSON.parse(localStorage.getItem('calicoChessGraphState')!) as {
+      positions: Record<string, { fen: string }>
+      moveTags: Record<string, Record<string, string[]>>
+    }
+    expect(Object.values(savedState.positions).some(position =>
+      position.fen.startsWith('rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq')
+    )).toBe(true)
+    expect(Object.values(savedState.moveTags).flatMap(moves => Object.values(moves).flat()))
+      .toHaveLength(4)
   })
 
   it('resets settings with confirmation', async () => {

@@ -1,6 +1,8 @@
 import { createContext, useContext, useState, useEffect } from 'react'
 import type { ReactNode } from 'react'
 import type { AppState, PositionTag, Theme } from '../utils/appState'
+import { importPgnIntoState } from '../utils/pgnImport'
+import type { PgnImportResult } from '../utils/pgnImport'
 import { gradePositionReview } from '../utils/study'
 import { 
   loadState, 
@@ -12,9 +14,6 @@ import {
   THEMES,
   INITIAL_POSITION_ID,
   positionIdFromFen,
-  updateSwapBoardExplorer as persistUpdateSwap
-  ,
-  updateLockWindowResizing as persistUpdateLock
 } from '../utils/appState'
 
 interface AppStateContextType {
@@ -40,6 +39,7 @@ interface AppStateContextType {
   navigateToPosition: (positionId: string) => void
   exportAppState: () => void
   importAppState: () => Promise<void>
+  importPgn: (pgn: string, sourceName: string) => PgnImportResult
   resetAppState: () => void
 }
 
@@ -109,8 +109,6 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   }
 
   const updateSwapBoardExplorer = (swap: boolean) => {
-    // Persist via helper so localStorage is kept in sync
-    persistUpdateSwap(swap)
     setState(prev => ({
       ...prev,
       preferences: {
@@ -121,8 +119,6 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   }
 
   const updateLockWindowResizing = (locked: boolean) => {
-    // Persist via helper so localStorage is kept in sync
-    persistUpdateLock(locked)
     setState(prev => ({
       ...prev,
       preferences: {
@@ -159,6 +155,12 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   const importAppState = async () => {
     const newState = await importState()
     setState(newState)
+  }
+
+  const importPgn = (pgn: string, sourceName: string): PgnImportResult => {
+    const result = importPgnIntoState(state, pgn, sourceName)
+    setState(result.state)
+    return result
   }
 
   const resetAppState = () => {
@@ -402,6 +404,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
         navigateToPosition,
         exportAppState,
         importAppState,
+        importPgn,
         resetAppState
       }}
     >

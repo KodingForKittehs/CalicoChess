@@ -1,3 +1,9 @@
+import { compressToBase64, decompressFromBase64 } from 'lz-string'
+import {
+  logPerformanceMetric,
+  performanceMetricsEnabled
+} from './performanceMetrics'
+
 /**
  * Application State Management
  * Handles persistence, import, and export of user settings and the position graph
@@ -162,6 +168,9 @@ export const DEFAULT_STATE: AppState = {
 }
 
 const STORAGE_KEY = 'calicoChessGraphState'
+const COMPRESSED_STATE_PREFIX = 'lz:'
+const COMPRESSION_THRESHOLD = 1024 * 1024
+export const LARGE_GRAPH_POSITION_THRESHOLD = 1000
 
 function pickAppStateFields(state: AppState): AppState {
   const picked = { ...state }
@@ -176,15 +185,24 @@ function pickAppStateFields(state: AppState): AppState {
  */
 export function loadState(): AppState {
   try {
+    const collectMetrics = performanceMetricsEnabled()
+    const startedAt = collectMetrics ? performance.now() : 0
     const stored = localStorage.getItem(STORAGE_KEY)
+    const readAt = collectMetrics ? performance.now() : 0
     if (stored) {
-      const parsed = pickAppStateFields(JSON.parse(stored) as AppState)
+      const serialized = stored.startsWith(COMPRESSED_STATE_PREFIX)
+        ? decompressFromBase64(stored.slice(COMPRESSED_STATE_PREFIX.length))
+        : stored
+      const decodedAt = collectMetrics ? performance.now() : 0
+      if (serialized === null) throw new Error('Failed to decompress stored state')
+      const parsed = pickAppStateFields(JSON.parse(serialized) as AppState)
+      const parsedAt = collectMetrics ? performance.now() : 0
       const positions = {
         ...DEFAULT_STATE.positions,
         ...parsed.positions
       }
       // Validate and merge with defaults to handle version changes
-      return {
+      const loadedState: AppState = {
         ...DEFAULT_STATE,
         ...parsed,
         preferences: {
@@ -198,6 +216,31 @@ export function loadState(): AppState {
         reviewSchedule: parsed.reviewSchedule || {},
         currentPositionId: positions[parsed.currentPositionId] ? parsed.currentPositionId : INITIAL_POSITION_ID
       }
+      if (
+        Object.keys(positions).length > LARGE_GRAPH_POSITION_THRESHOLD &&
+        loadedState.collapsedMoveTreeNodes.length === 0
+      ) {
+        loadedState.collapsedMoveTreeNodes = Object.entries(positions)
+          .filter(([positionId, position]) =>
+            position.moves.length > 1 &&
+            position.moves.some(move => loadedState.moveTags[positionId]?.[move.uci]?.length)
+          )
+          .map(([positionId]) => positionId)
+      }
+      if (collectMetrics) {
+        const completedAt = performance.now()
+        logPerformanceMetric('state-load', {
+          positions: Object.keys(positions).length,
+          storedCharacters: stored.length,
+          compressed: stored.startsWith(COMPRESSED_STATE_PREFIX),
+          storageReadMs: Number((readAt - startedAt).toFixed(1)),
+          decodeMs: Number((decodedAt - readAt).toFixed(1)),
+          parseMs: Number((parsedAt - decodedAt).toFixed(1)),
+          mergeMs: Number((completedAt - parsedAt).toFixed(1)),
+          totalMs: Number((completedAt - startedAt).toFixed(1))
+        })
+      }
+      return loadedState
     }
   } catch (error) {
     console.error('Failed to load state from localStorage:', error)
@@ -210,11 +253,33 @@ export function loadState(): AppState {
  */
 export function saveState(state: AppState): void {
   try {
+    const collectMetrics = performanceMetricsEnabled()
+    const startedAt = collectMetrics ? performance.now() : 0
     const stateToSave = {
       ...state,
       lastModified: new Date().toISOString()
     }
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(stateToSave, null, 2))
+    const serialized = JSON.stringify(stateToSave)
+    const serializedAt = collectMetrics ? performance.now() : 0
+    const isCompressed = serialized.length > COMPRESSION_THRESHOLD
+    const stored = isCompressed
+      ? `${COMPRESSED_STATE_PREFIX}${compressToBase64(serialized)}`
+      : JSON.stringify(stateToSave, null, 2)
+    const encodedAt = collectMetrics ? performance.now() : 0
+    localStorage.setItem(STORAGE_KEY, stored)
+    if (collectMetrics) {
+      const savedAt = performance.now()
+      logPerformanceMetric('state-save', {
+        positions: Object.keys(state.positions).length,
+        serializedCharacters: serialized.length,
+        storedCharacters: stored.length,
+        compressed: isCompressed,
+        serializationMs: Number((serializedAt - startedAt).toFixed(1)),
+        encodingMs: Number((encodedAt - serializedAt).toFixed(1)),
+        storageWriteMs: Number((savedAt - encodedAt).toFixed(1)),
+        totalMs: Number((savedAt - startedAt).toFixed(1))
+      })
+    }
   } catch (error) {
     console.error('Failed to save state to localStorage:', error)
     throw new Error('Failed to save state')

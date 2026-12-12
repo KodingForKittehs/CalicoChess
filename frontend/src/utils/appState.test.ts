@@ -85,6 +85,57 @@ describe('appState utility', () => {
     expect(saved.positions[INITIAL_POSITION_ID]).toBeDefined()
   })
 
+  it('compresses large saved graphs and loads them transparently', () => {
+    const positions = Object.fromEntries(Array.from({ length: 12000 }, (_, index) => {
+      const id = `position-${index}`
+      return [id, { id, fen: INITIAL_POSITION_FEN, moves: [] }]
+    }))
+    const largeState = { ...DEFAULT_STATE, positions }
+
+    saveState(largeState)
+
+    const stored = localStorage.getItem('calicoChessGraphState')!
+    expect(stored.startsWith('lz:')).toBe(true)
+    expect(stored.length).toBeLessThan(JSON.stringify(largeState).length)
+    expect(loadState().positions['position-11999']).toEqual({
+      id: 'position-11999',
+      fen: INITIAL_POSITION_FEN,
+      moves: []
+    })
+  })
+
+  it('collapses tagged branches when loading an existing large graph', () => {
+    const root = {
+      ...DEFAULT_STATE.positions[INITIAL_POSITION_ID],
+      moves: [
+        { san: 'e4', uci: 'e2e4', targetPositionId: 'after-e4' },
+        { san: 'd4', uci: 'd2d4', targetPositionId: 'after-d4' }
+      ]
+    }
+    const positions = Object.fromEntries(Array.from({ length: 1000 }, (_, index) => {
+      const id = `unrelated-${index}`
+      return [id, { id, fen: INITIAL_POSITION_FEN, moves: [] }]
+    }))
+    localStorage.setItem('calicoChessGraphState', JSON.stringify({
+      ...DEFAULT_STATE,
+      positions: { ...positions, [INITIAL_POSITION_ID]: root },
+      tags: [{
+        id: 'repertoire',
+        name: 'Repertoire',
+        createdAt: '2026-01-01T00:00:00.000Z',
+        updatedAt: '2026-01-01T00:00:00.000Z'
+      }],
+      moveTags: {
+        [INITIAL_POSITION_ID]: {
+          'e2e4': ['repertoire'],
+          'd2d4': ['repertoire']
+        }
+      }
+    }))
+
+    expect(loadState().collapsedMoveTreeNodes).toContain(INITIAL_POSITION_ID)
+  })
+
   it('updates preferences without replacing other values', () => {
     updatePreferences({ lightSquareColor: '#123456' })
     updatePreferences({ darkSquareColor: '#abcdef' })

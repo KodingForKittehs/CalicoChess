@@ -36,6 +36,26 @@ function graphState(currentPositionId = afterE4) {
 }
 
 describe('MoveExplorer', () => {
+  it('logs tree render metrics when performance logging is enabled', () => {
+    const consoleInfo = vi.spyOn(console, 'info').mockImplementation(() => {})
+    window.history.replaceState(null, '', '/?calicoPerf=1')
+
+    try {
+      renderWithProvider(<MoveExplorer />, graphState())
+
+      expect(consoleInfo).toHaveBeenCalledWith(
+        '[CalicoChess performance] move-tree-render',
+        expect.objectContaining({
+          graphPositions: 3,
+          renderedMoves: 3
+        })
+      )
+    } finally {
+      consoleInfo.mockRestore()
+      window.history.replaceState(null, '', '/')
+    }
+  })
+
   it('renders compact move sequences and stops when a line loops to an earlier position', () => {
     renderWithProvider(<MoveExplorer />, graphState())
 

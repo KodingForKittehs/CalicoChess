@@ -37,7 +37,9 @@ A `PositionNode` stores its FEN, optional position comment/evaluation, and outgo
 
 ## Persistence
 
-The browser stores this model under `calicoChessGraphState`; preferences and app data remain client-side. Collapsed Move Tree branch positions are included in browser persistence and state export/import. The current schema starts fresh under this key rather than migrating the previous `calicoChessState` repertoire format. State export/import uses the same graph-oriented app-state shape.
+The browser stores this model under `calicoChessGraphState`; preferences and app data remain client-side. Large states are compressed transparently in localStorage and are decompressed when loaded; uncompressed state values remain readable for backwards compatibility. Collapsed Move Tree branch positions are included in browser persistence and state export/import. The current schema starts fresh under this key rather than migrating the previous `calicoChessState` repertoire format. State export/import uses the same graph-oriented app-state shape.
+
+PGN import adds its legal moves and resulting positions to the shared graph without replacing existing data. Imported moves receive a tag named from the PGN filename, allowing the repertoire to be identified in the Move Tree and selected for study; repeated positions and moves reuse existing graph entries. Branches in large graphs start collapsed in the Move Tree for responsiveness. A game starting from a custom FEN is accepted only when that position is already in the graph, since the Move Tree is rooted at the standard starting position.
 
 ## Implementation map
 

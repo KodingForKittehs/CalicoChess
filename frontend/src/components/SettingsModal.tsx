@@ -12,7 +12,7 @@ function SettingsModal({
   isOpen,
   onClose
 }: SettingsModalProps) {
-  const { state, currentTheme, updateLightSquareColor, updateDarkSquareColor, updateTheme, exportAppState, importAppState, resetAppState, updateSwapBoardExplorer, updateLockWindowResizing } = useAppState()
+  const { state, currentTheme, updateLightSquareColor, updateDarkSquareColor, updateTheme, exportAppState, importAppState, importPgn, resetAppState, updateSwapBoardExplorer, updateLockWindowResizing } = useAppState()
   const [message, setMessage] = useState<{ text: string; type: 'success' | 'error' } | null>(null)
 
   if (!isOpen) return null
@@ -54,6 +54,26 @@ function SettingsModal({
       if (error instanceof Error && error.message !== 'Import cancelled') {
         showMessage(`Failed to import state: ${error.message}`, 'error')
       }
+    }
+  }
+
+  const handlePgnFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0]
+    if (!file) return
+
+    try {
+      const result = importPgn(await file.text(), file.name)
+      showMessage(
+        `Imported ${result.movesAdded} moves (${result.positionsAdded} new positions) as "${result.tagName}".`,
+        'success'
+      )
+    } catch (error) {
+      showMessage(
+        `Failed to import PGN: ${error instanceof Error ? error.message : 'Unknown error'}`,
+        'error'
+      )
+    } finally {
+      event.target.value = ''
     }
   }
 
@@ -251,12 +271,26 @@ function SettingsModal({
               >
                 Import Settings
               </button>
+              <label
+                className="state-button import"
+                htmlFor="pgn-file-import"
+                style={{ backgroundColor: currentTheme.accent }}
+              >
+                Import PGN
+              </label>
+              <input
+                id="pgn-file-import"
+                className="visually-hidden"
+                type="file"
+                accept=".pgn,application/x-chess-pgn"
+                onChange={handlePgnFileChange}
+              />
               <button className="state-button reset" onClick={handleReset}>
                 Reset to Default
               </button>
             </div>
             <p className="state-info">
-              Export your preferences, positions, and tags as a JSON file, or import a previously saved state.
+              Export your preferences, positions, and tags as a JSON file, import a saved state, or add positions from a PGN file.
             </p>
           </div>
 

@@ -1,5 +1,9 @@
 # Project documentation
 
+## Performance diagnostics
+
+Append `?calicoPerf=1` to the app URL and reload to enable performance metrics in the browser console. The `[CalicoChess performance]` entries report state load and save timings, Move Tree render duration and rendered item counts, and PGN import duration and graph counts. Import metrics are logged when a PGN is imported; diagnostics are otherwise silent when the query parameter is absent.
+
 Use these documents as durable project context when changing CalicoChess:
 
 - [Data model spec](./specs/data-model.md): current position graph, tag relationships, identity rules, and persistence behavior.
