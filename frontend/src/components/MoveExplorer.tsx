@@ -541,7 +541,9 @@ const MoveExplorer: React.FC = () => {
           <button
             type="button"
             className="move-tree-action"
-            style={{ color: currentTheme.accent }}
+            style={{
+              color: state.preferences.theme === 'calico' ? currentTheme.foreground : currentTheme.accent
+            }}
             onClick={collapseMoveTreeExceptCurrentPosition}
           >
             Collapse other branches

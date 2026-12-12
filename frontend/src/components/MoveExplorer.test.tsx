@@ -200,6 +200,7 @@ describe('MoveExplorer', () => {
     renderWithProvider(<MoveExplorer />, state)
     const collapseOtherBranches = screen.getByRole('button', { name: 'Collapse other branches' })
     expect(collapseOtherBranches.closest('.move-explorer-header')).toHaveClass('move-explorer-header')
+    expect(collapseOtherBranches).toHaveStyle({ color: '#2c1810' })
     fireEvent.click(collapseOtherBranches)
 
     expect(screen.getByRole('button', { name: /Move e5/ })).toBeInTheDocument()
