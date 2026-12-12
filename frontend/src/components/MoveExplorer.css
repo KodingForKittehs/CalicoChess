@@ -362,30 +362,48 @@
   cursor: pointer;
 }
 
-.fen-navigation-dialog-form {
+.fen-navigation-inline-form {
   display: flex;
-  flex-direction: column;
-  gap: 8px;
+  flex: 1 1 220px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
 }
 
-.fen-navigation-dialog-form input {
+.fen-navigation-inline-form input {
   box-sizing: border-box;
-  width: 100%;
-  padding: 8px;
-  border: 1px solid rgba(0, 0, 0, 0.25);
+  flex: 1 1 220px;
+  min-width: 0;
+  padding: 6px 8px;
+  border: 1px solid rgba(127, 127, 127, 0.6);
   border-radius: 4px;
-  background: rgba(0, 0, 0, 0.05);
+  background: transparent;
   color: inherit;
-  font: inherit;
+  font: 12px 'Courier New', monospace;
 }
 
-.fen-navigation-dialog-form [role='status'] {
+.fen-navigation-inline-form button {
+  padding: 5px 8px;
+  border: 0;
+  border-radius: 4px;
+  color: #ffffff;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.fen-navigation-inline-form button + button {
+  background: #666666;
+}
+
+.fen-navigation-inline-form [role='status'] {
+  flex-basis: 100%;
   font-size: 0.9em;
 }
 
 .fen-navigation-trigger:focus-visible,
-.fen-navigation-dialog-form input:focus-visible,
-.fen-navigation-dialog-form button:focus-visible {
+.fen-navigation-inline-form input:focus-visible,
+.fen-navigation-inline-form button:focus-visible {
   outline: 2px solid currentColor;
   outline-offset: 2px;
 }

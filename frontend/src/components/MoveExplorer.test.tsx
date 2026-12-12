@@ -109,6 +109,10 @@ describe('MoveExplorer', () => {
     expect(fenTrigger.closest('.move-explorer-header')).not.toBeInTheDocument()
     fireEvent.click(fenTrigger)
     const fenInput = screen.getByRole('textbox', { name: 'FEN' })
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(fenInput).toHaveFocus()
+    expect(fenInput).toHaveProperty('selectionStart', 0)
+    expect(fenInput).toHaveProperty('selectionEnd', (fenInput as HTMLInputElement).value.length)
     expect(fenInput).toHaveValue(
       'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'
     )
@@ -121,7 +125,6 @@ describe('MoveExplorer', () => {
 
     expect(JSON.parse(localStorage.getItem('calicoChessGraphState') || '{}').currentPositionId)
       .toBe(afterE4)
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: /Current position FEN:/ }))
       .toHaveTextContent('rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1')
   })
@@ -142,6 +145,11 @@ describe('MoveExplorer', () => {
     expect(screen.getByRole('status')).toHaveTextContent('No position in the move tree matches that FEN.')
     expect(JSON.parse(localStorage.getItem('calicoChessGraphState') || '{}').currentPositionId)
       .toBe(INITIAL_POSITION_ID)
+
+    fireEvent.keyDown(fenInput, { key: 'Escape' })
+    expect(screen.queryByRole('textbox', { name: 'FEN' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Current position FEN:/ }))
+      .toHaveTextContent('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1')
   })
 
   it('previews position comments and opens the destination position details', () => {

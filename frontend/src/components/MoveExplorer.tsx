@@ -44,7 +44,7 @@ const MoveExplorer: React.FC = () => {
   const [copyFenStatus, setCopyFenStatus] = useState<'copied' | 'error' | null>(null)
   const [fenSearch, setFenSearch] = useState('')
   const [fenSearchStatus, setFenSearchStatus] = useState<string | null>(null)
-  const [isFenDialogOpen, setIsFenDialogOpen] = useState(false)
+  const [isFenEditing, setIsFenEditing] = useState(false)
   const [draggedMoveUci, setDraggedMoveUci] = useState<string | null>(null)
   const [previewMoves, setPreviewMoves] = useState<PositionMove[] | null>(null)
   const {
@@ -244,7 +244,7 @@ const MoveExplorer: React.FC = () => {
     }
 
     navigateToPosition(targetPositionId)
-    setIsFenDialogOpen(false)
+    setIsFenEditing(false)
   }
 
   const handleMoveDragStart = (
@@ -689,20 +689,53 @@ const MoveExplorer: React.FC = () => {
 
       {activeView === 'moves' && (
         <div className="move-tree-header" style={{ backgroundColor: currentTheme.headerBackground }}>
-          <button
-            type="button"
-            className="fen-navigation-trigger"
-            aria-label={`Current position FEN: ${currentPosition?.fen || ''}. Click to change or navigate.`}
-            aria-haspopup="dialog"
-            title={currentPosition?.fen || 'Current position FEN'}
-            onClick={() => {
-              setFenSearch(currentPosition?.fen || '')
-              setFenSearchStatus(null)
-              setIsFenDialogOpen(true)
-            }}
-          >
-            {currentPosition?.fen || ''}
-          </button>
+          {isFenEditing ? (
+            <form
+              className="fen-navigation-inline-form"
+              onSubmit={handleFenSearch}
+              onKeyDown={event => {
+                if (event.key === 'Escape') {
+                  event.preventDefault()
+                  setIsFenEditing(false)
+                }
+              }}
+            >
+              <input
+                id="fen-navigation-input"
+                type="text"
+                aria-label="FEN"
+                autoFocus
+                onFocus={event => event.currentTarget.select()}
+                value={fenSearch}
+                onChange={event => {
+                  setFenSearch(event.target.value)
+                  setFenSearchStatus(null)
+                }}
+                placeholder="Paste a FEN"
+              />
+              <button type="submit" style={{ backgroundColor: currentTheme.accent }}>
+                Go to position
+              </button>
+              <button type="button" onClick={() => setIsFenEditing(false)}>
+                Cancel
+              </button>
+              {fenSearchStatus && <span role="status">{fenSearchStatus}</span>}
+            </form>
+          ) : (
+            <button
+              type="button"
+              className="fen-navigation-trigger"
+              aria-label={`Current position FEN: ${currentPosition?.fen || ''}. Click to change or navigate.`}
+              title={currentPosition?.fen || 'Current position FEN'}
+              onClick={() => {
+                setFenSearch(currentPosition?.fen || '')
+                setFenSearchStatus(null)
+                setIsFenEditing(true)
+              }}
+            >
+              {currentPosition?.fen || ''}
+            </button>
+          )}
           {rootMoves.length > 0 && (
             <button
               type="button"
@@ -1017,65 +1050,6 @@ const MoveExplorer: React.FC = () => {
                 <button type="button" onClick={saveTags}>Save tags</button>
                 <button type="button" onClick={() => setTagEditorTarget(null)}>Cancel</button>
               </div>
-            </div>
-          </section>
-        </div>
-      )}
-
-      {isFenDialogOpen && (
-        <div
-          className="position-tag-editor-overlay"
-          onClick={event => {
-            if (event.target === event.currentTarget) setIsFenDialogOpen(false)
-          }}
-        >
-          <section
-            className="position-tag-editor"
-            style={{ backgroundColor: currentTheme.cardBackground, color: currentTheme.foreground }}
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="fen-navigation-title"
-            onKeyDown={event => {
-              if (event.key === 'Escape') setIsFenDialogOpen(false)
-            }}
-          >
-            <header
-              className="position-tag-editor-header"
-              style={{ backgroundColor: currentTheme.headerBackground }}
-            >
-              <h2 id="fen-navigation-title">Navigate to Position</h2>
-              <button
-                type="button"
-                onClick={() => setIsFenDialogOpen(false)}
-                aria-label="Close FEN navigation"
-              >
-                ×
-              </button>
-            </header>
-            <div className="position-tag-editor-content">
-              <form className="fen-navigation-dialog-form" onSubmit={handleFenSearch}>
-                <label htmlFor="fen-navigation-input">FEN</label>
-                <input
-                  id="fen-navigation-input"
-                  type="text"
-                  autoFocus
-                  value={fenSearch}
-                  onChange={event => {
-                    setFenSearch(event.target.value)
-                    setFenSearchStatus(null)
-                  }}
-                  placeholder="Paste a FEN"
-                />
-                {fenSearchStatus && <span role="status">{fenSearchStatus}</span>}
-                <div className="position-tag-editor-actions">
-                  <button type="submit" style={{ backgroundColor: currentTheme.accent }}>
-                    Go to position
-                  </button>
-                  <button type="button" onClick={() => setIsFenDialogOpen(false)}>
-                    Cancel
-                  </button>
-                </div>
-              </form>
             </div>
           </section>
         </div>
