@@ -11,8 +11,15 @@ vi.mock('../utils/moveSound', () => ({
 }))
 
 vi.mock('./Chessboard', () => ({
-  default: ({ onTrainingMove }: { onTrainingMove: (uci: string) => void }) => (
+  default: ({
+    onTrainingMove,
+    lastMoveUci
+  }: {
+    onTrainingMove: (uci: string) => void
+    lastMoveUci?: string
+  }) => (
     <>
+      <div data-testid="last-move-uci">{lastMoveUci}</div>
       <button onClick={() => onTrainingMove('e2e4')}>Submit recorded move</button>
       <button onClick={() => onTrainingMove('d2d4')}>Submit alternate recorded move</button>
       <button onClick={() => onTrainingMove('e2e3')}>Submit unrecorded move</button>
@@ -83,6 +90,7 @@ describe('StudyMode', () => {
     rerender(<StudyMode isOpen={false} isActive onStart={onStart} onEnd={onEnd} onClose={onClose} />)
     expect(screen.getByText('Studying: White')).toBeInTheDocument()
     expect(screen.getByText('1 position remaining to be studied')).toBeInTheDocument()
+    expect(screen.getByTestId('last-move-uci')).toHaveTextContent('')
     fireEvent.click(screen.getByText('Submit recorded move'))
     expect(screen.getByRole('status')).toHaveTextContent('Correct!')
     expect(screen.getByText('0 positions remaining to be studied')).toBeInTheDocument()
@@ -96,6 +104,36 @@ describe('StudyMode', () => {
       const state = JSON.parse(localStorage.getItem('calicoChessGraphState') || '{}')
       expect(state.reviewSchedule[positionId]).toMatchObject({ successes: 1, failures: 0 })
     })
+
+  })
+
+  it('shows the move leading to a studied position', () => {
+    const state = makeState()
+    state.positions = {
+      ...state.positions,
+      [INITIAL_POSITION_ID]: {
+        ...state.positions[INITIAL_POSITION_ID],
+        moves: [{ san: 'e4', uci: 'e2e4', targetPositionId: positionId }]
+      },
+      'alternate-source': {
+        id: 'alternate-source',
+        fen: position.fen,
+        moves: [{ san: 'd4', uci: 'd2d4', targetPositionId: positionId }]
+      }
+    }
+    const onStart = vi.fn()
+    const view = renderWithProvider(
+      <StudyMode isOpen isActive={false} onStart={onStart} onEnd={vi.fn()} onClose={vi.fn()} />,
+      state
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'White' }))
+    fireEvent.click(screen.getByText('Start study'))
+    view.rerender(
+      <StudyMode isOpen={false} isActive onStart={onStart} onEnd={vi.fn()} onClose={vi.fn()} />
+    )
+
+    expect(screen.getByTestId('last-move-uci')).toHaveTextContent('e2e4')
   })
 
   it('reports misses and due dates, and handles empty tag selection', () => {

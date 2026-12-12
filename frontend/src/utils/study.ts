@@ -1,8 +1,33 @@
-import type { AppState, PositionReview } from "./appState"
+import { INITIAL_POSITION_ID, type AppState, type PositionMove, type PositionReview } from "./appState"
 
 const DAY_IN_MILLISECONDS = 24 * 60 * 60 * 1000
 const INITIAL_EASE_FACTOR = 2.5
 const MINIMUM_EASE_FACTOR = 1.3
+
+export function getLastMoveToPosition(state: AppState, positionId: string): PositionMove | null {
+  const findMove = (sourcePositionId: string, visited: Set<string>): PositionMove | null => {
+    if (visited.has(sourcePositionId)) return null
+    visited.add(sourcePositionId)
+
+    for (const move of state.positions[sourcePositionId]?.moves || []) {
+      if (!state.positions[move.targetPositionId]) continue
+      if (move.targetPositionId === positionId) return move
+      const nextMove = findMove(move.targetPositionId, visited)
+      if (nextMove) return nextMove
+    }
+
+    return null
+  }
+
+  const moveOnRootPath = positionId === INITIAL_POSITION_ID
+    ? null
+    : findMove(INITIAL_POSITION_ID, new Set())
+  if (moveOnRootPath) return moveOnRootPath
+
+  return Object.values(state.positions)
+    .flatMap(position => position.moves)
+    .find(move => move.targetPositionId === positionId) || null
+}
 
 function getSelectedStudyTags(state: AppState, selectedTagIds: string[]): Set<string> {
   const studyTagIds = new Set(

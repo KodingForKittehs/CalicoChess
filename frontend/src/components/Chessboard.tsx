@@ -29,6 +29,7 @@ interface ChessboardProps {
   boardSize?: number;
   onBoardSizeChange?: (size: number) => void;
   trainingMode?: boolean;
+  lastMoveUci?: string;
   onTrainingMove?: (uci: string) => void;
 }
 
@@ -38,6 +39,7 @@ const Chessboard: React.FC<ChessboardProps> = ({
   boardSize = 560,
   onBoardSizeChange,
   trainingMode = false,
+  lastMoveUci,
   onTrainingMove
 }) => {
   const { state, currentTheme, addMove, navigateToPosition, updateBoardOrientation } = useAppState();
@@ -139,6 +141,11 @@ const Chessboard: React.FC<ChessboardProps> = ({
   }
 
   const squareStyles: Record<string, React.CSSProperties> = {};
+  if (lastMoveUci && isSquare(lastMoveUci.slice(0, 2)) && isSquare(lastMoveUci.slice(2, 4))) {
+    const lastMoveStyle = { backgroundColor: 'rgba(255, 215, 0, 0.45)' };
+    squareStyles[lastMoveUci.slice(0, 2)] = lastMoveStyle;
+    squareStyles[lastMoveUci.slice(2, 4)] = lastMoveStyle;
+  }
   if (selectedSquare && currentPosition) {
     squareStyles[selectedSquare] = { backgroundColor: 'rgba(255, 215, 0, 0.55)' };
     const game = new Chess(currentPosition.fen);

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useAppState } from '../contexts/AppStateContext'
 import {
   getDueStudyPositionIds,
+  getLastMoveToPosition,
   getNextStudyDueAt,
   getStudyMoves,
   isPositionIncludedInStudy
@@ -89,6 +90,7 @@ function StudyMode({ isOpen, isActive, onStart, onEnd, onClose }: StudyModeProps
             boardSize={state.preferences.boardSize}
             onBoardSizeChange={updateBoardSize}
             trainingMode
+            lastMoveUci={getLastMoveToPosition(state, position.id)?.uci}
             onTrainingMove={handleMove}
           />
         )}

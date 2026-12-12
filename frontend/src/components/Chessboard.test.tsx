@@ -125,6 +125,14 @@ describe('Chessboard', () => {
     expect(screen.queryByTitle('Flip board')).not.toBeInTheDocument()
   })
 
+  it('highlights the origin and destination squares of the last study move', () => {
+    renderWithProvider(<Chessboard trainingMode lastMoveUci="e2e4" />)
+
+    expect(screen.getByTestId('square-e2')).toHaveAttribute('data-highlighted', 'true')
+    expect(screen.getByTestId('square-e4')).toHaveAttribute('data-highlighted', 'true')
+    expect(screen.getByTestId('square-d2')).toHaveAttribute('data-highlighted', 'false')
+  })
+
   it("shows the board from Black's point of view when Black is to move in study", () => {
     const blackToMovePositionId = 'black-to-move'
     renderWithProvider(<Chessboard trainingMode />, {
