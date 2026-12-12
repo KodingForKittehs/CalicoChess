@@ -10,6 +10,12 @@ describe('App', () => {
     expect(screen.getByText('Study Positions')).toBeInTheDocument()
   })
 
+  it('renders a descriptive introduction for search engines and visitors', () => {
+    renderWithProvider(<App />)
+    expect(screen.getByRole('heading', { name: 'Study and organize chess positions' })).toBeInTheDocument()
+    expect(screen.getByText(/chess position study tool/)).toBeInTheDocument()
+  })
+
   it('renders Menu component', () => {
     renderWithProvider(<App />)
     expect(screen.getByText('Manage Tags')).toBeInTheDocument()
