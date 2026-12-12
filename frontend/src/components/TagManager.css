@@ -11,6 +11,40 @@
   z-index: 1000;
 }
 
+.tag-delete-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1001;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background-color: rgba(0, 0, 0, 0.7);
+}
+
+.tag-delete-dialog {
+  width: 100%;
+  max-width: 420px;
+  padding: 24px;
+  border-radius: 8px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+}
+
+.tag-delete-dialog h2 {
+  margin: 0 0 12px;
+}
+
+.tag-delete-dialog p {
+  margin: 0 0 24px;
+  line-height: 1.5;
+}
+
+.tag-delete-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
 .tag-manager {
   width: 90%;
   max-width: 700px;

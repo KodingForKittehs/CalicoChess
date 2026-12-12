@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest'
-import { screen, fireEvent, waitFor } from '@testing-library/react'
+import { screen, fireEvent, waitFor, within } from '@testing-library/react'
 import TagManager from './TagManager'
 import { renderWithProvider } from '../test/testUtils'
 
@@ -9,8 +9,7 @@ describe('TagManager', () => {
     expect(container.firstChild).toBeNull()
   })
 
-  it('creates, renames, and deletes tags', async () => {
-    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true)
+  it('creates, renames, and deletes tags after confirmation', async () => {
     renderWithProvider(<TagManager isOpen onClose={vi.fn()} />)
 
     expect(screen.getByText('No tags yet. Create one above!')).toBeInTheDocument()
@@ -24,18 +23,21 @@ describe('TagManager', () => {
     expect(await screen.findByText('Sicilian')).toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
+    const dialog = screen.getByRole('alertdialog', { name: 'Delete tag?' })
+    expect(dialog).toBeInTheDocument()
+    expect(screen.getByText('Are you sure you want to delete "Sicilian"?')).toBeInTheDocument()
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Delete' }))
     await waitFor(() => expect(screen.queryByText('Sicilian')).not.toBeInTheDocument())
-    confirmSpy.mockRestore()
   })
 
-  it('cancels tag deletion when confirmation is declined', () => {
-    vi.spyOn(window, 'confirm').mockReturnValue(false)
+  it('cancels tag deletion from the custom confirmation dialog', () => {
     renderWithProvider(<TagManager isOpen onClose={vi.fn()} />, {
       tags: [{ id: 'tag-1', name: 'Opening', createdAt: '', updatedAt: '' }]
     })
     fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
     expect(screen.getByText('Opening')).toBeInTheDocument()
-    vi.restoreAllMocks()
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
   })
 
   it('updates study and Move Tree properties for a tag', async () => {
