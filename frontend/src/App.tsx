@@ -101,7 +101,7 @@ function App() {
         <div style={{textAlign: 'center', marginTop: '12px', fontSize: '0.8rem', opacity: 0.8}}>
           Version {versionFile.version}
         </div>
-        <section className="seo-intro" aria-labelledby="seo-intro-title">
+        <section className="visually-hidden" aria-labelledby="seo-intro-title">
           <h1 id="seo-intro-title">Study and organize chess positions</h1>
           <p>
             Calico Chess is a chess position study tool for saving positions and

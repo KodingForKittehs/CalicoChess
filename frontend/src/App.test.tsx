@@ -10,9 +10,13 @@ describe('App', () => {
     expect(screen.getByText('Study Positions')).toBeInTheDocument()
   })
 
-  it('renders a descriptive introduction for search engines and visitors', () => {
-    renderWithProvider(<App />)
-    expect(screen.getByRole('heading', { name: 'Study and organize chess positions' })).toBeInTheDocument()
+  it('renders a visually hidden descriptive introduction', () => {
+    const { container } = renderWithProvider(<App />)
+    expect(container.querySelector('.visually-hidden')).toBeInTheDocument()
+    expect(screen.getByRole('heading', {
+      name: 'Study and organize chess positions',
+      hidden: true
+    })).toBeInTheDocument()
     expect(screen.getByText(/chess position study tool/)).toBeInTheDocument()
   })
 
