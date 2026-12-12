@@ -69,6 +69,22 @@ describe('MoveExplorer', () => {
     expect(screen.getByText('(cycle)')).toBeInTheDocument()
   })
 
+  it('previews position comments and opens the destination position details', () => {
+    const state = graphState(INITIAL_POSITION_ID)
+    state.positions[afterE4].comment = 'A useful note'
+    renderWithProvider(<MoveExplorer />, state)
+
+    const commentButton = screen.getByRole('button', { name: 'View comment for position after e4' })
+    expect(commentButton).toHaveAttribute('title', 'A useful note')
+    expect(screen.queryByRole('button', { name: 'View comment for position after e5' }))
+      .not.toBeInTheDocument()
+
+    fireEvent.click(commentButton)
+
+    expect(screen.getByRole('tab', { name: 'Details' })).toHaveAttribute('aria-selected', 'true')
+    expect(screen.getByText('A useful note')).toBeInTheDocument()
+  })
+
   it('links transpositions to the existing occurrence instead of duplicating continuations', () => {
     const state = graphState(INITIAL_POSITION_ID)
     state.positions[INITIAL_POSITION_ID].moves = [
