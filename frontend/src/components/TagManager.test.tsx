@@ -9,6 +9,17 @@ describe('TagManager', () => {
     expect(container.firstChild).toBeNull()
   })
 
+  it('closes on an outside click but not a click inside the dialog', () => {
+    const onClose = vi.fn()
+    const { container } = renderWithProvider(<TagManager isOpen onClose={onClose} />)
+
+    fireEvent.click(container.querySelector('.tag-manager')!)
+    expect(onClose).not.toHaveBeenCalled()
+
+    fireEvent.click(container.querySelector('.tag-manager-overlay')!)
+    expect(onClose).toHaveBeenCalledOnce()
+  })
+
   it('creates, renames, and deletes tags after confirmation', async () => {
     renderWithProvider(<TagManager isOpen onClose={vi.fn()} />)
 

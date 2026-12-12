@@ -69,6 +69,19 @@ describe('StudyMode', () => {
     expect(screen.queryByRole('button', { name: 'Reference' })).not.toBeInTheDocument()
   })
 
+  it('closes on an outside click but not a click inside the setup dialog', () => {
+    const onClose = vi.fn()
+    const { container } = renderWithProvider(
+      <StudyMode isOpen isActive={false} onStart={vi.fn()} onEnd={vi.fn()} onClose={onClose} />
+    )
+
+    fireEvent.click(container.querySelector('.study-setup')!)
+    expect(onClose).not.toHaveBeenCalled()
+
+    fireEvent.click(container.querySelector('.study-overlay')!)
+    expect(onClose).toHaveBeenCalledOnce()
+  })
+
   it('filters by selected tags, records a correct move, and advances to the next due card', async () => {
     const onStart = vi.fn()
     const onEnd = vi.fn()

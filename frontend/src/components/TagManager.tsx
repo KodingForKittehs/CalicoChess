@@ -42,6 +42,12 @@ function TagManager({ isOpen, onClose }: TagManagerProps) {
     setEditName('')
   }
 
+  const handleOverlayClick = (event: React.MouseEvent<HTMLDivElement>) => {
+    if (event.target === event.currentTarget) {
+      onClose()
+    }
+  }
+
   const handleDelete = async (id: string) => {
     const tag = state.tags.find(item => item.id === id)
     if (!tag) return
@@ -55,7 +61,7 @@ function TagManager({ isOpen, onClose }: TagManagerProps) {
   }
 
   return (
-    <div className="tag-manager-overlay">
+    <div className="tag-manager-overlay" onClick={handleOverlayClick}>
       <div 
         className="tag-manager"
         role="dialog"

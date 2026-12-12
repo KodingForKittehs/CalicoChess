@@ -64,6 +64,12 @@ function StudyMode({ isOpen, isActive, onStart, onEnd, onClose }: StudyModeProps
     )
   }
 
+  const handleOverlayClick = (event: React.MouseEvent<HTMLDivElement>) => {
+    if (event.target === event.currentTarget) {
+      onClose()
+    }
+  }
+
   if (isActive) {
     const currentPosition = currentPositionId ? state.positions[currentPositionId] : null
     const position = currentPosition &&
@@ -153,7 +159,7 @@ function StudyMode({ isOpen, isActive, onStart, onEnd, onClose }: StudyModeProps
   const selectedPositionCount = getDueStudyPositionIds(state, selectedTagIds).length
 
   return (
-    <div className="study-overlay">
+    <div className="study-overlay" onClick={handleOverlayClick}>
       <section
         className="study-setup"
         style={{ backgroundColor: currentTheme.cardBackground, color: currentTheme.foreground }}
