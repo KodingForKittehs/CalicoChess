@@ -114,14 +114,14 @@ function SettingsModal({
           className="settings-header"
           style={{
             backgroundColor: currentTheme.headerBackground,
-            color: '#ffffff'
+            color: currentTheme.headerForeground
           }}
         >
           <h2>Settings</h2>
           <button 
             className="close-button" 
             onClick={onClose}
-            style={{ color: '#ffffff' }}
+            style={{ color: currentTheme.headerForeground }}
           >
             ×
           </button>
@@ -129,7 +129,7 @@ function SettingsModal({
         
         <div className="settings-content">
           <div className="theme-section">
-            <h3>App Theme</h3>
+            <h3>Color Theme</h3>
             <div className="theme-selector">
               {Object.entries(THEMES).map(([key, theme]) => (
                 <button

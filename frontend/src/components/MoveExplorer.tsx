@@ -654,7 +654,13 @@ const MoveExplorer: React.FC = () => {
           color: currentTheme.foreground
         }}
       >
-      <div className="move-explorer-header" style={{ backgroundColor: currentTheme.headerBackground }}>
+      <div
+        className="move-explorer-header"
+        style={{
+          backgroundColor: currentTheme.headerBackground,
+          color: currentTheme.headerForeground
+        }}
+      >
         <div className="move-explorer-tabs" role="tablist" aria-label="Move Explorer views">
           {([
             ['moves', 'Move Tree'],
@@ -670,7 +676,7 @@ const MoveExplorer: React.FC = () => {
               aria-controls="move-explorer-panel"
               onClick={() => setActiveView(view)}
               style={{
-                color: currentTheme.foreground,
+                color: currentTheme.headerForeground,
                 borderBottomColor: activeView === view ? currentTheme.accent : 'transparent'
               }}
             >
@@ -681,7 +687,13 @@ const MoveExplorer: React.FC = () => {
       </div>
 
       {activeView === 'moves' && (
-        <div className="move-tree-header" style={{ backgroundColor: currentTheme.headerBackground }}>
+        <div
+          className="move-tree-header"
+          style={{
+            backgroundColor: currentTheme.headerBackground,
+            color: currentTheme.headerForeground
+          }}
+        >
           {isFenEditing ? (
             <form
               className="fen-navigation-inline-form"
@@ -733,9 +745,7 @@ const MoveExplorer: React.FC = () => {
             <button
               type="button"
               className="move-tree-action"
-              style={{
-                color: state.preferences.theme === 'calico' ? currentTheme.foreground : currentTheme.accent
-              }}
+              style={{ color: currentTheme.accent }}
               onClick={collapseMoveTreeExceptCurrentPosition}
             >
               Collapse other branches
@@ -879,7 +889,7 @@ const MoveExplorer: React.FC = () => {
                                   type="button"
                                   className="edge-move-tag"
                                   aria-label={`Remove tag ${tag.name} from move ${move.san}`}
-                                  style={{ backgroundColor: currentTheme.accent }}
+                                  style={{ backgroundColor: currentTheme.accent, color: '#ffffff' }}
                                   onClick={() => openMoveTagRemovalDialog(sourcePosition.id, move, tag.id, tag.name)}
                                   onContextMenu={event => handleMoveTagContextMenu(
                                     event,
@@ -934,7 +944,7 @@ const MoveExplorer: React.FC = () => {
                                   type="button"
                                   className="edge-move-tag"
                                   aria-label={`Remove tag ${tag.name} from move ${move.san}`}
-                                  style={{ backgroundColor: currentTheme.accent }}
+                                  style={{ backgroundColor: currentTheme.accent, color: '#ffffff' }}
                                   onClick={() => openMoveTagRemovalDialog(currentPositionId, move, tag.id, tag.name)}
                                   onContextMenu={event => handleMoveTagContextMenu(
                                     event,
@@ -996,7 +1006,10 @@ const MoveExplorer: React.FC = () => {
           >
             <header
               className="position-tag-editor-header"
-              style={{ backgroundColor: currentTheme.headerBackground }}
+              style={{
+                backgroundColor: currentTheme.headerBackground,
+                color: currentTheme.headerForeground
+              }}
             >
               <h2 id="move-tag-editor-title">
                 Edit {tagEditorTarget.kind === 'position' ? 'position' : `move ${tagEditorTarget.san}`} tags
@@ -1066,7 +1079,10 @@ const MoveExplorer: React.FC = () => {
           >
             <header
               className="position-tag-editor-header"
-              style={{ backgroundColor: currentTheme.headerBackground }}
+              style={{
+                backgroundColor: currentTheme.headerBackground,
+                color: currentTheme.headerForeground
+              }}
             >
               <h2 id="remove-move-tag-title">Remove tag from move {moveTagRemovalTarget.san}?</h2>
             </header>

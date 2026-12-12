@@ -41,7 +41,7 @@ function StatsModal({ isOpen, onClose }: StatsModalProps) {
           className="stats-header"
           style={{
             backgroundColor: currentTheme.headerBackground,
-            color: '#ffffff'
+            color: currentTheme.headerForeground
           }}
         >
           <h2 id="stats-title">Stats</h2>

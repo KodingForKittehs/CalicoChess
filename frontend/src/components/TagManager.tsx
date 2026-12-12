@@ -76,14 +76,14 @@ function TagManager({ isOpen, onClose }: TagManagerProps) {
           className="tag-manager-header"
           style={{
             backgroundColor: currentTheme.headerBackground,
-            color: '#ffffff'
+            color: currentTheme.headerForeground
           }}
         >
           <h2 id="tag-manager-title">Tag Manager</h2>
           <button 
             className="close-button" 
             onClick={onClose}
-            style={{ color: '#ffffff' }}
+            style={{ color: currentTheme.headerForeground }}
           >
             ×
           </button>

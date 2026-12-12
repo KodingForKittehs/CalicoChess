@@ -54,7 +54,10 @@ export function ConfirmationDialogProvider({ children }: { children: ReactNode }
           >
             <header
               className="app-confirmation-header"
-              style={{ backgroundColor: currentTheme.headerBackground }}
+              style={{
+                backgroundColor: currentTheme.headerBackground,
+                color: currentTheme.headerForeground
+              }}
             >
               <h2 id="app-confirmation-title">{activeRequest.title}</h2>
             </header>

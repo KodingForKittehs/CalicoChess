@@ -3,6 +3,7 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { renderWithProvider } from '../test/testUtils'
 import MoveExplorer from './MoveExplorer'
 import {
+  DEFAULT_STATE,
   createInitialPosition,
   INITIAL_POSITION_ID,
   INITIAL_POSITION_FEN
@@ -97,6 +98,18 @@ describe('MoveExplorer', () => {
     expect(screen.getByText('e5')).toBeInTheDocument()
     expect(screen.getByText('Nf3')).toBeInTheDocument()
     expect(screen.getByText('(cycle)')).toBeInTheDocument()
+  })
+
+  it('uses an orange underline for the selected tab in the Calico theme', () => {
+    renderWithProvider(<MoveExplorer />, graphState())
+
+    const moveTreeTab = screen.getByRole('tab', { name: 'Move Tree' })
+    const detailsTab = screen.getByRole('tab', { name: 'Details' })
+    expect(moveTreeTab).toHaveStyle({ borderBottomColor: '#b84a00' })
+
+    fireEvent.click(detailsTab)
+
+    expect(detailsTab).toHaveStyle({ borderBottomColor: '#b84a00' })
   })
 
   it('navigates to a position by FEN while ignoring move counters', () => {
@@ -254,7 +267,7 @@ describe('MoveExplorer', () => {
     renderWithProvider(<MoveExplorer />, state)
     const collapseOtherBranches = screen.getByRole('button', { name: 'Collapse other branches' })
     expect(collapseOtherBranches.closest('.move-tree-header')).toBeInTheDocument()
-    expect(collapseOtherBranches).toHaveStyle({ color: '#2c1810' })
+    expect(collapseOtherBranches).toHaveStyle({ color: '#b84a00' })
     fireEvent.click(collapseOtherBranches)
 
     expect(screen.getByRole('button', { name: /Move e5/ })).toBeInTheDocument()
@@ -280,6 +293,19 @@ describe('MoveExplorer', () => {
     expect(screen.queryByRole('button', { name: /Hidden tag/ })).not.toBeInTheDocument()
     expect(JSON.parse(localStorage.getItem('calicoChessGraphState') || '{}').currentPositionId)
       .toBe(afterE4)
+  })
+
+  it('keeps move tag text readable in the Silver Tabby theme', () => {
+    renderWithProvider(<MoveExplorer />, {
+      ...graphState(INITIAL_POSITION_ID),
+      preferences: { ...DEFAULT_STATE.preferences, theme: 'gray' },
+      moveTags: { [INITIAL_POSITION_ID]: { 'e2e4': [testTag.id] } }
+    })
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Details' }))
+
+    expect(screen.getByRole('button', { name: 'Remove tag Openings from move e4' }))
+      .toHaveStyle({ color: '#ffffff' })
   })
 
   it('edits move tags by right-clicking moves in the tree and Details', async () => {

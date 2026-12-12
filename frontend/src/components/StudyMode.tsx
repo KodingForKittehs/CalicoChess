@@ -105,7 +105,13 @@ function StudyMode({ isOpen, isActive, onStart, onEnd, onClose }: StudyModeProps
           style={{ backgroundColor: currentTheme.cardBackground, color: currentTheme.foreground }}
           aria-label="Spaced repetition study"
         >
-          <header className="study-panel-header" style={{ backgroundColor: currentTheme.headerBackground }}>
+          <header
+            className="study-panel-header"
+            style={{
+              backgroundColor: currentTheme.headerBackground,
+              color: currentTheme.headerForeground
+            }}
+          >
             <h2>Spaced Repetition</h2>
             <button type="button" onClick={onEnd} aria-label="End study">×</button>
           </header>
@@ -167,7 +173,13 @@ function StudyMode({ isOpen, isActive, onStart, onEnd, onClose }: StudyModeProps
         aria-modal="true"
         aria-labelledby="study-title"
       >
-        <header className="study-panel-header" style={{ backgroundColor: currentTheme.headerBackground }}>
+        <header
+          className="study-panel-header"
+          style={{
+            backgroundColor: currentTheme.headerBackground,
+            color: currentTheme.headerForeground
+          }}
+        >
           <h2 id="study-title">Choose tags to study</h2>
           <button type="button" onClick={onClose} aria-label="Close">×</button>
         </header>

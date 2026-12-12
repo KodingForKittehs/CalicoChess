@@ -37,7 +37,7 @@ describe('SettingsModal', () => {
     )
     
     expect(screen.getByText('Settings')).toBeInTheDocument()
-    expect(screen.getByText('App Theme')).toBeInTheDocument()
+    expect(screen.getByText('Color Theme')).toBeInTheDocument()
     expect(screen.getByText('Square Colors')).toBeInTheDocument()
     expect(screen.getByText('Preset Themes')).toBeInTheDocument()
     expect(screen.getByText('State Management')).toBeInTheDocument()
@@ -228,9 +228,25 @@ describe('SettingsModal', () => {
     
     const themeSection = container.querySelector('.theme-section')
     expect(themeSection?.querySelector('[title="Calico"]')).toBeInTheDocument()
-    expect(themeSection?.querySelector('[title="Blue"]')).toBeInTheDocument()
-    expect(themeSection?.querySelector('[title="Dark"]')).toBeInTheDocument()
-    expect(themeSection?.querySelector('[title="Forest"]')).toBeInTheDocument()
+    expect(themeSection?.querySelector('[title="Orange Tabby"]')).toBeInTheDocument()
+    expect(themeSection?.querySelector('[title="Russian Blue"]')).toBeInTheDocument()
+    expect(themeSection?.querySelector('[title="Bombay"]')).toBeInTheDocument()
+    expect(themeSection?.querySelector('[title="Norwegian Forest"]')).toBeInTheDocument()
+    expect(themeSection?.querySelector('[title="Silver Tabby"]')).toBeInTheDocument()
+  })
+
+  it('uses dark header text for the light Calico and Silver Tabby themes', async () => {
+    const { container } = renderWithProvider(
+      <SettingsModal isOpen={true} onClose={mockOnClose} />
+    )
+    const header = container.querySelector('.settings-header')
+    expect(header).toHaveStyle({ color: '#1a1a1a' })
+
+    fireEvent.click(container.querySelector('[title="Silver Tabby"]') as HTMLElement)
+
+    await waitFor(() => {
+      expect(header).toHaveStyle({ color: '#202428' })
+    })
   })
 
   it('displays current theme', () => {
@@ -249,7 +265,7 @@ describe('SettingsModal', () => {
     )
     
     const themeSection = container.querySelector('.theme-section')
-    const darkTheme = themeSection?.querySelector('[title="Dark"]') as HTMLElement
+    const darkTheme = themeSection?.querySelector('[title="Bombay"]') as HTMLElement
     
     fireEvent.click(darkTheme)
     

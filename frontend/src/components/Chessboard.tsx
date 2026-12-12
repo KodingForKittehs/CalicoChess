@@ -471,7 +471,10 @@ const Chessboard: React.FC<ChessboardProps> = ({
           >
             <header
               className="move-selection-header"
-              style={{ backgroundColor: currentTheme.headerBackground }}
+              style={{
+                backgroundColor: currentTheme.headerBackground,
+                color: currentTheme.headerForeground
+              }}
             >
               <h2 id="move-selection-title">{moveSelection.title}</h2>
               <button

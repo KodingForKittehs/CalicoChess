@@ -17,6 +17,7 @@ export interface Theme {
   accent: string
   cardBackground: string
   headerBackground: string
+  headerForeground: string
 }
 
 export interface BoardPreferences {
@@ -141,35 +142,57 @@ export function createInitialPosition(): PositionNode {
 export const THEMES: Record<string, Theme> = {
   calico: {
     name: 'Calico',
+    background: 'linear-gradient(135deg, #ffffff 0%, #fff8f1 55%, #f1f1f1 100%)',
+    foreground: '#1a1a1a',
+    accent: '#b84a00',
+    cardBackground: 'rgba(255, 255, 255, 0.96)',
+    headerBackground: '#f2f2f2',
+    headerForeground: '#1a1a1a'
+  },
+  orangeTabby: {
+    name: 'Orange Tabby',
     background: 'linear-gradient(135deg, #f4e4d7 0%, #e8d5c4 25%, #d4a574 50%, #8b6f47 75%, #5a4a3a 100%)',
     foreground: '#2c1810',
     accent: '#d4a574',
     cardBackground: 'rgba(244, 228, 215, 0.95)',
-    headerBackground: '#d4a574'
+    headerBackground: '#d4a574',
+    headerForeground: '#2c1810'
   },
   blue: {
-    name: 'Blue',
+    name: 'Russian Blue',
     background: 'linear-gradient(135deg, #1e3c72 0%, #2a5298 100%)',
     foreground: '#1a1a1a',
     accent: '#4a90e2',
     cardBackground: 'rgba(255, 255, 255, 0.95)',
-    headerBackground: '#2a5298'
+    headerBackground: '#2a5298',
+    headerForeground: '#ffffff'
   },
   dark: {
-    name: 'Dark',
+    name: 'Bombay',
     background: 'linear-gradient(135deg, #232526 0%, #414345 100%)',
     foreground: '#ffffff',
     accent: '#667eea',
     cardBackground: 'rgba(60, 60, 60, 0.95)',
-    headerBackground: '#232526'
+    headerBackground: '#232526',
+    headerForeground: '#ffffff'
   },
   forest: {
-    name: 'Forest',
+    name: 'Norwegian Forest',
     background: 'linear-gradient(135deg, #134e5e 0%, #71b280 100%)',
     foreground: '#1a1a1a',
     accent: '#71b280',
     cardBackground: 'rgba(255, 255, 255, 0.95)',
-    headerBackground: '#134e5e'
+    headerBackground: '#134e5e',
+    headerForeground: '#ffffff'
+  },
+  gray: {
+    name: 'Silver Tabby',
+    background: 'linear-gradient(135deg, #f1f3f5 0%, #dfe3e7 50%, #aeb6bf 100%)',
+    foreground: '#202428',
+    accent: '#58636e',
+    cardBackground: 'rgba(255, 255, 255, 0.95)',
+    headerBackground: '#dfe3e7',
+    headerForeground: '#202428'
   }
 }
 
