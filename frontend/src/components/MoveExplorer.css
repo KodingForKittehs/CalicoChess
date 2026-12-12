@@ -603,6 +603,19 @@
   margin: 0;
 }
 
+.reorderable-edge-entry {
+  cursor: grab;
+  transition: transform 160ms ease;
+}
+
+.reorderable-edge-entry:active {
+  cursor: grabbing;
+}
+
+.reorderable-edge-entry.is-dragged {
+  opacity: 0.45;
+}
+
 .edge-move-group {
   display: inline-flex;
   align-items: baseline;

@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react'
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useAppState } from '../contexts/AppStateContext'
 import { useConfirmationDialog } from '../contexts/ConfirmationDialogContext'
 import { getPositionIdsToDelete, INITIAL_POSITION_ID } from '../utils/appState'
@@ -42,6 +42,8 @@ const MoveExplorer: React.FC = () => {
   const [isEditingComment, setIsEditingComment] = useState(false)
   const [draftPositionComment, setDraftPositionComment] = useState('')
   const [copyFenStatus, setCopyFenStatus] = useState<'copied' | 'error' | null>(null)
+  const [draggedMoveUci, setDraggedMoveUci] = useState<string | null>(null)
+  const [previewMoves, setPreviewMoves] = useState<PositionMove[] | null>(null)
   const {
     currentTheme,
     state,
@@ -50,6 +52,7 @@ const MoveExplorer: React.FC = () => {
     deletePosition,
     togglePositionTag,
     toggleMoveTag,
+    reorderMoves,
     updatePositionComment,
     toggleMoveTreeNodeCollapsed,
     collapseMoveTreeExceptCurrentPosition
@@ -63,6 +66,10 @@ const MoveExplorer: React.FC = () => {
   const isDraggingRef = useRef(false)
   const startPosRef = useRef({ x: 0, y: 0, width: 0, height: 0 })
   const moveTreeScrollRef = useRef<HTMLDivElement>(null)
+  const outgoingMovesRef = useRef<HTMLDivElement>(null)
+  const previousMoveRectsRef = useRef<Map<string, DOMRect> | null>(null)
+  const lastPreviewTargetUciRef = useRef<string | null>(null)
+  const draggedMoveUciRef = useRef<string | null>(null)
   const resizeMetricsRef = useRef<MoveExplorerResizeMetrics | null>(null)
 
   const currentPositionId = state.currentPositionId
@@ -91,6 +98,44 @@ const MoveExplorer: React.FC = () => {
     return incomingByTarget
   }, [activeView, state.positions])
   const incomingMoves = incomingMovesByTarget.get(currentPositionId) || []
+
+  useLayoutEffect(() => {
+    const previousRects = previousMoveRectsRef.current
+    if (!previousRects) return
+    previousMoveRectsRef.current = null
+
+    const entries = Array.from(
+      outgoingMovesRef.current?.querySelectorAll<HTMLElement>('.reorderable-edge-entry') || []
+    )
+    entries.forEach(entry => {
+      const uci = entry.dataset.moveUci
+      const previousRect = uci ? previousRects.get(uci) : undefined
+      if (!previousRect) return
+
+      const currentRect = entry.getBoundingClientRect()
+      const deltaX = previousRect.left - currentRect.left
+      const deltaY = previousRect.top - currentRect.top
+      if (deltaX === 0 && deltaY === 0) return
+
+      entry.style.transition = 'none'
+      entry.style.transform = `translate(${deltaX}px, ${deltaY}px)`
+    })
+    if (entries.length > 0) void entries[0].offsetHeight
+
+    const frame = window.requestAnimationFrame(() => {
+      entries.forEach(entry => {
+        entry.style.transition = ''
+        entry.style.transform = ''
+      })
+    })
+    return () => {
+      window.cancelAnimationFrame(frame)
+      entries.forEach(entry => {
+        entry.style.transition = ''
+        entry.style.transform = ''
+      })
+    }
+  }, [previewMoves])
 
   useEffect(() => {
     if (activeView !== 'moves') return
@@ -174,6 +219,66 @@ const MoveExplorer: React.FC = () => {
 
   const handleMoveClick = (targetNodeId: string) => {
     navigateToPosition(targetNodeId)
+  }
+
+  const handleMoveDragStart = (
+    event: React.DragEvent<HTMLDivElement>,
+    move: PositionMove
+  ) => {
+    event.dataTransfer.effectAllowed = 'move'
+    event.dataTransfer.setData('text/plain', move.uci)
+    setDraggedMoveUci(move.uci)
+    setPreviewMoves(currentPosition.moves)
+    lastPreviewTargetUciRef.current = null
+    draggedMoveUciRef.current = move.uci
+  }
+
+  const handleMoveDragOver = (
+    event: React.DragEvent<HTMLDivElement>,
+    targetUci: string
+  ) => {
+    event.preventDefault()
+    event.dataTransfer.dropEffect = 'move'
+    const draggedUci = draggedMoveUciRef.current
+    if (lastPreviewTargetUciRef.current === targetUci) return
+    lastPreviewTargetUciRef.current = targetUci
+    const moves = previewMoves || currentPosition.moves
+    const draggedIndex = moves.findIndex(move => move.uci === draggedUci)
+    const targetIndex = moves.findIndex(move => move.uci === targetUci)
+    if (draggedIndex < 0 || targetIndex < 0 || draggedIndex === targetIndex) return
+
+    previousMoveRectsRef.current = new Map(
+      Array.from(
+        outgoingMovesRef.current?.querySelectorAll<HTMLElement>('.reorderable-edge-entry') || []
+      ).flatMap(entry => {
+        const uci = entry.dataset.moveUci
+        return uci ? [[uci, entry.getBoundingClientRect()]] : []
+      })
+    )
+    const reorderedMoves = [...moves]
+    const [draggedMove] = reorderedMoves.splice(draggedIndex, 1)
+    reorderedMoves.splice(targetIndex, 0, draggedMove)
+    setPreviewMoves(reorderedMoves)
+  }
+
+  const handleMoveDrop = (event: React.DragEvent<HTMLDivElement>) => {
+    event.preventDefault()
+    if (previewMoves) {
+      reorderMoves(currentPositionId, previewMoves.map(move => move.uci))
+    }
+    setDraggedMoveUci(null)
+    setPreviewMoves(null)
+    previousMoveRectsRef.current = null
+    lastPreviewTargetUciRef.current = null
+    draggedMoveUciRef.current = null
+  }
+
+  const handleMoveDragEnd = () => {
+    setDraggedMoveUci(null)
+    setPreviewMoves(null)
+    previousMoveRectsRef.current = null
+    lastPreviewTargetUciRef.current = null
+    draggedMoveUciRef.current = null
   }
 
   const handleCopyFen = async () => {
@@ -728,9 +833,19 @@ const MoveExplorer: React.FC = () => {
                 <section className="edge-section" aria-labelledby="outgoing-edges-heading">
                   <h4 id="outgoing-edges-heading">Moves out of this position</h4>
                   {currentPosition.moves.length > 0 ? (
-                    <div className="edge-moves">
-                      {currentPosition.moves.map(move => (
-                        <div className="edge-entry" key={`${currentPositionId}-${move.uci}`}>
+                    <div className="edge-moves" ref={outgoingMovesRef}>
+                      {(previewMoves || currentPosition.moves).map(move => (
+                        <div
+                          className={`edge-entry reorderable-edge-entry ${draggedMoveUci === move.uci ? 'is-dragged' : ''}`}
+                          key={`${currentPositionId}-${move.uci}`}
+                          data-move-uci={move.uci}
+                          draggable
+                          title="Drag to reorder moves"
+                          onDragStart={event => handleMoveDragStart(event, move)}
+                          onDragOver={event => handleMoveDragOver(event, move.uci)}
+                          onDrop={handleMoveDrop}
+                          onDragEnd={handleMoveDragEnd}
+                        >
                           <span className="edge-move-group">
                             <button
                               type="button"

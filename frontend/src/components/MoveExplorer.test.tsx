@@ -7,6 +7,7 @@ import {
   INITIAL_POSITION_ID,
   INITIAL_POSITION_FEN
 } from '../utils/appState'
+import type { PositionMove } from '../utils/appState'
 
 const afterE4 = 'after-e4'
 const afterE4E5 = 'after-e4-e5'
@@ -672,6 +673,46 @@ describe('MoveExplorer', () => {
     expect(screen.getByText('Moves out of this position')).toBeInTheDocument()
     expect(screen.getByText('e4')).toBeInTheDocument()
     expect(screen.getByText('e5')).toBeInTheDocument()
+  })
+
+  it('reorders outgoing moves by dragging and uses the new order in the Move Tree', async () => {
+    const state = graphState(INITIAL_POSITION_ID)
+    state.positions[INITIAL_POSITION_ID].moves = [
+      { san: 'e4', uci: 'e2e4', targetPositionId: afterE4, isMainLine: true },
+      { san: 'd4', uci: 'd2d4', targetPositionId: afterE4E5 }
+    ]
+    renderWithProvider(<MoveExplorer />, state)
+    fireEvent.click(screen.getByRole('tab', { name: 'Details' }))
+
+    const e4Entry = screen.getByRole('button', { name: 'e4' }).closest('.edge-entry')
+    const d4Entry = screen.getByRole('button', { name: 'd4' }).closest('.edge-entry')
+    expect(e4Entry).not.toBeNull()
+    expect(d4Entry).not.toBeNull()
+    const dataTransfer = {
+      effectAllowed: '',
+      dropEffect: '',
+      setData: vi.fn(),
+      getData: vi.fn().mockReturnValue('')
+    }
+
+    fireEvent.dragStart(e4Entry!, { dataTransfer })
+    fireEvent.dragOver(d4Entry!, { dataTransfer, clientX: 100 })
+    fireEvent.dragOver(d4Entry!, { dataTransfer, clientX: 100 })
+    expect(
+      within(screen.getByRole('region', { name: 'Moves out of this position' }))
+        .getAllByRole('button')
+        .map(button => button.textContent)
+    ).toEqual(['d4', 'e4'])
+    fireEvent.drop(d4Entry!, { dataTransfer })
+
+    await waitFor(() => {
+      const savedMoves = JSON.parse(localStorage.getItem('calicoChessGraphState') || '{}')
+        .positions[INITIAL_POSITION_ID].moves
+      expect(savedMoves.map((move: PositionMove) => move.uci)).toEqual(['d2d4', 'e2e4'])
+    })
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Move Tree' }))
+    expect(screen.getAllByRole('treeitem')[0]).toHaveTextContent(/^1\.d4/)
   })
 
   it('does not offer deletion for the initial position', () => {

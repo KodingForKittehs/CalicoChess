@@ -1,5 +1,5 @@
 import { beforeEach, describe, it, expect, vi } from 'vitest'
-import { fireEvent, screen } from '@testing-library/react'
+import { fireEvent, screen, waitFor } from '@testing-library/react'
 import { renderWithProvider } from '../test/testUtils'
 import Chessboard from './Chessboard'
 import { DEFAULT_STATE, INITIAL_POSITION_FEN, INITIAL_POSITION_ID } from '../utils/appState'
@@ -275,6 +275,49 @@ describe('Chessboard', () => {
 
     expect(JSON.parse(localStorage.getItem('calicoChessGraphState')!).currentPositionId)
       .toBe(secondTargetId)
+  })
+
+  it('reorders outgoing moves from the next-position chooser', async () => {
+    const firstTargetId = 'first-target'
+    const secondTargetId = 'second-target'
+    renderWithProvider(<Chessboard />, {
+      ...DEFAULT_STATE,
+      positions: {
+        ...DEFAULT_STATE.positions,
+        [INITIAL_POSITION_ID]: {
+          ...DEFAULT_STATE.positions[INITIAL_POSITION_ID],
+          moves: [
+            { san: 'First', uci: 'a2a3', targetPositionId: firstTargetId },
+            { san: 'Second', uci: 'b2b3', targetPositionId: secondTargetId }
+          ]
+        },
+        [firstTargetId]: { id: firstTargetId, fen: INITIAL_POSITION_FEN, moves: [] },
+        [secondTargetId]: { id: secondTargetId, fen: INITIAL_POSITION_FEN, moves: [] }
+      }
+    })
+
+    fireEvent.click(screen.getByTitle('Forward to next position'))
+    const dialog = screen.getByRole('dialog', { name: 'Choose a next position' })
+    const choices = dialog.querySelectorAll<HTMLButtonElement>('.move-selection-choice')
+    const dataTransfer = {
+      effectAllowed: '',
+      dropEffect: '',
+      setData: vi.fn(),
+      getData: vi.fn().mockReturnValue('')
+    }
+
+    fireEvent.dragStart(choices[0], { dataTransfer })
+    fireEvent.dragOver(choices[1], { dataTransfer })
+    expect(
+      [...dialog.querySelectorAll('.move-selection-choice')].map(choice => choice.textContent)
+    ).toEqual(['Second', 'First'])
+    fireEvent.drop(choices[1], { dataTransfer })
+
+    await waitFor(() => {
+      const savedMoves = JSON.parse(localStorage.getItem('calicoChessGraphState') || '{}')
+        .positions[INITIAL_POSITION_ID].moves
+      expect(savedMoves.map((move: { uci: string }) => move.uci)).toEqual(['b2b3', 'a2a3'])
+    })
   })
 
   it('navigates back and forward with the left and right arrow keys', async () => {

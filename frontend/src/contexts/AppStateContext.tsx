@@ -58,6 +58,7 @@ interface AppStateContextType {
   deletePosition: (id: string) => void
   togglePositionTag: (positionId: string, tagId: string) => void
   toggleMoveTag: (sourcePositionId: string, uci: string, tagId: string) => void
+  reorderMoves: (sourcePositionId: string, orderedMoveUcis: string[]) => void
   updatePositionComment: (positionId: string, comment: string) => void
   recordStudyAttempt: (positionId: string, succeeded: boolean) => void
   addMove: (fromPositionId: string, targetFen: string, san: string, uci: string) => string
@@ -357,6 +358,36 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     })
   }
 
+  const reorderMoves = (sourcePositionId: string, orderedMoveUcis: string[]) => {
+    setState(prev => {
+      const sourcePosition = prev.positions[sourcePositionId]
+      if (!sourcePosition) return prev
+
+      const movesByUci = new Map(sourcePosition.moves.map(move => [move.uci, move]))
+      if (
+        orderedMoveUcis.length !== sourcePosition.moves.length ||
+        new Set(orderedMoveUcis).size !== sourcePosition.moves.length ||
+        orderedMoveUcis.some(uci => !movesByUci.has(uci))
+      ) return prev
+
+      const moves: typeof sourcePosition.moves = []
+      for (const uci of orderedMoveUcis) {
+        const move = movesByUci.get(uci)
+        if (!move) return prev
+        moves.push(move)
+      }
+      if (moves.every((move, index) => move === sourcePosition.moves[index])) return prev
+
+      return {
+        ...prev,
+        positions: {
+          ...prev.positions,
+          [sourcePositionId]: { ...sourcePosition, moves }
+        }
+      }
+    })
+  }
+
   const updatePositionComment = (positionId: string, comment: string) => {
     const trimmedComment = comment.trim()
     setState(prev => {
@@ -478,6 +509,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
         deletePosition,
         togglePositionTag,
         toggleMoveTag,
+        reorderMoves,
         updatePositionComment,
         recordStudyAttempt,
         addMove,

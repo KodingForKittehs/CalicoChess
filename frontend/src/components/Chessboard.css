@@ -111,6 +111,19 @@
   font: inherit;
   text-align: left;
   cursor: pointer;
+  transition: transform 160ms ease, opacity 120ms ease;
+}
+
+.move-selection-choice[draggable='true'] {
+  cursor: grab;
+}
+
+.move-selection-choice[draggable='true']:active {
+  cursor: grabbing;
+}
+
+.move-selection-choice.is-dragged {
+  opacity: 0.45;
 }
 
 .move-selection-choice:hover {

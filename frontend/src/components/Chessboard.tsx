@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Chessboard as ReactChessboard } from 'react-chessboard';
 import { Chess, type Square } from 'chess.js';
 import { useAppState } from '../contexts/AppStateContext';
@@ -13,6 +13,7 @@ function isSquare(square: string): square is Square {
 interface MoveSelectionChoice {
   positionId: string
   move: string
+  uci: string
   sourcePositionId: string
   targetPositionId: string
 }
@@ -21,6 +22,7 @@ interface MoveSelection {
   title: string
   message: string
   choices: MoveSelectionChoice[]
+  reorderSourcePositionId?: string
 }
 
 interface ChessboardProps {
@@ -42,12 +44,25 @@ const Chessboard: React.FC<ChessboardProps> = ({
   lastMoveUci,
   onTrainingMove
 }) => {
-  const { state, currentTheme, addMove, navigateToPosition, updateBoardOrientation } = useAppState();
+  const {
+    state,
+    currentTheme,
+    addMove,
+    navigateToPosition,
+    reorderMoves,
+    updateBoardOrientation
+  } = useAppState();
   const [selectedSquare, setSelectedSquare] = useState<Square | null>(null);
   const [moveSelection, setMoveSelection] = useState<MoveSelection | null>(null);
+  const [previewMoveChoices, setPreviewMoveChoices] = useState<MoveSelectionChoice[] | null>(null);
+  const [draggedMoveUci, setDraggedMoveUci] = useState<string | null>(null);
   const [selectedMoveIndex, setSelectedMoveIndex] = useState(0);
   const isDraggingRef = useRef(false);
   const startPosRef = useRef({ x: 0, y: 0, size: 0 });
+  const moveChoicesRef = useRef<HTMLDivElement>(null);
+  const previousChoiceRectsRef = useRef<Map<string, DOMRect> | null>(null);
+  const draggedMoveUciRef = useRef<string | null>(null);
+  const lastPreviewTargetUciRef = useRef<string | null>(null);
   const currentPosition = state.positions[state.currentPositionId];
   const [trainingFen, setTrainingFen] = useState(
     currentPosition?.fen || INITIAL_POSITION_FEN
@@ -76,6 +91,44 @@ const Chessboard: React.FC<ChessboardProps> = ({
       .map(move => ({ sourcePositionId: sourcePosition.id, move }))
   );
   const outgoingMoves = currentPosition?.moves || [];
+
+  useLayoutEffect(() => {
+    const previousRects = previousChoiceRectsRef.current;
+    if (!previousRects) return;
+    previousChoiceRectsRef.current = null;
+
+    const choices = Array.from(
+      moveChoicesRef.current?.querySelectorAll<HTMLButtonElement>('.move-selection-choice') || []
+    );
+    choices.forEach(choice => {
+      const uci = choice.dataset.moveUci;
+      const previousRect = uci ? previousRects.get(uci) : undefined;
+      if (!previousRect) return;
+
+      const currentRect = choice.getBoundingClientRect();
+      const deltaX = previousRect.left - currentRect.left;
+      const deltaY = previousRect.top - currentRect.top;
+      if (deltaX === 0 && deltaY === 0) return;
+
+      choice.style.transition = 'none';
+      choice.style.transform = `translate(${deltaX}px, ${deltaY}px)`;
+    });
+    if (choices.length > 0) void choices[0].offsetHeight;
+
+    const frame = window.requestAnimationFrame(() => {
+      choices.forEach(choice => {
+        choice.style.transition = '';
+        choice.style.transform = '';
+      });
+    });
+    return () => {
+      window.cancelAnimationFrame(frame);
+      choices.forEach(choice => {
+        choice.style.transition = '';
+        choice.style.transform = '';
+      });
+    };
+  }, [previewMoveChoices]);
 
   function makeMove(sourceSquare: string, targetSquare: string): boolean {
     if (!currentPosition) return false;
@@ -178,7 +231,8 @@ const Chessboard: React.FC<ChessboardProps> = ({
     choices: MoveSelectionChoice[],
     title: string,
     message: string,
-    playSound = false
+    playSound = false,
+    reorderSourcePositionId?: string
   ) {
     if (choices.length === 1) {
       if (playSound) {
@@ -187,7 +241,8 @@ const Chessboard: React.FC<ChessboardProps> = ({
       navigateToPosition(choices[0].positionId);
     } else if (choices.length > 1) {
       setSelectedMoveIndex(0);
-      setMoveSelection({ title, message, choices });
+      setPreviewMoveChoices(null);
+      setMoveSelection({ title, message, choices, reorderSourcePositionId });
     }
   }
 
@@ -196,6 +251,7 @@ const Chessboard: React.FC<ChessboardProps> = ({
       incomingMoves.map(({ sourcePositionId, move }) => ({
         positionId: sourcePositionId,
         move: move.san,
+        uci: move.uci,
         sourcePositionId,
         targetPositionId: state.currentPositionId
       })),
@@ -209,18 +265,86 @@ const Chessboard: React.FC<ChessboardProps> = ({
       outgoingMoves.map(move => ({
         positionId: move.targetPositionId,
         move: move.san,
+        uci: move.uci,
         sourcePositionId: state.currentPositionId,
         targetPositionId: move.targetPositionId
       })),
       'Choose a next position',
       'Choose which move to go forward through.',
-      playSound
+      playSound,
+      state.currentPositionId
     );
+  }
+
+  function clearMoveReorderPreview() {
+    setPreviewMoveChoices(null);
+    setDraggedMoveUci(null);
+    previousChoiceRectsRef.current = null;
+    draggedMoveUciRef.current = null;
+    lastPreviewTargetUciRef.current = null;
+  }
+
+  function handleMoveChoiceDragStart(
+    event: React.DragEvent<HTMLButtonElement>,
+    choice: MoveSelectionChoice
+  ) {
+    event.dataTransfer.effectAllowed = 'move';
+    event.dataTransfer.setData('text/plain', choice.uci);
+    setDraggedMoveUci(choice.uci);
+    setPreviewMoveChoices(moveSelection?.choices || null);
+    draggedMoveUciRef.current = choice.uci;
+    lastPreviewTargetUciRef.current = null;
+  }
+
+  function handleMoveChoiceDragOver(
+    event: React.DragEvent<HTMLButtonElement>,
+    targetUci: string
+  ) {
+    if (!moveSelection?.reorderSourcePositionId) return;
+    event.preventDefault();
+    event.dataTransfer.dropEffect = 'move';
+    if (lastPreviewTargetUciRef.current === targetUci) return;
+    lastPreviewTargetUciRef.current = targetUci;
+
+    const draggedUci = draggedMoveUciRef.current;
+    const choices = previewMoveChoices || moveSelection.choices;
+    const draggedIndex = choices.findIndex(choice => choice.uci === draggedUci);
+    const targetIndex = choices.findIndex(choice => choice.uci === targetUci);
+    if (draggedIndex < 0 || targetIndex < 0 || draggedIndex === targetIndex) return;
+
+    previousChoiceRectsRef.current = new Map(
+      Array.from(
+        moveChoicesRef.current?.querySelectorAll<HTMLButtonElement>('.move-selection-choice') || []
+      ).flatMap(choice => {
+        const uci = choice.dataset.moveUci;
+        return uci ? [[uci, choice.getBoundingClientRect()]] : [];
+      })
+    );
+    const reorderedChoices = [...choices];
+    const [draggedChoice] = reorderedChoices.splice(draggedIndex, 1);
+    reorderedChoices.splice(targetIndex, 0, draggedChoice);
+    setPreviewMoveChoices(reorderedChoices);
+  }
+
+  function handleMoveChoiceDrop(event: React.DragEvent<HTMLButtonElement>) {
+    if (!moveSelection?.reorderSourcePositionId) return;
+    event.preventDefault();
+    if (previewMoveChoices) {
+      setMoveSelection(selection => selection
+        ? { ...selection, choices: previewMoveChoices }
+        : selection);
+      reorderMoves(
+        moveSelection.reorderSourcePositionId,
+        previewMoveChoices.map(choice => choice.uci)
+      );
+    }
+    clearMoveReorderPreview();
   }
 
   function handleMoveSelection(positionId: string) {
     navigateToPosition(positionId);
     setMoveSelection(null);
+    clearMoveReorderPreview();
   }
 
   useEffect(() => {
@@ -241,7 +365,7 @@ const Chessboard: React.FC<ChessboardProps> = ({
         if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
           event.preventDefault();
           setSelectedMoveIndex(index => {
-            const count = moveSelection.choices.length;
+            const count = (previewMoveChoices || moveSelection.choices).length;
             return (index + (event.key === 'ArrowDown' ? 1 : count - 1)) % count;
           });
           return;
@@ -250,7 +374,7 @@ const Chessboard: React.FC<ChessboardProps> = ({
         if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
           event.preventDefault();
           event.stopPropagation();
-          const choice = moveSelection.choices[selectedMoveIndex];
+          const choice = (previewMoveChoices || moveSelection.choices)[selectedMoveIndex];
           if (event.key === 'ArrowRight') {
             playSoundForMove(choice.sourcePositionId, choice.targetPositionId);
           }
@@ -259,7 +383,7 @@ const Chessboard: React.FC<ChessboardProps> = ({
           );
         } else if (event.key === 'Enter') {
           event.preventDefault();
-          const choice = moveSelection.choices[selectedMoveIndex];
+          const choice = (previewMoveChoices || moveSelection.choices)[selectedMoveIndex];
           if (choice.sourcePositionId === state.currentPositionId) {
             playSoundForMove(choice.sourcePositionId, choice.targetPositionId);
           }
@@ -282,7 +406,15 @@ const Chessboard: React.FC<ChessboardProps> = ({
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [moveSelection, selectedMoveIndex, trainingMode, state.currentPositionId, incomingMoves, outgoingMoves]);
+  }, [
+    moveSelection,
+    previewMoveChoices,
+    selectedMoveIndex,
+    trainingMode,
+    state.currentPositionId,
+    incomingMoves,
+    outgoingMoves
+  ]);
 
   const handleResizeStart = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -337,7 +469,10 @@ const Chessboard: React.FC<ChessboardProps> = ({
               <h2 id="move-selection-title">{moveSelection.title}</h2>
               <button
                 type="button"
-                onClick={() => setMoveSelection(null)}
+                onClick={() => {
+                  setMoveSelection(null);
+                  clearMoveReorderPreview();
+                }}
                 aria-label="Close move selection"
               >
                 ×
@@ -345,13 +480,28 @@ const Chessboard: React.FC<ChessboardProps> = ({
             </header>
             <div className="move-selection-content">
               <p>{moveSelection.message}</p>
-              <div className="move-selection-choices">
-                {moveSelection.choices.map((choice, index) => (
+              <div className="move-selection-choices" ref={moveChoicesRef}>
+                {(previewMoveChoices || moveSelection.choices).map((choice, index) => (
                   <button
-                    key={`${choice.positionId}-${index}`}
+                    key={`${choice.sourcePositionId}-${choice.uci}`}
                     type="button"
-                    className={`move-selection-choice ${index === selectedMoveIndex ? 'selected' : ''}`}
+                    className={`move-selection-choice ${index === selectedMoveIndex ? 'selected' : ''} ${draggedMoveUci === choice.uci ? 'is-dragged' : ''}`}
                     aria-pressed={index === selectedMoveIndex}
+                    data-move-uci={choice.uci}
+                    draggable={Boolean(moveSelection.reorderSourcePositionId)}
+                    title={moveSelection.reorderSourcePositionId ? 'Drag to reorder moves' : undefined}
+                    onDragStart={moveSelection.reorderSourcePositionId
+                      ? event => handleMoveChoiceDragStart(event, choice)
+                      : undefined}
+                    onDragOver={moveSelection.reorderSourcePositionId
+                      ? event => handleMoveChoiceDragOver(event, choice.uci)
+                      : undefined}
+                    onDrop={moveSelection.reorderSourcePositionId
+                      ? handleMoveChoiceDrop
+                      : undefined}
+                    onDragEnd={moveSelection.reorderSourcePositionId
+                      ? clearMoveReorderPreview
+                      : undefined}
                     onFocus={() => setSelectedMoveIndex(index)}
                     onClick={() => handleMoveSelection(choice.positionId)}
                   >
@@ -362,7 +512,10 @@ const Chessboard: React.FC<ChessboardProps> = ({
               <div className="move-selection-actions">
                 <button
                   type="button"
-                  onClick={() => setMoveSelection(null)}
+                  onClick={() => {
+                    setMoveSelection(null);
+                    clearMoveReorderPreview();
+                  }}
                   style={{ backgroundColor: currentTheme.accent }}
                 >
                   Cancel

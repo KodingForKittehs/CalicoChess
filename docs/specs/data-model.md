@@ -24,6 +24,7 @@ A `PositionNode` stores its FEN, optional position comment/evaluation, and outgo
 - A position ID is derived from the first four FEN fields: piece placement, side to move, castling rights, and en-passant target. Halfmove and fullmove counters are not part of identity.
 - Moves are directed edges. The graph may contain cycles; consumers must guard traversal against revisiting nodes.
 - Within a source position, UCI identifies an outgoing move edge; adding an existing edge reuses its target position instead of duplicating it.
+- The order of outgoing moves is meaningful: the first move is the preferred line, and users can reorder outgoing moves from Details or the next-position chooser. This order is persisted with the position graph and is used by move navigation and the Move Tree.
 - Tags are separate from positions. One position may have zero or more tags, and one tag may apply to many positions.
 - Move tags belong to a directed edge, identified by its source position and UCI. They do not tag the destination position, so a tagged move can be studied without removing alternate moves from the shared graph.
 - New positions and moves are not automatically tagged. Positions can be tagged from Details; moves can be tagged by right-clicking them in the Move Tree or Details.
