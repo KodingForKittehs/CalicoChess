@@ -36,7 +36,8 @@ const MoveExplorer: React.FC = () => {
     togglePositionTag,
     toggleMoveTag,
     updatePositionComment,
-    toggleMoveTreeNodeCollapsed
+    toggleMoveTreeNodeCollapsed,
+    collapseMoveTreeExceptCurrentPosition
   } = useAppState()
   const dimensions = {
     width: state.preferences.moveExplorerWidth,
@@ -457,6 +458,16 @@ const MoveExplorer: React.FC = () => {
             </button>
           ))}
         </div>
+        {activeView === 'moves' && rootMoves.length > 0 && (
+          <button
+            type="button"
+            className="move-tree-action"
+            style={{ color: currentTheme.accent }}
+            onClick={collapseMoveTreeExceptCurrentPosition}
+          >
+            Collapse other branches
+          </button>
+        )}
       </div>
 
       <div className="move-explorer-content">

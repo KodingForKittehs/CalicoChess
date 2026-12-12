@@ -16,6 +16,28 @@ import {
   positionIdFromFen,
 } from '../utils/appState'
 
+function getPathToPosition(
+  positions: AppState['positions'],
+  positionId: string
+): string[] | null {
+  const findPath = (currentId: string, visited: Set<string>): string[] | null => {
+    if (currentId === positionId) return [currentId]
+    if (visited.has(currentId)) return null
+    visited.add(currentId)
+
+    const currentPosition = positions[currentId]
+    if (!currentPosition) return null
+    for (const move of currentPosition.moves) {
+      if (!positions[move.targetPositionId]) continue
+      const path = findPath(move.targetPositionId, visited)
+      if (path) return [currentId, ...path]
+    }
+    return null
+  }
+
+  return findPath(INITIAL_POSITION_ID, new Set())
+}
+
 interface AppStateContextType {
   state: AppState
   currentTheme: Theme
@@ -28,6 +50,7 @@ interface AppStateContextType {
   updateMoveExplorerDimensions: (width: number, height: number) => void
   updateLockWindowResizing: (locked: boolean) => void
   toggleMoveTreeNodeCollapsed: (positionId: string) => void
+  collapseMoveTreeExceptCurrentPosition: () => void
   addTag: (name: string) => void
   updateTag: (id: string, updates: Partial<Pick<PositionTag, 'name' | 'usedForStudies' | 'showInMoveTree'>>) => void
   deleteTag: (id: string) => void
@@ -145,6 +168,23 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       if (collapsedNodes.has(positionId)) collapsedNodes.delete(positionId)
       else collapsedNodes.add(positionId)
       return { ...prev, collapsedMoveTreeNodes: [...collapsedNodes] }
+    })
+  }
+
+  const collapseMoveTreeExceptCurrentPosition = () => {
+    setState(prev => {
+      const branchPositionIds = Object.values(prev.positions)
+        .filter(position =>
+          position.id !== INITIAL_POSITION_ID &&
+          position.moves.filter(move => prev.positions[move.targetPositionId]).length > 1
+        )
+        .map(position => position.id)
+      const currentPath = new Set(getPathToPosition(prev.positions, prev.currentPositionId) || [])
+      const collapsedMoveTreeNodes = branchPositionIds.filter(
+        positionId => !currentPath.has(positionId)
+      )
+
+      return { ...prev, collapsedMoveTreeNodes }
     })
   }
 
@@ -344,22 +384,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
         throw new Error(`Position "${positionId}" does not exist`)
       }
 
-      const pathToPosition = (currentId: string, visited: Set<string>): string[] | null => {
-        if (currentId === positionId) return [currentId]
-        if (visited.has(currentId)) return null
-        visited.add(currentId)
-
-        const currentPosition = prev.positions[currentId]
-        if (!currentPosition) return null
-        for (const move of currentPosition.moves) {
-          if (!prev.positions[move.targetPositionId]) continue
-          const path = pathToPosition(move.targetPositionId, visited)
-          if (path) return [currentId, ...path]
-        }
-        return null
-      }
-
-      const path = pathToPosition(INITIAL_POSITION_ID, new Set())
+      const path = getPathToPosition(prev.positions, positionId)
       const branchPositionIds = new Set(
         (path || []).slice(0, -1).filter(pathPositionId =>
           prev.positions[pathPositionId].moves.filter(
@@ -393,6 +418,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
         updateMoveExplorerDimensions,
         updateLockWindowResizing,
         toggleMoveTreeNodeCollapsed,
+        collapseMoveTreeExceptCurrentPosition,
         addTag,
         updateTag,
         deleteTag,

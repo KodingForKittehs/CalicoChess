@@ -139,6 +139,34 @@ describe('MoveExplorer', () => {
     expect(screen.getByRole('button', { name: /Move c5/ })).toBeInTheDocument()
   })
 
+  it('collapses branches outside the current position path', async () => {
+    const state = graphState(afterE4)
+    state.positions[afterE4].moves.push({
+      san: 'c5',
+      uci: 'c7c5',
+      targetPositionId: afterE4E5
+    })
+    state.positions[afterE4E5].moves.push({
+      san: 'd4',
+      uci: 'd2d4',
+      targetPositionId: afterE4
+    })
+
+    renderWithProvider(<MoveExplorer />, state)
+    const collapseOtherBranches = screen.getByRole('button', { name: 'Collapse other branches' })
+    expect(collapseOtherBranches.closest('.move-explorer-header')).toHaveClass('move-explorer-header')
+    fireEvent.click(collapseOtherBranches)
+
+    expect(screen.getByRole('button', { name: /Move e5/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Move c5/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Expand variations after e5' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Move Nf3/ })).not.toBeInTheDocument()
+    await waitFor(() => {
+      expect(JSON.parse(localStorage.getItem('calicoChessGraphState') || '{}').collapsedMoveTreeNodes)
+        .toEqual([afterE4E5])
+    })
+  })
+
   it('shows enabled tags after moves to tagged positions in the Move Tree', () => {
     renderWithProvider(<MoveExplorer />, {
       ...graphState(INITIAL_POSITION_ID),
