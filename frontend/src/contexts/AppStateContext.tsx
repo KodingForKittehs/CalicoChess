@@ -69,7 +69,7 @@ interface AppStateContextType {
 const AppStateContext = createContext<AppStateContextType | undefined>(undefined)
 
 export function AppStateProvider({ children }: { children: ReactNode }) {
-  const [state, setState] = useState<AppState>(loadState())
+  const [state, setState] = useState<AppState>(loadState)
   const currentTheme = getCurrentTheme(state)
 
   // Automatically sync to localStorage whenever state changes

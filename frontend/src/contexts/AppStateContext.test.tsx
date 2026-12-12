@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from 'vitest'
+import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { screen, fireEvent, waitFor } from '@testing-library/react'
 import { renderWithProvider } from '../test/testUtils'
 import { useAppState } from './AppStateContext'
@@ -12,6 +12,7 @@ function TestComponent() {
     updateLightSquareColor,
     updateDarkSquareColor,
     updateBoardSize,
+    updateMoveExplorerDimensions,
     addTag,
     updateTag,
     deleteTag,
@@ -37,6 +38,7 @@ function TestComponent() {
       <button onClick={() => updateLightSquareColor('#ffffff')}>Change Light</button>
       <button onClick={() => updateDarkSquareColor('#000000')}>Change Dark</button>
       <button onClick={() => updateBoardSize(640)}>Change Size</button>
+      <button onClick={() => updateMoveExplorerDimensions(400, 500)}>Resize Move Explorer</button>
       <button onClick={() => addTag('Opening')}>Add Tag</button>
       <button onClick={() => tag && updateTag(tag.id, { name: 'Updated' })}>Update Tag</button>
       <button onClick={() => tag && deleteTag(tag.id)}>Delete Tag</button>
@@ -78,6 +80,15 @@ describe('AppStateContext', () => {
       expect(screen.getByTestId('dark-color')).toHaveTextContent('#000000')
       expect(screen.getByTestId('board-size')).toHaveTextContent('640')
     })
+  })
+
+  it('loads persisted state only once when resize updates rerender the provider', () => {
+    const getItem = vi.spyOn(localStorage, 'getItem')
+    renderWithProvider(<TestComponent />)
+
+    fireEvent.click(screen.getByText('Resize Move Explorer'))
+
+    expect(getItem).toHaveBeenCalledTimes(1)
   })
 
   it('persists preferences and resets to defaults', async () => {

@@ -56,6 +56,35 @@ describe('MoveExplorer', () => {
     }
   })
 
+  it('logs resize interaction and render timings when performance logging is enabled', () => {
+    const consoleInfo = vi.spyOn(console, 'info').mockImplementation(() => {})
+    window.history.replaceState(null, '', '/?calicoPerf=1')
+
+    try {
+      const { container } = renderWithProvider(<MoveExplorer />)
+      const resizeHandle = container.querySelector('.resize-handle') as HTMLElement
+
+      fireEvent.mouseDown(resizeHandle, { clientX: 100, clientY: 100 })
+      fireEvent.mouseMove(document, { clientX: 120, clientY: 140 })
+      fireEvent.mouseMove(document, { clientX: 120, clientY: 140 })
+      fireEvent.mouseUp(document)
+
+      const resizeMetric = consoleInfo.mock.calls.find(
+        ([name]) => name === '[CalicoChess performance] move-explorer-resize'
+      )
+      expect(resizeMetric?.[1]).toEqual(expect.objectContaining({
+        mouseMoveEvents: 2,
+        dimensionChanges: 1,
+        finalWidth: 340,
+        finalHeight: 440
+      }))
+      expect((resizeMetric?.[1] as Record<string, number>).renderCommits).toBeGreaterThan(0)
+    } finally {
+      consoleInfo.mockRestore()
+      window.history.replaceState(null, '', '/')
+    }
+  })
+
   it('renders compact move sequences and stops when a line loops to an earlier position', () => {
     renderWithProvider(<MoveExplorer />, graphState())
 
