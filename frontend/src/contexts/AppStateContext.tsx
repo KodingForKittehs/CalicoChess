@@ -13,6 +13,7 @@ import {
   getCurrentTheme, 
   THEMES,
   INITIAL_POSITION_ID,
+  getPositionIdsToDelete,
   positionIdFromFen,
 } from '../utils/appState'
 
@@ -54,6 +55,7 @@ interface AppStateContextType {
   addTag: (name: string) => void
   updateTag: (id: string, updates: Partial<Pick<PositionTag, 'name' | 'usedForStudies' | 'showInMoveTree'>>) => void
   deleteTag: (id: string) => void
+  deletePosition: (id: string) => void
   togglePositionTag: (positionId: string, tagId: string) => void
   toggleMoveTag: (sourcePositionId: string, uci: string, tagId: string) => void
   updatePositionComment: (positionId: string, comment: string) => void
@@ -260,6 +262,57 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     }))
   }
 
+  const deletePosition = (id: string) => {
+    setState(prev => {
+      const deletedPositionIds = new Set(getPositionIdsToDelete(prev.positions, id))
+      if (deletedPositionIds.size === 0) return prev
+
+      const positions = Object.fromEntries(
+        Object.entries(prev.positions)
+          .filter(([positionId]) => !deletedPositionIds.has(positionId))
+          .map(([positionId, position]) => [
+            positionId,
+            {
+              ...position,
+              moves: position.moves.filter(move => !deletedPositionIds.has(move.targetPositionId))
+            }
+          ])
+      )
+      const moveTags = Object.fromEntries(
+        Object.entries(prev.moveTags)
+          .filter(([positionId]) => Boolean(positions[positionId]))
+          .map(([positionId, moves]) => [
+            positionId,
+            Object.fromEntries(
+              Object.entries(moves).filter(([uci]) =>
+                positions[positionId].moves.some(move => move.uci === uci)
+              )
+            )
+          ])
+      )
+
+      return {
+        ...prev,
+        positions,
+        positionTags: Object.fromEntries(
+          Object.entries(prev.positionTags)
+            .filter(([positionId]) => !deletedPositionIds.has(positionId))
+        ),
+        moveTags,
+        reviewSchedule: Object.fromEntries(
+          Object.entries(prev.reviewSchedule)
+            .filter(([positionId]) => !deletedPositionIds.has(positionId))
+        ),
+        collapsedMoveTreeNodes: prev.collapsedMoveTreeNodes.filter(
+          positionId => !deletedPositionIds.has(positionId)
+        ),
+        currentPositionId: deletedPositionIds.has(prev.currentPositionId)
+          ? INITIAL_POSITION_ID
+          : prev.currentPositionId
+      }
+    })
+  }
+
   const togglePositionTag = (positionId: string, tagId: string) => {
     setState(prev => {
       if (!prev.positions[positionId] || !prev.tags.some(tag => tag.id === tagId)) {
@@ -422,6 +475,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
         addTag,
         updateTag,
         deleteTag,
+        deletePosition,
         togglePositionTag,
         toggleMoveTag,
         updatePositionComment,

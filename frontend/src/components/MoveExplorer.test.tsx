@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest'
-import { fireEvent, screen, waitFor } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { renderWithProvider } from '../test/testUtils'
 import MoveExplorer from './MoveExplorer'
 import {
@@ -443,6 +443,121 @@ describe('MoveExplorer', () => {
     expect(screen.getByText('Evaluation: +0.3')).toBeInTheDocument()
   })
 
+  it('confirms the total deletion count, cancels safely, and removes orphaned positions and moves', async () => {
+    const afterD4 = 'after-d4'
+    const initialGraph = graphState()
+    const positions = {
+      ...initialGraph.positions,
+      [afterD4]: {
+        id: afterD4,
+        fen: 'rnbqkbnr/pppppppp/8/8/3p4/8/PPPPPPPP/RNBQKBNR w KQkq d6 0 2',
+        moves: [{ san: 'e4', uci: 'e2e4', targetPositionId: afterE4 }]
+      }
+    }
+    positions[INITIAL_POSITION_ID].moves.push({
+      san: 'd4',
+      uci: 'd2d4',
+      targetPositionId: afterD4
+    })
+    renderWithProvider(<MoveExplorer />, {
+      ...initialGraph,
+      positions,
+      positionTags: {
+        [afterE4]: [testTag.id],
+        [afterE4E5]: [testTag.id]
+      },
+      moveTags: {
+        [INITIAL_POSITION_ID]: { 'e2e4': [testTag.id] },
+        [afterE4]: { 'e7e5': [testTag.id] },
+        [afterD4]: { 'e2e4': [testTag.id] }
+      },
+      reviewSchedule: {
+        [afterE4]: {
+          repetitions: 1,
+          intervalDays: 1,
+          easeFactor: 2.5,
+          dueAt: '',
+          attempts: 1,
+          successes: 1,
+          failures: 0,
+          lastReviewedAt: ''
+        },
+        [afterE4E5]: {
+          repetitions: 1,
+          intervalDays: 1,
+          easeFactor: 2.5,
+          dueAt: '',
+          attempts: 1,
+          successes: 1,
+          failures: 0,
+          lastReviewedAt: ''
+        }
+      },
+      collapsedMoveTreeNodes: [afterE4, afterE4E5]
+    })
+    fireEvent.click(screen.getByRole('tab', { name: 'Details' }))
+
+    fireEvent.click(screen.getByRole('button', { name: 'Delete position' }))
+    expect(screen.getByRole('alertdialog')).toHaveTextContent(
+      'This will delete 2 positions in total, including any positions orphaned by the deletion.'
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(Object.keys(JSON.parse(
+      localStorage.getItem('calicoChessGraphState') || '{}'
+    ).positions)).toHaveLength(4)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Delete position' }))
+    fireEvent.click(within(screen.getByRole('alertdialog')).getByRole(
+      'button',
+      { name: 'Delete position' }
+    ))
+    await waitFor(() => {
+      const savedState = JSON.parse(localStorage.getItem('calicoChessGraphState') || '{}')
+      expect(Object.keys(savedState.positions)).toEqual([INITIAL_POSITION_ID, afterD4])
+      expect(savedState.positions[INITIAL_POSITION_ID].moves).toEqual([
+        expect.objectContaining({ uci: 'd2d4', targetPositionId: afterD4 })
+      ])
+      expect(savedState.positions[afterD4].moves).toEqual([])
+      expect(savedState.currentPositionId).toBe(INITIAL_POSITION_ID)
+      expect(savedState.positionTags).toEqual({})
+      expect(savedState.reviewSchedule).toEqual({})
+      expect(savedState.collapsedMoveTreeNodes).toEqual([])
+      expect(savedState.moveTags).toEqual({
+        [INITIAL_POSITION_ID]: {},
+        [afterD4]: {}
+      })
+    })
+  })
+
+  it('preserves a descendant position that remains reachable through a transposition', async () => {
+    const state = graphState()
+    state.positions[INITIAL_POSITION_ID].moves.push({
+      san: 'd4',
+      uci: 'd2d4',
+      targetPositionId: afterE4E5
+    })
+    renderWithProvider(<MoveExplorer />, state)
+    fireEvent.click(screen.getByRole('tab', { name: 'Details' }))
+
+    fireEvent.click(screen.getByRole('button', { name: 'Delete position' }))
+    expect(screen.getByRole('alertdialog')).toHaveTextContent(
+      'This will delete 1 position in total, including any positions orphaned by the deletion.'
+    )
+    fireEvent.click(within(screen.getByRole('alertdialog')).getByRole(
+      'button',
+      { name: 'Delete position' }
+    ))
+
+    await waitFor(() => {
+      const savedState = JSON.parse(localStorage.getItem('calicoChessGraphState') || '{}')
+      expect(savedState.positions).not.toHaveProperty(afterE4)
+      expect(savedState.positions).toHaveProperty(afterE4E5)
+      expect(savedState.positions[INITIAL_POSITION_ID].moves).toEqual([
+        expect.objectContaining({ uci: 'd2d4', targetPositionId: afterE4E5 })
+      ])
+    })
+  })
+
   it('adds, edits, and clears a position comment', async () => {
     renderWithProvider(<MoveExplorer />, graphState())
     fireEvent.click(screen.getByRole('tab', { name: 'Details' }))
@@ -557,6 +672,13 @@ describe('MoveExplorer', () => {
     expect(screen.getByText('Moves out of this position')).toBeInTheDocument()
     expect(screen.getByText('e4')).toBeInTheDocument()
     expect(screen.getByText('e5')).toBeInTheDocument()
+  })
+
+  it('does not offer deletion for the initial position', () => {
+    renderWithProvider(<MoveExplorer />, graphState(INITIAL_POSITION_ID))
+    fireEvent.click(screen.getByRole('tab', { name: 'Details' }))
+
+    expect(screen.queryByRole('button', { name: 'Delete position' })).not.toBeInTheDocument()
   })
 
   it('navigates to the source position when clicking an incoming move', () => {

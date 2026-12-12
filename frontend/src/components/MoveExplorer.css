@@ -228,6 +228,23 @@
   outline-offset: 2px;
 }
 
+.delete-position-button {
+  margin-top: 16px;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 4px;
+  background: #f44336;
+  color: #ffffff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.delete-position-button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
 .position-tag-editor-overlay {
   position: fixed;
   inset: 0;

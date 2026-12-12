@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { useAppState } from '../contexts/AppStateContext'
-import { INITIAL_POSITION_ID } from '../utils/appState'
+import { useConfirmationDialog } from '../contexts/ConfirmationDialogContext'
+import { getPositionIdsToDelete, INITIAL_POSITION_ID } from '../utils/appState'
 import type { PositionMove, PositionNode } from '../utils/appState'
 import {
   logPerformanceMetric,
@@ -46,12 +47,14 @@ const MoveExplorer: React.FC = () => {
     state,
     updateMoveExplorerDimensions,
     navigateToPosition,
+    deletePosition,
     togglePositionTag,
     toggleMoveTag,
     updatePositionComment,
     toggleMoveTreeNodeCollapsed,
     collapseMoveTreeExceptCurrentPosition
   } = useAppState()
+  const { confirm } = useConfirmationDialog()
   const dimensions = {
     width: state.preferences.moveExplorerWidth,
     height: state.preferences.moveExplorerHeight
@@ -259,6 +262,20 @@ const MoveExplorer: React.FC = () => {
     event.preventDefault()
     updatePositionComment(currentPositionId, draftPositionComment)
     setIsEditingComment(false)
+  }
+
+  const handleDeletePosition = async () => {
+    const positionIdsToDelete = getPositionIdsToDelete(state.positions, currentPositionId)
+    if (positionIdsToDelete.length === 0) return
+
+    const count = positionIdsToDelete.length
+    const confirmed = await confirm({
+      title: 'Delete position?',
+      message: `This will delete ${count} position${count === 1 ? '' : 's'} in total, including any positions orphaned by the deletion.`,
+      confirmLabel: 'Delete position',
+      destructive: true
+    })
+    if (confirmed) deletePosition(currentPositionId)
   }
 
   const displayedPositionIds = new Set([INITIAL_POSITION_ID])
@@ -652,6 +669,15 @@ const MoveExplorer: React.FC = () => {
                     Edit tags
                   </button>
                 </div>
+                {currentPositionId !== INITIAL_POSITION_ID && (
+                  <button
+                    type="button"
+                    className="delete-position-button"
+                    onClick={handleDeletePosition}
+                  >
+                    Delete position
+                  </button>
+                )}
               </div>
               <div className="position-edges">
                 <section className="edge-section" aria-labelledby="incoming-edges-heading">

@@ -98,6 +98,37 @@ export function positionIdFromFen(fen: string): string {
 
 export const INITIAL_POSITION_ID = positionIdFromFen(INITIAL_POSITION_FEN)
 
+export function getPositionIdsToDelete(
+  positions: AppState['positions'],
+  positionId: string
+): string[] {
+  if (!positions[positionId] || positionId === INITIAL_POSITION_ID) return []
+
+  const descendants = new Set<string>()
+  const descendantStack = [positionId]
+  while (descendantStack.length > 0) {
+    const currentId = descendantStack.pop()!
+    if (descendants.has(currentId) || !positions[currentId]) continue
+    descendants.add(currentId)
+    positions[currentId].moves.forEach(move => descendantStack.push(move.targetPositionId))
+  }
+
+  const reachableFromRoot = new Set<string>()
+  const reachableStack = [INITIAL_POSITION_ID]
+  while (reachableStack.length > 0) {
+    const currentId = reachableStack.pop()!
+    if (reachableFromRoot.has(currentId) || !positions[currentId]) continue
+    reachableFromRoot.add(currentId)
+    positions[currentId].moves.forEach(move => {
+      if (move.targetPositionId !== positionId) reachableStack.push(move.targetPositionId)
+    })
+  }
+
+  return [...descendants].filter(id =>
+    id !== INITIAL_POSITION_ID && !reachableFromRoot.has(id)
+  )
+}
+
 export function createInitialPosition(): PositionNode {
   return {
     id: INITIAL_POSITION_ID,
