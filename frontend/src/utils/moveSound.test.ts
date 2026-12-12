@@ -39,7 +39,12 @@ describe('playMoveSound', () => {
         connect: vi.fn()
       }))
     }
-    vi.stubGlobal('AudioContext', vi.fn(() => context))
+    vi.stubGlobal(
+      'AudioContext',
+      vi.fn(function AudioContextMock() {
+        return context
+      })
+    )
 
     playMoveSound(false)
     playMoveSound(true)

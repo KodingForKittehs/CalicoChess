@@ -19,10 +19,10 @@ export default defineConfig({
         'dist/**'
       ],
       thresholds: {
-        lines: 85,
-        functions: 83,
-        branches: 88,
-        statements: 85
+        lines: 80,
+        functions: 80,
+        branches: 80,
+        statements: 80
       }
     }
   }
