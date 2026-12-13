@@ -157,6 +157,19 @@ describe('Chessboard', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Black to move')
   })
 
+  it("shows the board from White's point of view when White is to move in study", () => {
+    renderWithProvider(<Chessboard trainingMode />, {
+      ...DEFAULT_STATE,
+      preferences: {
+        ...DEFAULT_STATE.preferences,
+        boardOrientation: 'black'
+      }
+    })
+
+    expect(screen.getByTestId('mock-board')).toHaveAttribute('data-orientation', 'white')
+    expect(screen.getByRole('status')).toHaveTextContent('White to move')
+  })
+
   it('returns to the initial position using Reset', () => {
     renderWithProvider(<Chessboard />)
     fireEvent.click(screen.getByTitle('Reset to starting position'))

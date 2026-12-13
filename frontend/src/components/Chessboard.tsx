@@ -82,8 +82,8 @@ const Chessboard: React.FC<ChessboardProps> = ({
   const sideToMove = new Chess(currentPosition?.fen || INITIAL_POSITION_FEN).turn() === 'w'
     ? 'White'
     : 'Black';
-  const orientation = trainingMode && sideToMove === 'Black'
-    ? 'black'
+  const orientation = trainingMode
+    ? sideToMove === 'Black' ? 'black' : 'white'
     : state.preferences.boardOrientation || 'white';
   const incomingMoves = useMemo(
     () => Object.values(state.positions).flatMap(sourcePosition =>

@@ -108,6 +108,11 @@ test('persists the tagged opening across a full browser restart', async ({ brows
 
 test('records a wrong answer, then accepts c3 when the tagged position is due again', async ({ page }) => {
   await addTaggedSicilianOpening(page)
+  await page.evaluate(() => {
+    const state = JSON.parse(localStorage.getItem('calicoChessGraphState') || '{}')
+    state.preferences.boardOrientation = 'black'
+    localStorage.setItem('calicoChessGraphState', JSON.stringify(state))
+  })
   await page.reload()
   await expect(page.locator('.move-explorer .current-position'))
     .toHaveAttribute('aria-label', /position after c3/i)
@@ -117,6 +122,13 @@ test('records a wrong answer, then accepts c3 when the tagged position is due ag
   await studySetup.getByRole('button', { name: 'white', exact: true }).click()
   await expect(studySetup).toContainText('1 positions due now')
   await studySetup.getByRole('button', { name: 'Start study' }).click()
+
+  await expect(page.locator('.turn-indicator')).toHaveText('White to move')
+  const rankOneTop = await page.locator('.study-session [data-square="a1"]')
+    .evaluate(square => square.getBoundingClientRect().top)
+  const rankEightTop = await page.locator('.study-session [data-square="a8"]')
+    .evaluate(square => square.getBoundingClientRect().top)
+  expect(rankOneTop).toBeGreaterThan(rankEightTop)
 
   await expect(page.locator('.study-panel-content'))
     .not.toContainText('Find any recorded move from this position.')
