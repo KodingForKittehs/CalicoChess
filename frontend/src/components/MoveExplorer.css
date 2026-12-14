@@ -739,6 +739,14 @@
   cursor: pointer;
 }
 
+.edge-entry .pgn-tree-move-comment-indicator {
+  width: 12px;
+  height: 12px;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
 .edge-entry .edge-move {
   padding: 1px 2px;
   background: transparent;
@@ -765,12 +773,6 @@
 
 .position-tag-editor-actions .remove-move-tag-button {
   background: #a33;
-}
-
-.move-comment {
-  font-style: italic;
-  opacity: 0.75;
-  font-size: 0.9em;
 }
 
 .placeholder-text {

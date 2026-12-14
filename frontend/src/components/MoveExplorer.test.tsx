@@ -927,6 +927,29 @@ describe('MoveExplorer', () => {
     expect(screen.getByText('e5')).toBeInTheDocument()
   })
 
+  it('shows comment bubbles for incoming and outgoing moves in Details', () => {
+    const state = graphState()
+    state.positions[INITIAL_POSITION_ID].moves[0].comment = 'Opening note'
+    state.positions[afterE4].moves[0].comment = 'Reply note'
+    renderWithProvider(<MoveExplorer />, state)
+    fireEvent.click(screen.getByRole('tab', { name: 'Details' }))
+
+    const incomingComment = screen.getByRole('button', { name: 'Edit comment for move e4' })
+    expect(incomingComment).toHaveAttribute('title', 'Opening note')
+    expect(screen.queryByText('Opening note')).not.toBeInTheDocument()
+    fireEvent.click(incomingComment)
+    expect(screen.getByRole('textbox', { name: 'Comment for move e4' }))
+      .toHaveValue('Opening note')
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }))
+
+    const outgoingComment = screen.getByRole('button', { name: 'Edit comment for move e5' })
+    expect(outgoingComment).toHaveAttribute('title', 'Reply note')
+    expect(screen.queryByText('Reply note')).not.toBeInTheDocument()
+    fireEvent.click(outgoingComment)
+    expect(screen.getByRole('textbox', { name: 'Comment for move e5' }))
+      .toHaveValue('Reply note')
+  })
+
   it('reorders outgoing moves by dragging and uses the new order in the Move Tree', async () => {
     const state = graphState(INITIAL_POSITION_ID)
     state.positions[INITIAL_POSITION_ID].moves = [

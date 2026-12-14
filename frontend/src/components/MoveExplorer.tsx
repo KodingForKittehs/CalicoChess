@@ -952,6 +952,19 @@ const MoveExplorer: React.FC = () => {
                             >
                               {move.san}
                             </button>
+                            {move.comment && (
+                              <button
+                                type="button"
+                                className="pgn-tree-move-comment-indicator"
+                                aria-label={`Edit comment for move ${move.san}`}
+                                title={move.comment}
+                                onClick={() => showMoveTagEditor(sourcePosition.id, move)}
+                              >
+                                <svg viewBox="0 0 16 16" aria-hidden="true">
+                                  <path d="M2 3.5A1.5 1.5 0 0 1 3.5 2h9A1.5 1.5 0 0 1 14 3.5v6a1.5 1.5 0 0 1-1.5 1.5H7l-3.5 3v-3H3.5A1.5 1.5 0 0 1 2 9.5v-6Z" />
+                                </svg>
+                              </button>
+                            )}
                             {(state.moveTags[sourcePosition.id]?.[move.uci] || []).map(tagId => {
                               const tag = state.tags.find(item => item.id === tagId)
                               return tag ? (
@@ -975,7 +988,6 @@ const MoveExplorer: React.FC = () => {
                               ) : null
                             })}
                           </span>
-                          {move.comment && <span className="move-comment">{move.comment}</span>}
                         </div>
                       ))}
                     </div>
@@ -1007,6 +1019,19 @@ const MoveExplorer: React.FC = () => {
                             >
                               {move.san}
                             </button>
+                            {move.comment && (
+                              <button
+                                type="button"
+                                className="pgn-tree-move-comment-indicator"
+                                aria-label={`Edit comment for move ${move.san}`}
+                                title={move.comment}
+                                onClick={() => showMoveTagEditor(currentPositionId, move)}
+                              >
+                                <svg viewBox="0 0 16 16" aria-hidden="true">
+                                  <path d="M2 3.5A1.5 1.5 0 0 1 3.5 2h9A1.5 1.5 0 0 1 14 3.5v6a1.5 1.5 0 0 1-1.5 1.5H7l-3.5 3v-3H3.5A1.5 1.5 0 0 1 2 9.5v-6Z" />
+                                </svg>
+                              </button>
+                            )}
                             {(state.moveTags[currentPositionId]?.[move.uci] || []).map(tagId => {
                               const tag = state.tags.find(item => item.id === tagId)
                               return tag ? (
@@ -1030,7 +1055,6 @@ const MoveExplorer: React.FC = () => {
                               ) : null
                             })}
                           </span>
-                          {move.comment && <span className="move-comment">{move.comment}</span>}
                         </div>
                       ))}
                     </div>
