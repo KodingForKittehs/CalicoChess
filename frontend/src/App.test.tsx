@@ -7,7 +7,7 @@ import { DEFAULT_STATE, INITIAL_POSITION_ID } from './utils/appState'
 describe('App', () => {
   it('renders without crashing', () => {
     renderWithProvider(<App />)
-    expect(screen.getByText('Study Positions')).toBeInTheDocument()
+    expect(screen.getByText('Study')).toBeInTheDocument()
   })
 
   it('renders a visually hidden descriptive introduction', () => {
@@ -22,7 +22,7 @@ describe('App', () => {
 
   it('renders Menu component', () => {
     renderWithProvider(<App />)
-    expect(screen.getByText('Manage Tags')).toBeInTheDocument()
+    expect(screen.getByText('Tags')).toBeInTheDocument()
     expect(screen.getByText('Settings')).toBeInTheDocument()
   })
 
@@ -108,14 +108,14 @@ describe('App', () => {
     expect(container.querySelector('.settings-header')).toBeInTheDocument()
   })
 
-  it('opens tag manager when Manage Tags button is clicked', () => {
+  it('opens tag manager when the Tags button is clicked', () => {
     const { container } = renderWithProvider(<App />)
     
     // Modal should not be visible initially
     expect(container.querySelector('.tag-manager')).not.toBeInTheDocument()
     
-    // Click Manage Tags button
-    fireEvent.click(screen.getByText('Manage Tags'))
+    // Click Tags button
+    fireEvent.click(screen.getByText('Tags'))
     
     // Modal should now be visible
     expect(container.querySelector('.tag-manager')).toBeInTheDocument()
@@ -124,7 +124,7 @@ describe('App', () => {
 
   it('opens the tag-filtered spaced repetition setup', () => {
     renderWithProvider(<App />)
-    fireEvent.click(screen.getByText('Study Positions'))
+    fireEvent.click(screen.getByText('Study'))
     expect(screen.getByRole('dialog')).toHaveTextContent('Choose tags to study')
     expect(screen.getByText(
       'Select one or more tags. Positions tagged directly or through an outgoing move are included.'
@@ -147,7 +147,7 @@ describe('App', () => {
       positionTags: { [positionId]: [tag.id] }
     })
 
-    fireEvent.click(screen.getByText('Study Positions'))
+    fireEvent.click(screen.getByText('Study'))
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'White' }))
     fireEvent.click(screen.getByText('Start study'))
 

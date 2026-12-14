@@ -30,7 +30,7 @@ function Menu({ onSettings, onStats, onTags, onStudy, isStudying = false }: Menu
             color: '#ffffff'
           }}
         >
-          {isStudying ? 'End Study' : 'Study Positions'}
+          {isStudying ? 'End Study' : 'Study'}
         </button>
         <button 
           className="menu-button" 
@@ -41,7 +41,7 @@ function Menu({ onSettings, onStats, onTags, onStudy, isStudying = false }: Menu
             color: '#ffffff'
           }}
         >
-          Manage Tags
+          Tags
         </button>
         <button
           className="menu-button"

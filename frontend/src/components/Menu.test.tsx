@@ -7,8 +7,8 @@ describe('Menu', () => {
   it('renders study, tag management, and settings controls', () => {
     renderWithProvider(<Menu />)
 
-    expect(screen.getByText('Study Positions')).toBeInTheDocument()
-    expect(screen.getByText('Manage Tags')).toBeInTheDocument()
+    expect(screen.getByText('Study')).toBeInTheDocument()
+    expect(screen.getByText('Tags')).toBeInTheDocument()
     expect(screen.getByText('Settings')).toBeInTheDocument()
   })
 
@@ -18,8 +18,8 @@ describe('Menu', () => {
     const onStudy = vi.fn()
     renderWithProvider(<Menu onSettings={onSettings} onTags={onTags} onStudy={onStudy} />)
 
-    fireEvent.click(screen.getByText('Study Positions'))
-    fireEvent.click(screen.getByText('Manage Tags'))
+    fireEvent.click(screen.getByText('Study'))
+    fireEvent.click(screen.getByText('Tags'))
     fireEvent.click(screen.getByText('Settings'))
 
     expect(onStudy).toHaveBeenCalledOnce()

@@ -52,7 +52,7 @@ async function addTaggedSicilianOpening(page: Page) {
   await page.evaluate(() => localStorage.clear())
   await page.reload()
 
-  await page.getByRole('button', { name: 'Manage Tags' }).click()
+  await page.getByRole('button', { name: 'Tags' }).click()
   await page.getByLabel('Name:').fill('white')
   await page.getByRole('button', { name: 'Create Tag' }).click()
   await page.locator('.tag-manager .close-button').click()
@@ -117,7 +117,7 @@ test('records a wrong answer, then accepts c3 when the tagged position is due ag
   await expect(page.locator('.move-explorer .current-position'))
     .toHaveAttribute('aria-label', /position after c3/i)
 
-  await page.getByRole('button', { name: 'Study Positions' }).click()
+  await page.getByRole('button', { name: 'Study' }).click()
   const studySetup = page.getByRole('dialog', { name: 'Choose tags to study' })
   await studySetup.getByRole('button', { name: 'white', exact: true }).click()
   await expect(studySetup).toContainText('1 positions due now')
@@ -138,7 +138,7 @@ test('records a wrong answer, then accepts c3 when the tagged position is due ag
 
   await page.clock.setFixedTime(new Date('2026-01-02T00:00:00.000Z'))
   await page.reload()
-  await page.getByRole('button', { name: 'Study Positions' }).click()
+  await page.getByRole('button', { name: 'Study' }).click()
   const nextStudySetup = page.getByRole('dialog', { name: 'Choose tags to study' })
   await nextStudySetup.getByRole('button', { name: 'white', exact: true }).click()
   await expect(nextStudySetup).toContainText('1 positions due now')
