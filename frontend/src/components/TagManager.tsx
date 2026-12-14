@@ -60,6 +60,25 @@ function TagManager({ isOpen, onClose }: TagManagerProps) {
     if (confirmed) deleteTag(tag.id)
   }
 
+  const tagCounts = new Map(state.tags.map(tag => [tag.id, { positions: 0, moves: 0 }]))
+  for (const [positionId, tagIds] of Object.entries(state.positionTags)) {
+    if (!state.positions[positionId]) continue
+    for (const tagId of new Set(tagIds)) {
+      const counts = tagCounts.get(tagId)
+      if (counts) counts.positions += 1
+    }
+  }
+  for (const [positionId, taggedMoves] of Object.entries(state.moveTags)) {
+    const position = state.positions[positionId]
+    if (!position) continue
+    for (const move of position.moves) {
+      for (const tagId of new Set(taggedMoves[move.uci] || [])) {
+        const counts = tagCounts.get(tagId)
+        if (counts) counts.moves += 1
+      }
+    }
+  }
+
   return (
     <div className="tag-manager-overlay" onClick={handleOverlayClick}>
       <div 
@@ -145,6 +164,9 @@ function TagManager({ isOpen, onClose }: TagManagerProps) {
                       <div className="tag-info">
                         <div className="tag-details">
                           <span className="tag-name">{tag.name}</span>
+                          <span className="tag-usage">
+                            {tagCounts.get(tag.id)?.positions || 0} positions · {tagCounts.get(tag.id)?.moves || 0} moves
+                          </span>
                           <label className="tag-property">
                             <input
                               type="checkbox"

@@ -51,6 +51,36 @@ describe('TagManager', () => {
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
   })
 
+  it('shows the number of positions and moves assigned to each tag', () => {
+    renderWithProvider(<TagManager isOpen onClose={vi.fn()} />, {
+      tags: [{ id: 'tag-1', name: 'Opening', createdAt: '', updatedAt: '' }],
+      positions: {
+        start: {
+          id: 'start',
+          fen: 'start-fen',
+          moves: [
+            { san: 'e4', uci: 'e2e4', targetPositionId: 'after-e4' },
+            { san: 'd4', uci: 'd2d4', targetPositionId: 'after-d4' }
+          ]
+        },
+        'after-e4': { id: 'after-e4', fen: 'e4-fen', moves: [] },
+        'after-d4': { id: 'after-d4', fen: 'd4-fen', moves: [] }
+      },
+      positionTags: {
+        start: ['tag-1'],
+        'after-e4': ['tag-1']
+      },
+      moveTags: {
+        start: {
+          'e2e4': ['tag-1'],
+          'd2d4': ['tag-1']
+        }
+      }
+    })
+
+    expect(screen.getByText('2 positions · 2 moves')).toBeInTheDocument()
+  })
+
   it('updates study and Move Tree properties for a tag', async () => {
     renderWithProvider(<TagManager isOpen onClose={vi.fn()} />)
     fireEvent.change(screen.getByLabelText('Name:'), { target: { value: 'Reference' } })

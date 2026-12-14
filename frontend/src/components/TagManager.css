@@ -161,6 +161,11 @@
   font-size: 1.1rem;
 }
 
+.tag-usage {
+  font-size: 0.9rem;
+  opacity: 0.75;
+}
+
 .tag-actions {
   display: flex;
   gap: 10px;
