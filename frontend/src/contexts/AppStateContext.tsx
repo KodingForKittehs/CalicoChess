@@ -439,7 +439,8 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
 
       const path = getPathToPosition(prev.positions, positionId)
       const branchPositionIds = new Set(
-        (path || []).slice(0, -1).filter(pathPositionId =>
+        (path || []).filter(pathPositionId =>
+          pathPositionId !== INITIAL_POSITION_ID &&
           prev.positions[pathPositionId].moves.filter(
             move => prev.positions[move.targetPositionId]
           ).length > 1

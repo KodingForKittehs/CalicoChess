@@ -232,11 +232,16 @@ describe('MoveExplorer', () => {
   })
 
   it('expands collapsed branches leading to a navigated position', () => {
-    const state = { ...graphState(), collapsedMoveTreeNodes: [afterE4] }
+    const state = { ...graphState(), collapsedMoveTreeNodes: [afterE4, afterE4E5] }
     state.positions[afterE4].moves.push({
       san: 'c5',
       uci: 'c7c5',
       targetPositionId: afterE4E5
+    })
+    state.positions[afterE4E5].moves.push({
+      san: 'Bc4',
+      uci: 'f1c4',
+      targetPositionId: afterE4
     })
 
     renderWithProvider(<MoveExplorer />, state)
@@ -249,6 +254,8 @@ describe('MoveExplorer', () => {
     fireEvent.click(screen.getByRole('tab', { name: 'Move Tree' }))
     expect(screen.getByRole('button', { name: /Move e5/ })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /Move c5/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Move Nf3/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Move Bc4/ })).toBeInTheDocument()
   })
 
   it('collapses branches outside the current position path', async () => {
