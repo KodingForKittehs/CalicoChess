@@ -388,6 +388,31 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     })
   }
 
+  const updateMoveComment = (sourcePositionId: string, uci: string, comment: string) => {
+    const trimmedComment = comment.trim()
+    setState(prev => {
+      const sourcePosition = prev.positions[sourcePositionId]
+      if (!sourcePosition?.moves.some(move => move.uci === uci)) return prev
+
+      return {
+        ...prev,
+        positions: {
+          ...prev.positions,
+          [sourcePositionId]: {
+            ...sourcePosition,
+            moves: sourcePosition.moves.map(move => {
+              if (move.uci !== uci) return move
+              const updatedMove = { ...move }
+              if (trimmedComment) updatedMove.comment = trimmedComment
+              else delete updatedMove.comment
+              return updatedMove
+            })
+          }
+        }
+      }
+    })
+  }
+
   const recordStudyAttempt = (positionId: string, succeeded: boolean) => {
     setState(prev => {
       if (!prev.positions[positionId]) {
@@ -492,6 +517,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
         toggleMoveTag,
         reorderMoves,
         updatePositionComment,
+        updateMoveComment,
         recordStudyAttempt,
         addMove,
         navigateToPosition,

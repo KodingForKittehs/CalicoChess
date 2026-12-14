@@ -468,13 +468,66 @@ describe('MoveExplorer', () => {
     expect(screen.getByRole('button', { name: 'Openings' })).toHaveAttribute('aria-pressed', 'true')
   })
 
-  it('shows move comments inline in the PGN-style tree', () => {
+  it('shows a comment bubble for annotated moves in the Move Tree', () => {
     const state = graphState(INITIAL_POSITION_ID)
     state.positions[INITIAL_POSITION_ID].moves[0].comment = 'A strong opening move'
 
     renderWithProvider(<MoveExplorer />, state)
 
-    expect(screen.getByText('{A strong opening move}')).toBeInTheDocument()
+    expect(screen.queryByText('{A strong opening move}')).not.toBeInTheDocument()
+    const commentBubble = screen.getByRole('button', { name: 'Edit comment for move e4' })
+    expect(commentBubble).toHaveAttribute('title', 'A strong opening move')
+    fireEvent.click(commentBubble)
+    expect(screen.getByRole('textbox', { name: 'Comment for move e4' }))
+      .toHaveValue('A strong opening move')
+  })
+
+  it('adds, edits, and clears a move comment from the move context menu', async () => {
+    renderWithProvider(<MoveExplorer />, graphState(INITIAL_POSITION_ID))
+
+    const e4Move = screen.getByRole('button', {
+      name: 'Move e4; position after e4, Black to move'
+    })
+    fireEvent.contextMenu(e4Move)
+    const commentInput = screen.getByRole('textbox', { name: 'Comment for move e4' })
+    fireEvent.change(commentInput, { target: { value: '  A strong move  ' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save comment' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }))
+
+    expect(screen.queryByText('{A strong move}')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Edit comment for move e4' }))
+      .toHaveAttribute('title', 'A strong move')
+    await waitFor(() => {
+      const savedState = JSON.parse(localStorage.getItem('calicoChessGraphState') || '{}')
+      expect(savedState.positions[INITIAL_POSITION_ID].moves[0].comment).toBe('A strong move')
+    })
+
+    fireEvent.contextMenu(e4Move)
+    fireEvent.change(screen.getByRole('textbox', { name: 'Comment for move e4' }), {
+      target: { value: 'Updated move note' }
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Save comment' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }))
+
+    expect(screen.queryByText('{Updated move note}')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Edit comment for move e4' }))
+      .toHaveAttribute('title', 'Updated move note')
+    await waitFor(() => {
+      const savedState = JSON.parse(localStorage.getItem('calicoChessGraphState') || '{}')
+      expect(savedState.positions[INITIAL_POSITION_ID].moves[0].comment).toBe('Updated move note')
+    })
+
+    fireEvent.contextMenu(e4Move)
+    fireEvent.change(screen.getByRole('textbox', { name: 'Comment for move e4' }), {
+      target: { value: '' }
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Save comment' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }))
+    expect(screen.queryByText('{Updated move note}')).not.toBeInTheDocument()
+    await waitFor(() => {
+      const savedState = JSON.parse(localStorage.getItem('calicoChessGraphState') || '{}')
+      expect(savedState.positions[INITIAL_POSITION_ID].moves[0]).not.toHaveProperty('comment')
+    })
   })
 
   it('navigates by selecting a position and switches views from the header', () => {

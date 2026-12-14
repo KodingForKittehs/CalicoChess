@@ -40,6 +40,7 @@ const MoveExplorer: React.FC = () => {
   const [moveTagRemovalTarget, setMoveTagRemovalTarget] = useState<MoveTagRemovalTarget | null>(null)
   const [isEditingComment, setIsEditingComment] = useState(false)
   const [draftPositionComment, setDraftPositionComment] = useState('')
+  const [draftMoveComment, setDraftMoveComment] = useState('')
   const [copyFenStatus, setCopyFenStatus] = useState<'copied' | 'error' | null>(null)
   const [fenSearch, setFenSearch] = useState('')
   const [fenSearchStatus, setFenSearchStatus] = useState<string | null>(null)
@@ -56,6 +57,7 @@ const MoveExplorer: React.FC = () => {
     toggleMoveTag,
     reorderMoves,
     updatePositionComment,
+    updateMoveComment,
     toggleMoveTreeNodeCollapsed,
     collapseMoveTreeExceptCurrentPosition,
     updateAutoSelectFirstMove
@@ -327,12 +329,11 @@ const MoveExplorer: React.FC = () => {
     setTagEditorTarget({ kind: 'position', positionId: currentPositionId })
   }
 
-  const openMoveTagEditor = (
-    event: React.MouseEvent<HTMLButtonElement>,
+  const showMoveTagEditor = (
     sourcePositionId: string,
     move: PositionMove
   ) => {
-    event.preventDefault()
+    setDraftMoveComment(move.comment || '')
     setTagEditorTarget({
       kind: 'move',
       sourcePositionId,
@@ -340,6 +341,15 @@ const MoveExplorer: React.FC = () => {
       uci: move.uci,
       san: move.san
     })
+  }
+
+  const openMoveTagEditor = (
+    event: React.MouseEvent<HTMLButtonElement>,
+    sourcePositionId: string,
+    move: PositionMove
+  ) => {
+    event.preventDefault()
+    showMoveTagEditor(sourcePositionId, move)
   }
 
   const toggleTagEditorTag = (tagId: string) => {
@@ -384,6 +394,12 @@ const MoveExplorer: React.FC = () => {
     event.preventDefault()
     updatePositionComment(currentPositionId, draftPositionComment)
     setIsEditingComment(false)
+  }
+
+  const saveMoveComment = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    if (tagEditorTarget?.kind !== 'move') return
+    updateMoveComment(tagEditorTarget.sourcePositionId, tagEditorTarget.uci, draftMoveComment)
   }
 
   const handleDeletePosition = async (positionId = currentPositionId) => {
@@ -507,7 +523,7 @@ const MoveExplorer: React.FC = () => {
                     className={`pgn-tree-move ${isCurrent ? 'current-position' : ''}`}
                     aria-label={`Move ${lineMove.san}; ${positionDescription}${isTransposition ? '' : `, ${targetSide} to move`}`}
                     data-position-id={targetId}
-                    title={lineMove.comment || 'Click to navigate'}
+                    title="Click to navigate"
                     onClick={() => handleMoveClick(targetId)}
                     onKeyDown={event => {
                       if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return
@@ -562,6 +578,19 @@ const MoveExplorer: React.FC = () => {
                         handleMoveClick(targetId)
                         setActiveView('details')
                       }}
+                    >
+                      <svg viewBox="0 0 16 16" aria-hidden="true">
+                        <path d="M2 3.5A1.5 1.5 0 0 1 3.5 2h9A1.5 1.5 0 0 1 14 3.5v6a1.5 1.5 0 0 1-1.5 1.5H7l-3.5 3v-3H3.5A1.5 1.5 0 0 1 2 9.5v-6Z" />
+                      </svg>
+                    </button>
+                  )}
+                  {lineMove.comment && (
+                    <button
+                      type="button"
+                      className="pgn-tree-move-comment-indicator"
+                      aria-label={`Edit comment for move ${lineMove.san}`}
+                      title={lineMove.comment}
+                      onClick={() => showMoveTagEditor(source.id, lineMove)}
                     >
                       <svg viewBox="0 0 16 16" aria-hidden="true">
                         <path d="M2 3.5A1.5 1.5 0 0 1 3.5 2h9A1.5 1.5 0 0 1 14 3.5v6a1.5 1.5 0 0 1-1.5 1.5H7l-3.5 3v-3H3.5A1.5 1.5 0 0 1 2 9.5v-6Z" />
@@ -627,11 +656,6 @@ const MoveExplorer: React.FC = () => {
                       {tag.name}
                     </button>
                   ))}
-                  {lineMove.comment && (
-                    <span className="move-comment" style={{ color: currentTheme.foreground }}>
-                      {`{${lineMove.comment}}`}
-                    </span>
-                  )}
                   {closesCycle && (
                     <span
                       className="pgn-tree-cycle"
@@ -1096,6 +1120,23 @@ const MoveExplorer: React.FC = () => {
                 </div>
               ) : (
                 <p>No tags yet. Create one in the Tag Manager.</p>
+              )}
+              {tagEditorTarget.kind === 'move' && (
+                <form className="position-comment-editor" onSubmit={saveMoveComment}>
+                  <label htmlFor="move-comment-input">Comment for move {tagEditorTarget.san}</label>
+                  <textarea
+                    id="move-comment-input"
+                    rows={3}
+                    value={draftMoveComment}
+                    onChange={event => setDraftMoveComment(event.target.value)}
+                    placeholder="Add a comment about this move"
+                  />
+                  <div className="position-comment-actions">
+                    <button type="submit" style={{ backgroundColor: currentTheme.accent }}>
+                      Save comment
+                    </button>
+                  </div>
+                </form>
               )}
               <div className="position-tag-editor-actions">
                 <button type="button" onClick={() => setTagEditorTarget(null)}>Done</button>

@@ -24,6 +24,7 @@ export interface AppStateContextType {
   toggleMoveTag: (sourcePositionId: string, uci: string, tagId: string) => void
   reorderMoves: (sourcePositionId: string, orderedMoveUcis: string[]) => void
   updatePositionComment: (positionId: string, comment: string) => void
+  updateMoveComment: (sourcePositionId: string, uci: string, comment: string) => void
   recordStudyAttempt: (positionId: string, succeeded: boolean) => void
   addMove: (fromPositionId: string, targetFen: string, san: string, uci: string) => string
   navigateToPosition: (positionId: string) => void

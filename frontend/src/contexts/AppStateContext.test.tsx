@@ -19,6 +19,7 @@ function TestComponent() {
     togglePositionTag,
     toggleMoveTag,
     updatePositionComment,
+    updateMoveComment,
     recordStudyAttempt,
     addMove,
     navigateToPosition,
@@ -45,6 +46,7 @@ function TestComponent() {
       <button onClick={() => tag && togglePositionTag(INITIAL_POSITION_ID, tag.id)}>Toggle Position Tag</button>
       <button onClick={() => tag && toggleMoveTag(INITIAL_POSITION_ID, 'e2e4', tag.id)}>Toggle Move Tag</button>
       <button onClick={() => updatePositionComment('missing-position', 'Comment')}>Update Missing Position Comment</button>
+      <button onClick={() => updateMoveComment(INITIAL_POSITION_ID, 'missing-uci', 'Comment')}>Update Missing Move Comment</button>
       <button onClick={() => recordStudyAttempt(INITIAL_POSITION_ID, true)}>Record Study Success</button>
       <button onClick={() => recordStudyAttempt('missing-position', true)}>Record Missing Position Study Attempt</button>
       <button onClick={() => {
@@ -158,6 +160,16 @@ describe('AppStateContext', () => {
       const state = JSON.parse(localStorage.getItem('calicoChessGraphState') || '{}')
       expect(state.positions[INITIAL_POSITION_ID].comment).toBe('Starting position')
       expect(state.positions).not.toHaveProperty('missing-position')
+    })
+  })
+
+  it('ignores a move comment update when the move does not exist', async () => {
+    renderWithProvider(<TestComponent />)
+    fireEvent.click(screen.getByText('Update Missing Move Comment'))
+
+    await waitFor(() => {
+      const state = JSON.parse(localStorage.getItem('calicoChessGraphState') || '{}')
+      expect(state.positions[INITIAL_POSITION_ID].moves).toEqual([])
     })
   })
 
