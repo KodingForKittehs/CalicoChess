@@ -181,7 +181,7 @@ function TagManager({ isOpen, onClose }: TagManagerProps) {
                               checked={tag.showInMoveTree === true}
                               onChange={event => updateTag(tag.id, { showInMoveTree: event.target.checked })}
                             />
-                            Show in Move Tree
+                            Show tag in Move Tree
                           </label>
                         </div>
                         <div className="tag-actions">

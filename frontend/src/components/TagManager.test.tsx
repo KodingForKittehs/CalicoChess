@@ -87,7 +87,7 @@ describe('TagManager', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Create Tag' }))
 
     const studyCheckbox = await screen.findByRole('checkbox', { name: 'Used for studies' })
-    const moveTreeCheckbox = screen.getByRole('checkbox', { name: 'Show in Move Tree' })
+    const moveTreeCheckbox = screen.getByRole('checkbox', { name: 'Show tag in Move Tree' })
     expect(studyCheckbox).toBeChecked()
     expect(moveTreeCheckbox).toBeChecked()
 
