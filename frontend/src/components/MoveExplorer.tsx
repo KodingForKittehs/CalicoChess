@@ -508,6 +508,24 @@ const MoveExplorer: React.FC = () => {
                     data-position-id={targetId}
                     title={lineMove.comment || 'Click to navigate'}
                     onClick={() => handleMoveClick(targetId)}
+                    onKeyDown={event => {
+                      if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return
+
+                      const currentLine = event.currentTarget.closest('.pgn-tree-line')
+                      if (!currentLine || currentLine.querySelector('.pgn-tree-move') !== event.currentTarget) return
+
+                      const siblingLines = Array.from(currentLine.parentElement?.children || [])
+                        .filter(element => element.classList.contains('pgn-tree-line'))
+                      const currentIndex = siblingLines.indexOf(currentLine)
+                      const nextLine = siblingLines[currentIndex + (event.key === 'ArrowDown' ? 1 : -1)]
+                      const nextMove = nextLine?.querySelector<HTMLButtonElement>('.pgn-tree-move')
+                      if (!nextMove) return
+
+                      event.preventDefault()
+                      nextMove.focus()
+                      const nextPositionId = nextMove.dataset.positionId
+                      if (nextPositionId) handleMoveClick(nextPositionId)
+                    }}
                     onContextMenu={event => openMoveTagEditor(event, source.id, lineMove)}
                     style={{ color: isCurrent ? currentTheme.accent : currentTheme.foreground }}
                   >

@@ -472,6 +472,35 @@ describe('MoveExplorer', () => {
     expect(screen.getByText('Current Position')).toBeInTheDocument()
   })
 
+  it('navigates between Move Tree nodes with the up and down arrow keys', () => {
+    const state = graphState()
+    const afterE4D6 = 'after-e4-d6'
+    state.positions[afterE4].moves.push({
+      san: 'd6',
+      uci: 'd7d6',
+      targetPositionId: afterE4D6
+    })
+    Object.assign(state.positions, {
+      [afterE4D6]: {
+        id: afterE4D6,
+        fen: 'rnbqkbnr/ppp1pppp/3p4/8/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2',
+        moves: []
+      }
+    })
+    renderWithProvider(<MoveExplorer />, state)
+    const e5Move = screen.getByRole('button', { name: 'Move e5; position after e5, White to move' })
+    const d6Move = screen.getByRole('button', { name: 'Move d6; position after d6, White to move' })
+
+    e5Move.focus()
+    fireEvent.keyDown(e5Move, { key: 'ArrowDown' })
+    expect(d6Move).toHaveFocus()
+    expect(d6Move).toHaveClass('current-position')
+
+    fireEvent.keyDown(d6Move, { key: 'ArrowUp' })
+    expect(e5Move).toHaveFocus()
+    expect(e5Move).toHaveClass('current-position')
+  })
+
   it('scrolls the current move into view', () => {
     const scrollIntoViewDescriptor = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'scrollIntoView')
     const scrollIntoView = vi.fn()
