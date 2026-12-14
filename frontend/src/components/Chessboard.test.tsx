@@ -260,6 +260,37 @@ describe('Chessboard', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 
+  it('chooses the first incoming move without a chooser when automatic selection is enabled', () => {
+    const firstSourceId = 'first-source'
+    const secondSourceId = 'second-source'
+    renderWithProvider(<Chessboard />, {
+      ...DEFAULT_STATE,
+      preferences: {
+        ...DEFAULT_STATE.preferences,
+        autoSelectFirstMove: true
+      },
+      positions: {
+        ...DEFAULT_STATE.positions,
+        [firstSourceId]: {
+          id: firstSourceId,
+          fen: INITIAL_POSITION_FEN,
+          moves: [{ san: 'First', uci: 'a2a3', targetPositionId: INITIAL_POSITION_ID }]
+        },
+        [secondSourceId]: {
+          id: secondSourceId,
+          fen: INITIAL_POSITION_FEN,
+          moves: [{ san: 'Second', uci: 'b2b3', targetPositionId: INITIAL_POSITION_ID }]
+        }
+      }
+    })
+
+    fireEvent.click(screen.getByTitle('Back to previous position'))
+
+    expect(screen.queryByRole('dialog', { name: 'Choose a previous position' })).not.toBeInTheDocument()
+    expect(JSON.parse(localStorage.getItem('calicoChessGraphState')!).currentPositionId)
+      .toBe(firstSourceId)
+  })
+
   it('shows a modal to select an outgoing move when multiple moves leave here', () => {
     const firstTargetId = 'first-target'
     const secondTargetId = 'second-target'
@@ -288,6 +319,36 @@ describe('Chessboard', () => {
 
     expect(JSON.parse(localStorage.getItem('calicoChessGraphState')!).currentPositionId)
       .toBe(secondTargetId)
+  })
+
+  it('chooses the first outgoing move without a chooser when automatic selection is enabled', () => {
+    const firstTargetId = 'first-target'
+    const secondTargetId = 'second-target'
+    renderWithProvider(<Chessboard />, {
+      ...DEFAULT_STATE,
+      preferences: {
+        ...DEFAULT_STATE.preferences,
+        autoSelectFirstMove: true
+      },
+      positions: {
+        ...DEFAULT_STATE.positions,
+        [INITIAL_POSITION_ID]: {
+          ...DEFAULT_STATE.positions[INITIAL_POSITION_ID],
+          moves: [
+            { san: 'First', uci: 'a2a3', targetPositionId: firstTargetId },
+            { san: 'Second', uci: 'b2b3', targetPositionId: secondTargetId }
+          ]
+        },
+        [firstTargetId]: { id: firstTargetId, fen: INITIAL_POSITION_FEN, moves: [] },
+        [secondTargetId]: { id: secondTargetId, fen: INITIAL_POSITION_FEN, moves: [] }
+      }
+    })
+
+    fireEvent.click(screen.getByTitle('Forward to next position'))
+
+    expect(screen.queryByRole('dialog', { name: 'Choose a next position' })).not.toBeInTheDocument()
+    expect(JSON.parse(localStorage.getItem('calicoChessGraphState')!).currentPositionId)
+      .toBe(firstTargetId)
   })
 
   it('reorders outgoing moves from the next-position chooser', async () => {

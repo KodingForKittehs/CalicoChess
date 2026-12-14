@@ -57,7 +57,8 @@ const MoveExplorer: React.FC = () => {
     reorderMoves,
     updatePositionComment,
     toggleMoveTreeNodeCollapsed,
-    collapseMoveTreeExceptCurrentPosition
+    collapseMoveTreeExceptCurrentPosition,
+    updateAutoSelectFirstMove
   } = useAppState()
   const { confirm } = useConfirmationDialog()
   const dimensions = {
@@ -149,7 +150,7 @@ const MoveExplorer: React.FC = () => {
     const currentMove = Array.from(
       moveTreeScrollRef.current?.querySelectorAll<HTMLButtonElement>('.pgn-tree-move') || []
     ).find(move => move.dataset.positionId === currentPositionId)
-    currentMove?.scrollIntoView?.({ block: 'nearest', inline: 'nearest', behavior: 'smooth' })
+    currentMove?.scrollIntoView?.({ block: 'center', inline: 'nearest', behavior: 'smooth' })
   }, [activeView, currentPositionId, state.positions])
 
   const handleResizeStart = (e: React.MouseEvent) => {
@@ -510,19 +511,39 @@ const MoveExplorer: React.FC = () => {
                     onClick={() => handleMoveClick(targetId)}
                     onKeyDown={event => {
                       if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return
-
+                      event.preventDefault()
                       const currentLine = event.currentTarget.closest('.pgn-tree-line')
-                      if (!currentLine || currentLine.querySelector('.pgn-tree-move') !== event.currentTarget) return
+                      if (!currentLine) return
 
                       const siblingLines = Array.from(currentLine.parentElement?.children || [])
                         .filter(element => element.classList.contains('pgn-tree-line'))
                       const currentIndex = siblingLines.indexOf(currentLine)
                       const nextLine = siblingLines[currentIndex + (event.key === 'ArrowDown' ? 1 : -1)]
-                      const nextMove = nextLine?.querySelector<HTMLButtonElement>('.pgn-tree-move')
+                      let nextMove = nextLine?.querySelector<HTMLButtonElement>('.pgn-tree-move')
+                      if (!nextMove && event.key === 'ArrowDown') {
+                        const childGroup = Array.from(currentLine.children)
+                          .find(element => element.classList.contains('pgn-tree-children'))
+                        const firstChildLine = Array.from(childGroup?.children || [])
+                          .find(element => element.classList.contains('pgn-tree-line'))
+                        nextMove = firstChildLine?.querySelector<HTMLButtonElement>('.pgn-tree-move') ?? null
+                      } else if (!nextMove && event.key === 'ArrowUp') {
+                        const parentGroup = currentLine.parentElement
+                        const parentLine = parentGroup?.classList.contains('pgn-tree-children')
+                          ? parentGroup.parentElement
+                          : null
+                        const parentMoves = parentLine
+                          ?.querySelector('.pgn-tree-row')
+                          ?.querySelectorAll<HTMLButtonElement>('.pgn-tree-move')
+                        nextMove = parentMoves?.[parentMoves.length - 1] ?? null
+                      }
                       if (!nextMove) return
 
-                      event.preventDefault()
-                      nextMove.focus()
+                      nextMove.focus({ preventScroll: true })
+                      nextMove.scrollIntoView?.({
+                        block: 'center',
+                        inline: 'nearest',
+                        behavior: 'smooth'
+                      })
                       const nextPositionId = nextMove.dataset.positionId
                       if (nextPositionId) handleMoveClick(nextPositionId)
                     }}
@@ -759,6 +780,14 @@ const MoveExplorer: React.FC = () => {
               {currentPosition?.fen || ''}
             </button>
           )}
+          <label className="move-tree-auto-select-first">
+            <input
+              type="checkbox"
+              checked={state.preferences.autoSelectFirstMove}
+              onChange={event => updateAutoSelectFirstMove(event.target.checked)}
+            />
+            Choose first move automatically
+          </label>
           {rootMoves.length > 0 && (
             <button
               type="button"

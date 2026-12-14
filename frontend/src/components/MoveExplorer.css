@@ -430,6 +430,19 @@
   background: rgba(0, 0, 0, 0.08);
 }
 
+.move-tree-auto-select-first {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.85em;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.move-tree-auto-select-first input {
+  margin: 0;
+}
+
 .pgn-tree-scroll {
   max-width: 100%;
   overflow: auto;

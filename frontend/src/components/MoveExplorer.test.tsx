@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest'
-import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { createEvent, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { renderWithProvider } from '../test/testUtils'
 import MoveExplorer from './MoveExplorer'
 import {
@@ -110,6 +110,23 @@ describe('MoveExplorer', () => {
     fireEvent.click(detailsTab)
 
     expect(detailsTab).toHaveStyle({ borderBottomColor: '#b84a00' })
+  })
+
+  it('saves the automatic first-move preference from the Move Tree header', async () => {
+    renderWithProvider(<MoveExplorer />, graphState())
+
+    const autoPlayCheckbox = screen.getByRole('checkbox', {
+      name: 'Choose first move automatically'
+    })
+    expect(autoPlayCheckbox).not.toBeChecked()
+
+    fireEvent.click(autoPlayCheckbox)
+
+    expect(autoPlayCheckbox).toBeChecked()
+    await waitFor(() => {
+      expect(JSON.parse(localStorage.getItem('calicoChessGraphState') || '{}')
+        .preferences.autoSelectFirstMove).toBe(true)
+    })
   })
 
   it('navigates to a position by FEN while ignoring move counters', () => {
@@ -472,7 +489,7 @@ describe('MoveExplorer', () => {
     expect(screen.getByText('Current Position')).toBeInTheDocument()
   })
 
-  it('navigates between Move Tree nodes with the up and down arrow keys', () => {
+  it('navigates visible Move Tree moves with the up and down arrow keys without scrolling', () => {
     const state = graphState()
     const afterE4D6 = 'after-e4-d6'
     state.positions[afterE4].moves.push({
@@ -488,17 +505,47 @@ describe('MoveExplorer', () => {
       }
     })
     renderWithProvider(<MoveExplorer />, state)
+    const e4Move = screen.getByRole('button', { name: 'Move e4; position after e4, Black to move' })
     const e5Move = screen.getByRole('button', { name: 'Move e5; position after e5, White to move' })
     const d6Move = screen.getByRole('button', { name: 'Move d6; position after d6, White to move' })
+    const nf3Move = screen.getByRole('button', {
+      name: 'Move Nf3; returns to an earlier position, White to move'
+    })
 
-    e5Move.focus()
+    e4Move.focus()
+    const downEvent = createEvent.keyDown(e4Move, { key: 'ArrowDown' })
+    fireEvent(e4Move, downEvent)
+    expect(downEvent.defaultPrevented).toBe(true)
+    expect(e5Move).toHaveFocus()
+    expect(e5Move).toHaveClass('current-position')
+
     fireEvent.keyDown(e5Move, { key: 'ArrowDown' })
     expect(d6Move).toHaveFocus()
     expect(d6Move).toHaveClass('current-position')
 
-    fireEvent.keyDown(d6Move, { key: 'ArrowUp' })
+    const boundaryEvent = createEvent.keyDown(d6Move, { key: 'ArrowDown' })
+    fireEvent(d6Move, boundaryEvent)
+    expect(boundaryEvent.defaultPrevented).toBe(true)
+    expect(d6Move).toHaveFocus()
+
+    const upEvent = createEvent.keyDown(d6Move, { key: 'ArrowUp' })
+    fireEvent(d6Move, upEvent)
+    expect(upEvent.defaultPrevented).toBe(true)
     expect(e5Move).toHaveFocus()
     expect(e5Move).toHaveClass('current-position')
+
+    const parentEvent = createEvent.keyDown(e5Move, { key: 'ArrowUp' })
+    fireEvent(e5Move, parentEvent)
+    expect(parentEvent.defaultPrevented).toBe(true)
+    expect(e4Move).toHaveFocus()
+    expect(e4Move).toHaveClass('current-position')
+
+    nf3Move.focus()
+    const continuationEvent = createEvent.keyDown(nf3Move, { key: 'ArrowDown' })
+    fireEvent(nf3Move, continuationEvent)
+    expect(continuationEvent.defaultPrevented).toBe(true)
+    expect(d6Move).toHaveFocus()
+    expect(d6Move).toHaveClass('current-position')
   })
 
   it('scrolls the current move into view', () => {
@@ -511,7 +558,11 @@ describe('MoveExplorer', () => {
 
     try {
       renderWithProvider(<MoveExplorer />, graphState(INITIAL_POSITION_ID))
-      expect(scrollIntoView).toHaveBeenCalled()
+      expect(scrollIntoView).toHaveBeenCalledWith({
+        block: 'center',
+        inline: 'nearest',
+        behavior: 'smooth'
+      })
     } finally {
       if (scrollIntoViewDescriptor) {
         Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', scrollIntoViewDescriptor)

@@ -250,34 +250,63 @@ const Chessboard: React.FC<ChessboardProps> = ({
   }, [navigateToPosition, playSoundForMove]);
 
   const handleBack = useCallback(() => {
+    const choices = incomingMoves.map(({ sourcePositionId, move }) => ({
+      positionId: sourcePositionId,
+      move: move.san,
+      uci: move.uci,
+      sourcePositionId,
+      targetPositionId: state.currentPositionId
+    }))
+    if (state.preferences.autoSelectFirstMove && choices.length > 1) {
+      navigateToPosition(choices[0].positionId)
+      return
+    }
+
     openMoveSelection(
-      incomingMoves.map(({ sourcePositionId, move }) => ({
-        positionId: sourcePositionId,
-        move: move.san,
-        uci: move.uci,
-        sourcePositionId,
-        targetPositionId: state.currentPositionId
-      })),
+      choices,
       'Choose a previous position',
       'Choose which move to go back through.'
     );
-  }, [incomingMoves, openMoveSelection, state.currentPositionId]);
+  }, [
+    incomingMoves,
+    navigateToPosition,
+    openMoveSelection,
+    state.currentPositionId,
+    state.preferences.autoSelectFirstMove
+  ]);
 
   const handleForward = useCallback((playSound = false) => {
+    const choices = outgoingMoves.map(move => ({
+      positionId: move.targetPositionId,
+      move: move.san,
+      uci: move.uci,
+      sourcePositionId: state.currentPositionId,
+      targetPositionId: move.targetPositionId
+    }))
+    if (state.preferences.autoSelectFirstMove && choices.length > 1) {
+      const firstChoice = choices[0]
+      if (playSound) {
+        playSoundForMove(firstChoice.sourcePositionId, firstChoice.targetPositionId)
+      }
+      navigateToPosition(firstChoice.positionId)
+      return
+    }
+
     openMoveSelection(
-      outgoingMoves.map(move => ({
-        positionId: move.targetPositionId,
-        move: move.san,
-        uci: move.uci,
-        sourcePositionId: state.currentPositionId,
-        targetPositionId: move.targetPositionId
-      })),
+      choices,
       'Choose a next position',
       'Choose which move to go forward through.',
       playSound,
       state.currentPositionId
     );
-  }, [openMoveSelection, outgoingMoves, state.currentPositionId]);
+  }, [
+    navigateToPosition,
+    openMoveSelection,
+    outgoingMoves,
+    playSoundForMove,
+    state.currentPositionId,
+    state.preferences.autoSelectFirstMove
+  ]);
 
   const clearMoveReorderPreview = useCallback(() => {
     setPreviewMoveChoices(null);

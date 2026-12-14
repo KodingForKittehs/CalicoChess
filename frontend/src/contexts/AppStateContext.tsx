@@ -124,6 +124,16 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     }))
   }
 
+  const updateAutoSelectFirstMove = (enabled: boolean) => {
+    setState(prev => ({
+      ...prev,
+      preferences: {
+        ...prev.preferences,
+        autoSelectFirstMove: enabled
+      }
+    }))
+  }
+
   const updateMoveExplorerDimensions = (width: number, height: number) => {
     setState(prev => ({
       ...prev,
@@ -471,6 +481,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
         updateBoardOrientation,
         updateMoveExplorerDimensions,
         updateLockWindowResizing,
+        updateAutoSelectFirstMove,
         toggleMoveTreeNodeCollapsed,
         collapseMoveTreeExceptCurrentPosition,
         addTag,

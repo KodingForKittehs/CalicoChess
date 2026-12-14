@@ -13,6 +13,7 @@ export interface AppStateContextType {
   updateBoardOrientation: (orientation: 'white' | 'black') => void
   updateMoveExplorerDimensions: (width: number, height: number) => void
   updateLockWindowResizing: (locked: boolean) => void
+  updateAutoSelectFirstMove: (enabled: boolean) => void
   toggleMoveTreeNodeCollapsed: (positionId: string) => void
   collapseMoveTreeExceptCurrentPosition: () => void
   addTag: (name: string) => void
