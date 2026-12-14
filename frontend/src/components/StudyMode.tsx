@@ -29,7 +29,11 @@ function StudyMode({ isOpen, isActive, onStart, onEnd, onClose }: StudyModeProps
   } = useAppState()
   const [selectedTagIds, setSelectedTagIds] = useState<string[]>([])
   const [currentPositionId, setCurrentPositionId] = useState<string | null>(null)
-  const [result, setResult] = useState<{ succeeded: boolean; expectedMoves: string[] } | null>(null)
+  const [result, setResult] = useState<{
+    succeeded: boolean
+    expectedMoves: string[]
+    wrongMoveComment?: string
+  } | null>(null)
   const studyTags = state.tags.filter(tag => tag.usedForStudies !== false)
 
   const startStudy = () => {
@@ -48,7 +52,10 @@ function StudyMode({ isOpen, isActive, onStart, onEnd, onClose }: StudyModeProps
     const succeeded = Boolean(matchedMove)
     if (!succeeded) playIncorrectMoveSound()
     recordStudyAttempt(currentPositionId, succeeded)
-    setResult({ succeeded, expectedMoves })
+    const wrongMoveComment = succeeded
+      ? undefined
+      : state.positions[currentPositionId]?.moves.find(move => move.uci === uci)?.comment
+    setResult({ succeeded, expectedMoves, wrongMoveComment })
   }
 
   const showNextPosition = () => {
@@ -133,6 +140,7 @@ function StudyMode({ isOpen, isActive, onStart, onEnd, onClose }: StudyModeProps
                     {result.succeeded
                       ? 'Correct!'
                       : `Not in your repertoire. Recorded moves: ${result.expectedMoves.join(', ')}`}
+                    {result.wrongMoveComment && <p>{result.wrongMoveComment}</p>}
                   </div>
                 )}
                 {result && (

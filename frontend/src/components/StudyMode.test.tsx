@@ -218,7 +218,12 @@ describe('StudyMode', () => {
         ...position,
         moves: [
           ...position.moves,
-          { san: 'd4', uci: 'd2d4', targetPositionId: INITIAL_POSITION_ID }
+          {
+            san: 'd4',
+            uci: 'd2d4',
+            targetPositionId: INITIAL_POSITION_ID,
+            comment: 'This move gives up the center.'
+          }
         ]
       }
     }
@@ -240,6 +245,7 @@ describe('StudyMode', () => {
     expect(screen.getByText(/Find a move tagged/)).toBeInTheDocument()
     fireEvent.click(screen.getByText('Submit alternate recorded move'))
     expect(screen.getByRole('status')).toHaveTextContent('Not in your repertoire. Recorded moves: e4')
+    expect(screen.getByRole('status')).toHaveTextContent('This move gives up the center.')
     expect(playIncorrectMoveSound).toHaveBeenCalledTimes(2)
   })
 })
