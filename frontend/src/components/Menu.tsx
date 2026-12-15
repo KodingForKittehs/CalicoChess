@@ -3,13 +3,12 @@ import './Menu.css'
 
 interface MenuProps {
   onSettings?: () => void
-  onStats?: () => void
   onTags?: () => void
   onStudy?: () => void
   isStudying?: boolean
 }
 
-function Menu({ onSettings, onStats, onTags, onStudy, isStudying = false }: MenuProps) {
+function Menu({ onSettings, onTags, onStudy, isStudying = false }: MenuProps) {
   const { currentTheme } = useAppState()
 
   return (
@@ -42,17 +41,6 @@ function Menu({ onSettings, onStats, onTags, onStudy, isStudying = false }: Menu
           }}
         >
           Tags
-        </button>
-        <button
-          className="menu-button"
-          onClick={onStats}
-          style={{
-            backgroundColor: currentTheme.accent,
-            borderColor: currentTheme.accent,
-            color: '#ffffff'
-          }}
-        >
-          Stats
         </button>
         <button 
           className="menu-button" 

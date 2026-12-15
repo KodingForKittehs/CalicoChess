@@ -10,6 +10,7 @@ describe('Menu', () => {
     expect(screen.getByText('Study')).toBeInTheDocument()
     expect(screen.getByText('Tags')).toBeInTheDocument()
     expect(screen.getByText('Settings')).toBeInTheDocument()
+    expect(screen.queryByText('Stats')).not.toBeInTheDocument()
   })
 
   it('calls menu handlers', () => {

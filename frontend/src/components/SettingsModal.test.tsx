@@ -41,6 +41,7 @@ describe('SettingsModal', () => {
     expect(screen.getByText('Square Colors')).toBeInTheDocument()
     expect(screen.getByText('Preset Themes')).toBeInTheDocument()
     expect(screen.getByText('State Management')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'View Stats' })).toBeInTheDocument()
   })
 
   it('closes when close button is clicked', () => {

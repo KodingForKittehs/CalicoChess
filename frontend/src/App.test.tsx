@@ -72,9 +72,12 @@ describe('App', () => {
     })
 
     expect(container.querySelector('.stats-modal')).not.toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Stats' }))
+    expect(screen.queryByRole('button', { name: 'Stats' })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByText('Settings'))
+    fireEvent.click(screen.getByRole('button', { name: 'View Stats' }))
 
     const stats = screen.getByRole('dialog', { name: 'Stats' })
+    expect(container.querySelector('.settings-modal')).not.toBeInTheDocument()
     expect(within(stats).getByText('Unique positions')).toBeInTheDocument()
     expect(within(stats).getByText('Recorded moves')).toBeInTheDocument()
     expect(within(stats).getByText('Tags')).toBeInTheDocument()

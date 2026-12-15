@@ -23,6 +23,7 @@ function App() {
   }
 
   const handleStats = () => {
+    setIsSettingsOpen(false)
     setIsStatsOpen(true)
   }
 
@@ -57,7 +58,6 @@ function App() {
       <div className="app-container">
         <Menu
           onSettings={handleSettings}
-          onStats={handleStats}
           onTags={handleTags}
           onStudy={handleStudy}
           isStudying={isStudying}
@@ -91,6 +91,7 @@ function App() {
         <SettingsModal
           isOpen={isSettingsOpen}
           onClose={handleCloseSettings}
+          onStats={handleStats}
         />
         <TagManager
           isOpen={isTagManagerOpen}

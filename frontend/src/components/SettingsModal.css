@@ -360,6 +360,28 @@
   line-height: 1.4;
 }
 
+.statistics-section {
+  margin-top: 2rem;
+  padding-top: 2rem;
+  border-top: 1px solid rgba(0, 0, 0, 0.1);
+}
+
+.statistics-section h3 {
+  margin: 0 0 0.5rem;
+  font-size: 1.1rem;
+}
+
+.statistics-section p {
+  margin-bottom: 1rem;
+  font-size: 0.9rem;
+  opacity: 0.8;
+}
+
+.stats-button {
+  width: 100%;
+  border-color: transparent;
+}
+
 .message {
   padding: 1rem;
   border-radius: 6px;

@@ -7,11 +7,13 @@ import './SettingsModal.css'
 interface SettingsModalProps {
   isOpen: boolean
   onClose: () => void
+  onStats?: () => void
 }
 
 function SettingsModal({
   isOpen,
-  onClose
+  onClose,
+  onStats
 }: SettingsModalProps) {
   const { state, currentTheme, updateLightSquareColor, updateDarkSquareColor, updateTheme, exportAppState, importAppState, importPgn, resetAppState, updateSwapBoardExplorer, updateLockWindowResizing } = useAppState()
   const { confirm } = useConfirmationDialog()
@@ -300,6 +302,22 @@ function SettingsModal({
             <p className="state-info">
               Export your preferences, positions, tags, and navigation history as a JSON file. Settings imports add missing data without replacing existing items or preferences; PGN imports add positions from a game.
             </p>
+          </div>
+
+          <div className="statistics-section">
+            <h3>Statistics</h3>
+            <p>Review your positions, recorded moves, tags, and study progress.</p>
+            <button
+              className="state-button stats-button"
+              type="button"
+              onClick={onStats}
+              style={{
+                backgroundColor: currentTheme.accent,
+                borderColor: currentTheme.accent
+              }}
+            >
+              View Stats
+            </button>
           </div>
 
           {message && (
