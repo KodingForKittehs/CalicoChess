@@ -579,8 +579,8 @@ const Chessboard: React.FC<ChessboardProps> = ({
             squareStyles,
             boardOrientation: orientation,
             boardStyle: { 
-              width: `${boardSize}px`,
-              height: `${boardSize}px`
+              width: `min(${boardSize}px, calc(100vw - 3.25rem - env(safe-area-inset-left) - env(safe-area-inset-right)))`,
+              height: `min(${boardSize}px, calc(100vw - 3.25rem - env(safe-area-inset-left) - env(safe-area-inset-right)))`
             },
             darkSquareStyle: { backgroundColor: darkSquareColor },
             lightSquareStyle: { backgroundColor: lightSquareColor }

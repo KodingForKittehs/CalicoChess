@@ -8,6 +8,12 @@
   flex-shrink: 0;
 }
 
+@media (max-width: 768px) {
+  .move-explorer {
+    max-width: calc(100vw - 2rem - env(safe-area-inset-left) - env(safe-area-inset-right));
+  }
+}
+
 .move-explorer-header {
   background: rgba(0, 0, 0, 0.05);
   padding: 8px 10px;
