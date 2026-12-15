@@ -78,6 +78,10 @@ describe('Chessboard', () => {
     expect(screen.getByTestId('mock-board')).toBeInTheDocument()
     expect(screen.queryByText(/Shared graph/)).not.toBeInTheDocument()
     expect(screen.getByRole('status')).toHaveTextContent('White to move')
+    expect(screen.getByTitle('Undo position change')).toBeDisabled()
+    expect(screen.getByTitle('Redo position change')).toBeDisabled()
+    expect(screen.getByTitle('Undo position change')).toHaveTextContent('↶')
+    expect(screen.getByTitle('Redo position change')).toHaveTextContent('↷')
     expect(screen.getByTitle('Back to previous position')).toBeDisabled()
     expect(screen.getByTitle('Back to previous position')).toHaveTextContent('<')
     expect(screen.getByTitle('Forward to next position')).toBeDisabled()
@@ -174,6 +178,20 @@ describe('Chessboard', () => {
     renderWithProvider(<Chessboard />)
     fireEvent.click(screen.getByTitle('Reset to starting position'))
     expect(screen.getByRole('status')).toHaveTextContent('White to move')
+  })
+
+  it('undoes and redoes visited positions from the board controls', () => {
+    renderWithProvider(<Chessboard />)
+    fireEvent.click(screen.getByTestId('mock-board'))
+    expect(screen.getByTitle('Undo position change')).toBeEnabled()
+
+    fireEvent.click(screen.getByTitle('Undo position change'))
+    expect(screen.getByRole('status')).toHaveTextContent('White to move')
+    expect(screen.getByTitle('Redo position change')).toBeEnabled()
+
+    fireEvent.click(screen.getByTitle('Redo position change'))
+    expect(screen.getByRole('status')).toHaveTextContent('Black to move')
+    expect(screen.getByTitle('Redo position change')).toBeDisabled()
   })
 
   it('adds a shared move without automatically tagging the target and can navigate back and forward', async () => {

@@ -49,6 +49,8 @@ const Chessboard: React.FC<ChessboardProps> = ({
     currentTheme,
     addMove,
     navigateToPosition,
+    undoPositionNavigation,
+    redoPositionNavigation,
     reorderMoves,
     updateBoardOrientation
   } = useAppState();
@@ -598,6 +600,34 @@ const Chessboard: React.FC<ChessboardProps> = ({
             <>
               <button
                 className="edit-button"
+                onClick={undoPositionNavigation}
+                disabled={state.positionHistoryIndex <= 0}
+                style={{
+                  backgroundColor: currentTheme.accent,
+                  color: '#ffffff',
+                  opacity: state.positionHistoryIndex > 0 ? 1 : 0.5
+                }}
+                title="Undo position change"
+                aria-label="Undo position change"
+              >
+                ↶
+              </button>
+              <button
+                className="edit-button"
+                onClick={redoPositionNavigation}
+                disabled={state.positionHistoryIndex >= state.positionHistory.length - 1}
+                style={{
+                  backgroundColor: currentTheme.accent,
+                  color: '#ffffff',
+                  opacity: state.positionHistoryIndex < state.positionHistory.length - 1 ? 1 : 0.5
+                }}
+                title="Redo position change"
+                aria-label="Redo position change"
+              >
+                ↷
+              </button>
+              <button
+                className="edit-button"
                 onClick={handleBack}
                 disabled={incomingMoves.length === 0}
                 style={{
@@ -632,8 +662,9 @@ const Chessboard: React.FC<ChessboardProps> = ({
                   color: '#ffffff'
                 }}
                 title="Reset to starting position"
+                aria-label="Reset to starting position"
               >
-                ⟲ Reset
+                ⟲
               </button>
               <button
                 className="edit-button flip-board-button"
@@ -642,12 +673,13 @@ const Chessboard: React.FC<ChessboardProps> = ({
                   updateBoardOrientation(next)
                 }}
                 title="Flip board"
+                aria-label="Flip board"
                 style={{
                   backgroundColor: currentTheme.accent,
                   color: '#ffffff'
                 }}
               >
-                ⇅ Flip
+                ⇅
               </button>
             </>
           )}

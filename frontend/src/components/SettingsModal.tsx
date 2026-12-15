@@ -298,7 +298,7 @@ function SettingsModal({
               </button>
             </div>
             <p className="state-info">
-              Export your preferences, positions, and tags as a JSON file. Settings imports add missing data without replacing existing items or preferences; PGN imports add positions from a game.
+              Export your preferences, positions, tags, and navigation history as a JSON file. Settings imports add missing data without replacing existing items or preferences; PGN imports add positions from a game.
             </p>
           </div>
 

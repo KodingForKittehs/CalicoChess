@@ -5,6 +5,7 @@ import { useAppState } from './useAppState'
 import { INITIAL_POSITION_ID } from '../utils/appState'
 
 const afterE4Fen = 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1'
+const afterE4E5Fen = 'rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq e6 0 2'
 
 function TestComponent() {
   const {
@@ -23,6 +24,9 @@ function TestComponent() {
     recordStudyAttempt,
     addMove,
     navigateToPosition,
+    undoPositionNavigation,
+    redoPositionNavigation,
+    deletePosition,
     resetAppState
   } = useAppState()
   const tag = state.tags[0]
@@ -35,6 +39,8 @@ function TestComponent() {
       <div data-testid="tag-count">{state.tags.length}</div>
       <div data-testid="position-count">{Object.keys(state.positions).length}</div>
       <div data-testid="current-position">{state.currentPositionId}</div>
+      <div data-testid="history-index">{state.positionHistoryIndex}</div>
+      <div data-testid="history-length">{state.positionHistory.length}</div>
       {tag && <div data-testid="tag-name">{tag.name}</div>}
       <button onClick={() => updateLightSquareColor('#ffffff')}>Change Light</button>
       <button onClick={() => updateDarkSquareColor('#000000')}>Change Dark</button>
@@ -57,7 +63,14 @@ function TestComponent() {
         const targetId = addMove(INITIAL_POSITION_ID, afterE4Fen, 'e4', 'e2e4')
         navigateToPosition(targetId)
       }}>Add Duplicate Move</button>
+      <button onClick={() => {
+        const targetId = addMove(state.currentPositionId, afterE4E5Fen, 'e5', 'e7e5')
+        navigateToPosition(targetId)
+      }}>Add Continuation</button>
       <button onClick={() => navigateToPosition(INITIAL_POSITION_ID)}>Go To Root</button>
+      <button onClick={undoPositionNavigation}>Undo Navigation</button>
+      <button onClick={redoPositionNavigation}>Redo Navigation</button>
+      <button onClick={() => deletePosition(state.currentPositionId)}>Delete Current Position</button>
       <button onClick={resetAppState}>Reset</button>
     </div>
   )
@@ -134,6 +147,35 @@ describe('AppStateContext', () => {
 
     fireEvent.click(screen.getByText('Go To Root'))
     await waitFor(() => expect(screen.getByTestId('current-position')).toHaveTextContent(INITIAL_POSITION_ID))
+  })
+
+  it('records navigation history and clears redo after navigating to a new position', async () => {
+    renderWithProvider(<TestComponent />)
+    fireEvent.click(screen.getByText('Add Move'))
+    const afterE4PositionId = screen.getByTestId('current-position').textContent
+    fireEvent.click(screen.getByText('Add Continuation'))
+    fireEvent.click(screen.getByText('Undo Navigation'))
+    expect(screen.getByTestId('current-position')).toHaveTextContent(afterE4PositionId || '')
+    fireEvent.click(screen.getByText('Go To Root'))
+    fireEvent.click(screen.getByText('Redo Navigation'))
+    expect(screen.getByTestId('current-position')).toHaveTextContent(INITIAL_POSITION_ID)
+    expect(screen.getByTestId('history-index')).toHaveTextContent('2')
+
+    await waitFor(() => {
+      const state = JSON.parse(localStorage.getItem('calicoChessGraphState') || '{}')
+      expect(state.positionHistory).toHaveLength(3)
+      expect(state.positionHistoryIndex).toBe(2)
+    })
+  })
+
+  it('removes deleted positions from navigation history', () => {
+    renderWithProvider(<TestComponent />)
+    fireEvent.click(screen.getByText('Add Move'))
+    fireEvent.click(screen.getByText('Delete Current Position'))
+
+    expect(screen.getByTestId('current-position')).toHaveTextContent(INITIAL_POSITION_ID)
+    expect(screen.getByTestId('history-length')).toHaveTextContent('1')
+    expect(screen.getByTestId('history-index')).toHaveTextContent('0')
   })
 
   it('adds and removes a tag assignment on a position', async () => {

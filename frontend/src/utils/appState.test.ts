@@ -55,6 +55,27 @@ describe('appState utility', () => {
       expect(state.currentPositionId).toBe(INITIAL_POSITION_ID)
     })
 
+    it('loads persisted navigation history and trims it to the latest 50 positions', () => {
+      const positionIds = Array.from({ length: 55 }, (_, index) => `position-${index}`)
+      const positions = Object.fromEntries(positionIds.map(id => [
+        id,
+        { id, fen: INITIAL_POSITION_FEN, moves: [] }
+      ]))
+      localStorage.setItem('calicoChessGraphState', JSON.stringify({
+        ...DEFAULT_STATE,
+        positions: { ...DEFAULT_STATE.positions, ...positions },
+        currentPositionId: positionIds[54],
+        positionHistory: [INITIAL_POSITION_ID, ...positionIds],
+        positionHistoryIndex: 55
+      }))
+
+      const state = loadState()
+      expect(state.positionHistory).toHaveLength(50)
+      expect(state.positionHistory[0]).toBe('position-5')
+      expect(state.positionHistory[state.positionHistory.length - 1]).toBe('position-54')
+      expect(state.positionHistoryIndex).toBe(49)
+    })
+
     it('drops unsupported fields from persisted state', () => {
       localStorage.setItem('calicoChessGraphState', JSON.stringify({
         ...DEFAULT_STATE,

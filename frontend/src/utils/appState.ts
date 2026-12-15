@@ -84,10 +84,13 @@ export interface AppState {
   reviewSchedule: Record<string, PositionReview>
   collapsedMoveTreeNodes: string[]
   currentPositionId: string
+  positionHistory: string[]
+  positionHistoryIndex: number
   lastModified: string
 }
 
 export const INITIAL_POSITION_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'
+export const POSITION_HISTORY_LIMIT = 50
 
 export function positionIdFromFen(fen: string): string {
   const identity = fen.trim().split(/\s+/).slice(0, 4)
@@ -220,11 +223,51 @@ export const DEFAULT_STATE: AppState = {
   reviewSchedule: {},
   collapsedMoveTreeNodes: [],
   currentPositionId: INITIAL_POSITION_ID,
+  positionHistory: [INITIAL_POSITION_ID],
+  positionHistoryIndex: 0,
   lastModified: new Date().toISOString()
 }
 
 const STORAGE_KEY = 'calicoChessGraphState'
 export const LARGE_GRAPH_POSITION_THRESHOLD = 1000
+
+function normalizePositionHistory(
+  history: unknown,
+  historyIndex: unknown,
+  currentPositionId: string,
+  positions: AppState['positions']
+): Pick<AppState, 'positionHistory' | 'positionHistoryIndex'> {
+  const validHistory = Array.isArray(history)
+    ? history.filter((positionId): positionId is string =>
+        typeof positionId === 'string' && Boolean(positions[positionId])
+      )
+    : []
+  let index = typeof historyIndex === 'number' && Number.isInteger(historyIndex)
+    ? Math.max(0, Math.min(historyIndex, validHistory.length - 1))
+    : validHistory.length - 1
+
+  if (validHistory[index] !== currentPositionId) {
+    const currentIndex = validHistory.lastIndexOf(currentPositionId)
+    if (currentIndex >= 0) {
+      index = currentIndex
+    } else {
+      validHistory.splice(index + 1)
+      validHistory.push(currentPositionId)
+      index = validHistory.length - 1
+    }
+  }
+
+  if (validHistory.length === 0) {
+    validHistory.push(currentPositionId)
+    index = 0
+  }
+
+  const firstRetainedIndex = Math.max(0, validHistory.length - POSITION_HISTORY_LIMIT)
+  return {
+    positionHistory: validHistory.slice(firstRetainedIndex),
+    positionHistoryIndex: Math.max(0, index - firstRetainedIndex)
+  }
+}
 
 interface BackgroundSaveRequest {
   id: number
@@ -443,6 +486,23 @@ export function mergeImportedState(existing: AppState, imported: AppState): AppS
     moveTags[positionId] = positionMoveTags
   }
 
+  const existingHistoryIsDefault =
+    existing.currentPositionId === INITIAL_POSITION_ID &&
+    existing.positionHistory.length === 1 &&
+    existing.positionHistory[0] === INITIAL_POSITION_ID &&
+    existing.positionHistoryIndex === 0
+  const currentPositionId = positions[existing.currentPositionId]
+    ? existing.currentPositionId
+    : positions[imported.currentPositionId]
+      ? imported.currentPositionId
+      : INITIAL_POSITION_ID
+  const positionHistory = normalizePositionHistory(
+    existingHistoryIsDefault ? imported.positionHistory : existing.positionHistory,
+    existingHistoryIsDefault ? imported.positionHistoryIndex : existing.positionHistoryIndex,
+    currentPositionId,
+    positions
+  )
+
   return {
     ...imported,
     ...existing,
@@ -461,11 +521,8 @@ export function mergeImportedState(existing: AppState, imported: AppState): AppS
     collapsedMoveTreeNodes: [
       ...new Set([...existing.collapsedMoveTreeNodes, ...imported.collapsedMoveTreeNodes])
     ],
-    currentPositionId: positions[existing.currentPositionId]
-      ? existing.currentPositionId
-      : positions[imported.currentPositionId]
-        ? imported.currentPositionId
-        : INITIAL_POSITION_ID
+    currentPositionId,
+    ...positionHistory
   }
 }
 
@@ -503,7 +560,13 @@ export function loadState(): AppState {
         positionTags: parsed.positionTags || {},
         moveTags: parsed.moveTags || {},
         reviewSchedule: parsed.reviewSchedule || {},
-        currentPositionId: positions[parsed.currentPositionId] ? parsed.currentPositionId : INITIAL_POSITION_ID
+        currentPositionId: positions[parsed.currentPositionId] ? parsed.currentPositionId : INITIAL_POSITION_ID,
+        ...normalizePositionHistory(
+          parsed.positionHistory,
+          parsed.positionHistoryIndex,
+          positions[parsed.currentPositionId] ? parsed.currentPositionId : INITIAL_POSITION_ID,
+          positions
+        )
       }
       if (
         Object.keys(positions).length > LARGE_GRAPH_POSITION_THRESHOLD &&
@@ -711,7 +774,19 @@ export function importState(): Promise<AppState> {
               importedState.positions[importedState.currentPositionId]
             )
               ? importedState.currentPositionId
-              : INITIAL_POSITION_ID
+              : INITIAL_POSITION_ID,
+            ...normalizePositionHistory(
+              importedState.positionHistory,
+              importedState.positionHistoryIndex,
+              importedState.currentPositionId &&
+              importedState.positions[importedState.currentPositionId]
+                ? importedState.currentPositionId
+                : INITIAL_POSITION_ID,
+              {
+                ...DEFAULT_STATE.positions,
+                ...importedState.positions
+              }
+            )
           }
           
           resolve(validatedState)

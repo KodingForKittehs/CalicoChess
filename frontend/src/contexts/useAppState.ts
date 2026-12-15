@@ -28,6 +28,8 @@ export interface AppStateContextType {
   recordStudyAttempt: (positionId: string, succeeded: boolean) => void
   addMove: (fromPositionId: string, targetFen: string, san: string, uci: string) => string
   navigateToPosition: (positionId: string) => void
+  undoPositionNavigation: () => void
+  redoPositionNavigation: () => void
   exportAppState: () => void
   importAppState: () => Promise<void>
   importPgn: (pgn: string, sourceName: string) => PgnImportResult

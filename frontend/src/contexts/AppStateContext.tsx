@@ -15,6 +15,7 @@ import {
   getCurrentTheme, 
   THEMES,
   INITIAL_POSITION_ID,
+  POSITION_HISTORY_LIMIT,
   getPositionIdsToDelete,
   positionIdFromFen,
 } from '../utils/appState'
@@ -39,6 +40,24 @@ function getPathToPosition(
   }
 
   return findPath(INITIAL_POSITION_ID, new Set())
+}
+
+function getExpandedCollapsedNodes(
+  state: AppState,
+  positionId: string
+): string[] {
+  const path = getPathToPosition(state.positions, positionId)
+  const branchPositionIds = new Set(
+    (path || []).filter(pathPositionId =>
+      pathPositionId !== INITIAL_POSITION_ID &&
+      state.positions[pathPositionId].moves.filter(
+        move => state.positions[move.targetPositionId]
+      ).length > 1
+    )
+  )
+  return state.collapsedMoveTreeNodes.filter(
+    collapsedId => !branchPositionIds.has(collapsedId)
+  )
 }
 
 export function AppStateProvider({ children }: { children: ReactNode }) {
@@ -271,6 +290,30 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
             )
           ])
       )
+      const currentPositionId = deletedPositionIds.has(prev.currentPositionId)
+        ? INITIAL_POSITION_ID
+        : prev.currentPositionId
+      const positionHistory = prev.positionHistory.filter(
+        positionId => Boolean(positions[positionId])
+      )
+      let positionHistoryIndex = prev.positionHistory
+        .slice(0, prev.positionHistoryIndex + 1)
+        .filter(positionId => Boolean(positions[positionId]))
+        .length - 1
+      if (deletedPositionIds.has(prev.currentPositionId)) {
+        positionHistory.splice(Math.max(0, positionHistoryIndex + 1))
+        if (positionHistory[positionHistory.length - 1] !== INITIAL_POSITION_ID) {
+          positionHistory.push(INITIAL_POSITION_ID)
+        }
+        positionHistoryIndex = positionHistory.length - 1
+      } else if (positionHistory[positionHistoryIndex] !== currentPositionId) {
+        positionHistory.splice(positionHistoryIndex + 1)
+        positionHistory.push(currentPositionId)
+        positionHistoryIndex = positionHistory.length - 1
+      }
+      const historyEntriesToTrim = Math.max(0, positionHistory.length - POSITION_HISTORY_LIMIT)
+      if (historyEntriesToTrim > 0) positionHistory.splice(0, historyEntriesToTrim)
+      positionHistoryIndex = Math.max(0, positionHistoryIndex - historyEntriesToTrim)
 
       return {
         ...prev,
@@ -287,9 +330,9 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
         collapsedMoveTreeNodes: prev.collapsedMoveTreeNodes.filter(
           positionId => !deletedPositionIds.has(positionId)
         ),
-        currentPositionId: deletedPositionIds.has(prev.currentPositionId)
-          ? INITIAL_POSITION_ID
-          : prev.currentPositionId
+        currentPositionId,
+        positionHistory,
+        positionHistoryIndex
       }
     })
   }
@@ -472,23 +515,54 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
         throw new Error(`Position "${positionId}" does not exist`)
       }
 
-      const path = getPathToPosition(prev.positions, positionId)
-      const branchPositionIds = new Set(
-        (path || []).filter(pathPositionId =>
-          pathPositionId !== INITIAL_POSITION_ID &&
-          prev.positions[pathPositionId].moves.filter(
-            move => prev.positions[move.targetPositionId]
-          ).length > 1
-        )
+      const collapsedMoveTreeNodes = getExpandedCollapsedNodes(prev, positionId)
+      if (positionId === prev.currentPositionId) {
+        return { ...prev, collapsedMoveTreeNodes }
+      }
+
+      const positionHistory = prev.positionHistory.slice(
+        0,
+        prev.positionHistoryIndex + 1
       )
-      const collapsedMoveTreeNodes = prev.collapsedMoveTreeNodes.filter(
-        collapsedId => !branchPositionIds.has(collapsedId)
-      )
+      positionHistory.push(positionId)
+      if (positionHistory.length > POSITION_HISTORY_LIMIT) positionHistory.shift()
 
       return {
         ...prev,
         currentPositionId: positionId,
-        collapsedMoveTreeNodes
+        collapsedMoveTreeNodes,
+        positionHistory,
+        positionHistoryIndex: positionHistory.length - 1
+      }
+    })
+  }
+
+  const undoPositionNavigation = () => {
+    setState(prev => {
+      if (prev.positionHistoryIndex <= 0) return prev
+      const positionHistoryIndex = prev.positionHistoryIndex - 1
+      const currentPositionId = prev.positionHistory[positionHistoryIndex]
+      if (!prev.positions[currentPositionId]) return prev
+      return {
+        ...prev,
+        currentPositionId,
+        positionHistoryIndex,
+        collapsedMoveTreeNodes: getExpandedCollapsedNodes(prev, currentPositionId)
+      }
+    })
+  }
+
+  const redoPositionNavigation = () => {
+    setState(prev => {
+      if (prev.positionHistoryIndex >= prev.positionHistory.length - 1) return prev
+      const positionHistoryIndex = prev.positionHistoryIndex + 1
+      const currentPositionId = prev.positionHistory[positionHistoryIndex]
+      if (!prev.positions[currentPositionId]) return prev
+      return {
+        ...prev,
+        currentPositionId,
+        positionHistoryIndex,
+        collapsedMoveTreeNodes: getExpandedCollapsedNodes(prev, currentPositionId)
       }
     })
   }
@@ -521,6 +595,8 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
         recordStudyAttempt,
         addMove,
         navigateToPosition,
+        undoPositionNavigation,
+        redoPositionNavigation,
         exportAppState,
         importAppState,
         importPgn,
