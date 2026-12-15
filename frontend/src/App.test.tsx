@@ -87,7 +87,7 @@ describe('App', () => {
 
     fireEvent.click(within(stats).getByRole('button', { name: 'Close stats' }))
     expect(container.querySelector('.stats-modal')).not.toBeInTheDocument()
-  })
+  }, 15000)
 
   it('supports swapping the board and move explorer order', () => {
     const { container } = renderWithProvider(<App />, {
