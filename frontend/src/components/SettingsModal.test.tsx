@@ -175,15 +175,17 @@ describe('SettingsModal', () => {
       expect(screen.getByText(/Imported 4 moves \(4 new positions\) as "test-repertoire"/))
         .toBeInTheDocument()
     })
-    const savedState = JSON.parse(localStorage.getItem('calicoChessGraphState')!) as {
-      positions: Record<string, { fen: string }>
-      moveTags: Record<string, Record<string, string[]>>
-    }
-    expect(Object.values(savedState.positions).some(position =>
-      position.fen.startsWith('rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq')
-    )).toBe(true)
-    expect(Object.values(savedState.moveTags).flatMap(moves => Object.values(moves).flat()))
-      .toHaveLength(4)
+    await waitFor(() => {
+      const savedState = JSON.parse(localStorage.getItem('calicoChessGraphState')!) as {
+        positions: Record<string, { fen: string }>
+        moveTags: Record<string, Record<string, string[]>>
+      }
+      expect(Object.values(savedState.positions).some(position =>
+        position.fen.startsWith('rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq')
+      )).toBe(true)
+      expect(Object.values(savedState.moveTags).flatMap(moves => Object.values(moves).flat()))
+        .toHaveLength(4)
+    })
   })
 
   it('resets settings with confirmation', async () => {
