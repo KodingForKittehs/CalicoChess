@@ -29,6 +29,7 @@ function StudyMode({ isOpen, isActive, onStart, onEnd, onClose }: StudyModeProps
   } = useAppState()
   const [selectedTagIds, setSelectedTagIds] = useState<string[]>([])
   const [currentPositionId, setCurrentPositionId] = useState<string | null>(null)
+  const [skippedPositionIds, setSkippedPositionIds] = useState<Set<string>>(new Set())
   const [result, setResult] = useState<{
     succeeded: boolean
     expectedMoves: string[]
@@ -39,6 +40,7 @@ function StudyMode({ isOpen, isActive, onStart, onEnd, onClose }: StudyModeProps
   const startStudy = () => {
     const firstPositionId = getDueStudyPositionIds(state, selectedTagIds)[0] || null
     setCurrentPositionId(firstPositionId)
+    setSkippedPositionIds(new Set())
     setResult(null)
     if (firstPositionId) navigateToPosition(firstPositionId)
     onStart()
@@ -59,7 +61,20 @@ function StudyMode({ isOpen, isActive, onStart, onEnd, onClose }: StudyModeProps
   }
 
   const showNextPosition = () => {
-    const nextPositionId = getDueStudyPositionIds(state, selectedTagIds)[0] || null
+    const nextPositionId = getDueStudyPositionIds(state, selectedTagIds)
+      .find(positionId => !skippedPositionIds.has(positionId)) || null
+    setCurrentPositionId(nextPositionId)
+    setResult(null)
+    if (nextPositionId) navigateToPosition(nextPositionId)
+  }
+
+  const skipPosition = () => {
+    if (!currentPositionId) return
+    const nextSkippedPositionIds = new Set(skippedPositionIds)
+    nextSkippedPositionIds.add(currentPositionId)
+    setSkippedPositionIds(nextSkippedPositionIds)
+    const nextPositionId = getDueStudyPositionIds(state, selectedTagIds)
+      .find(positionId => !nextSkippedPositionIds.has(positionId)) || null
     setCurrentPositionId(nextPositionId)
     setResult(null)
     if (nextPositionId) navigateToPosition(nextPositionId)
@@ -84,7 +99,8 @@ function StudyMode({ isOpen, isActive, onStart, onEnd, onClose }: StudyModeProps
       ? currentPosition
       : null
     const nextDueAt = getNextStudyDueAt(state, selectedTagIds)
-    const remainingPositionCount = getDueStudyPositionIds(state, selectedTagIds).length
+    const remainingPositionCount = getDueStudyPositionIds(state, selectedTagIds)
+      .filter(positionId => !skippedPositionIds.has(positionId)).length
     const reviewTotals = Object.values(state.reviewSchedule).reduce(
       (totals, review) => ({
         attempts: totals.attempts + review.attempts,
@@ -148,9 +164,18 @@ function StudyMode({ isOpen, isActive, onStart, onEnd, onClose }: StudyModeProps
                     Next position
                   </button>
                 )}
+                {!result && (
+                  <button type="button" className="study-action secondary" onClick={skipPosition}>
+                    Skip position
+                  </button>
+                )}
               </>
             ) : (
-              nextDueAt && (
+              skippedPositionIds.size > 0 ? (
+                <p role="status" data-testid="study-skipped">
+                  No more unskipped positions in this session. Skipped positions remain due.
+                </p>
+              ) : nextDueAt && (
                 <p role="status" data-testid="study-caught-up">
                   Next review: {new Date(nextDueAt).toLocaleString()}.
                 </p>

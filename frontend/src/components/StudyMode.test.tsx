@@ -120,6 +120,66 @@ describe('StudyMode', () => {
 
   })
 
+  it('skips a position without recording an attempt and continues with another due position', async () => {
+    const secondPositionId = 'study-position-2'
+    const state = makeState()
+    state.positions = {
+      ...state.positions,
+      [secondPositionId]: {
+        id: secondPositionId,
+        fen: position.fen,
+        moves: [{ san: 'd4', uci: 'd2d4', targetPositionId: INITIAL_POSITION_ID }]
+      }
+    }
+    state.positionTags = {
+      [positionId]: [tag.id],
+      [secondPositionId]: [tag.id]
+    }
+    const onStart = vi.fn()
+    const view = renderWithProvider(
+      <StudyMode isOpen isActive={false} onStart={onStart} onEnd={vi.fn()} onClose={vi.fn()} />,
+      state
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'White' }))
+    fireEvent.click(screen.getByText('Start study'))
+    view.rerender(
+      <StudyMode isOpen={false} isActive onStart={onStart} onEnd={vi.fn()} onClose={vi.fn()} />
+    )
+    expect(screen.getByText('2 positions remaining to be studied')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Skip position' }))
+    expect(screen.getByText('1 position remaining to be studied')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Submit alternate recorded move' }))
+    expect(screen.getByRole('status')).toHaveTextContent('Correct!')
+
+    await waitFor(() => {
+      const savedState = JSON.parse(localStorage.getItem('calicoChessGraphState') || '{}')
+      expect(savedState.reviewSchedule[positionId]).toBeUndefined()
+      expect(savedState.reviewSchedule[secondPositionId]).toMatchObject({ successes: 1, attempts: 1 })
+    })
+  })
+
+  it('keeps a skipped position due without recording an attempt when it is the only card', () => {
+    const onStart = vi.fn()
+    const view = renderWithProvider(
+      <StudyMode isOpen isActive={false} onStart={onStart} onEnd={vi.fn()} onClose={vi.fn()} />,
+      makeState()
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'White' }))
+    fireEvent.click(screen.getByText('Start study'))
+    view.rerender(
+      <StudyMode isOpen={false} isActive onStart={onStart} onEnd={vi.fn()} onClose={vi.fn()} />
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Skip position' }))
+
+    expect(screen.getByTestId('study-skipped')).toHaveTextContent('Skipped positions remain due.')
+    expect(screen.queryByRole('button', { name: 'Skip position' })).not.toBeInTheDocument()
+    const savedState = JSON.parse(localStorage.getItem('calicoChessGraphState') || '{}')
+    expect(savedState.reviewSchedule?.[positionId]).toBeUndefined()
+  })
+
   it('shows the move leading to a studied position', () => {
     const state = makeState()
     state.positions = {
