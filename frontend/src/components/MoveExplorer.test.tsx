@@ -198,6 +198,32 @@ describe('MoveExplorer', () => {
     expect(screen.getByText('A useful note')).toBeInTheDocument()
   })
 
+  it('combines move and position comments into one clearly scoped Move Tree indicator', () => {
+    const state = graphState(INITIAL_POSITION_ID)
+    state.positions[INITIAL_POSITION_ID].moves[0].comment = 'Opening move note'
+    state.positions[afterE4].comment = 'Resulting position note'
+    renderWithProvider(<MoveExplorer />, state)
+
+    const commentButton = screen.getByRole('button', {
+      name: 'View comments for move e4 and position after e4'
+    })
+    expect(commentButton).toHaveAttribute(
+      'title',
+      'Move comment: Opening move note\nPosition comment: Resulting position note'
+    )
+    expect(screen.queryByRole('button', { name: 'Edit comment for move e4' }))
+      .not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'View comment for position after e4' }))
+      .not.toBeInTheDocument()
+
+    fireEvent.click(commentButton)
+
+    expect(screen.getByRole('tab', { name: 'Details' })).toHaveAttribute('aria-selected', 'true')
+    expect(screen.getByText('Resulting position note')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Edit comment for move e4' }))
+      .toHaveAttribute('title', 'Opening move note')
+  })
+
   it('links transpositions to the existing occurrence instead of duplicating continuations', () => {
     const state = graphState(INITIAL_POSITION_ID)
     state.positions[INITIAL_POSITION_ID].moves = [

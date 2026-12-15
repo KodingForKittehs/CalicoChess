@@ -568,29 +568,30 @@ const MoveExplorer: React.FC = () => {
                   >
                     {lineMove.san}
                   </button>
-                  {targetPosition?.comment && (
+                  {(targetPosition?.comment || lineMove.comment) && (
                     <button
                       type="button"
-                      className="pgn-tree-position-comment-indicator"
-                      aria-label={`View comment for position after ${lineMove.san}`}
-                      title={targetPosition.comment}
+                      className="pgn-tree-comment-indicator"
+                      aria-label={
+                        lineMove.comment && targetPosition?.comment
+                          ? `View comments for move ${lineMove.san} and position after ${lineMove.san}`
+                          : lineMove.comment
+                            ? `Edit comment for move ${lineMove.san}`
+                            : `View comment for position after ${lineMove.san}`
+                      }
+                      title={
+                        lineMove.comment && targetPosition?.comment
+                          ? `Move comment: ${lineMove.comment}\nPosition comment: ${targetPosition.comment}`
+                          : lineMove.comment || targetPosition?.comment
+                      }
                       onClick={() => {
+                        if (lineMove.comment && !targetPosition?.comment) {
+                          showMoveTagEditor(source.id, lineMove)
+                          return
+                        }
                         handleMoveClick(targetId)
                         setActiveView('details')
                       }}
-                    >
-                      <svg viewBox="0 0 16 16" aria-hidden="true">
-                        <path d="M2 3.5A1.5 1.5 0 0 1 3.5 2h9A1.5 1.5 0 0 1 14 3.5v6a1.5 1.5 0 0 1-1.5 1.5H7l-3.5 3v-3H3.5A1.5 1.5 0 0 1 2 9.5v-6Z" />
-                      </svg>
-                    </button>
-                  )}
-                  {lineMove.comment && (
-                    <button
-                      type="button"
-                      className="pgn-tree-move-comment-indicator"
-                      aria-label={`Edit comment for move ${lineMove.san}`}
-                      title={lineMove.comment}
-                      onClick={() => showMoveTagEditor(source.id, lineMove)}
                     >
                       <svg viewBox="0 0 16 16" aria-hidden="true">
                         <path d="M2 3.5A1.5 1.5 0 0 1 3.5 2h9A1.5 1.5 0 0 1 14 3.5v6a1.5 1.5 0 0 1-1.5 1.5H7l-3.5 3v-3H3.5A1.5 1.5 0 0 1 2 9.5v-6Z" />

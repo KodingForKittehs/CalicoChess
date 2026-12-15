@@ -566,7 +566,7 @@
   stroke-width: 1.5;
 }
 
-.pgn-tree-position-comment-indicator {
+.pgn-tree-comment-indicator {
   display: inline-flex;
   align-items: center;
   width: 12px;
@@ -590,13 +590,13 @@
   cursor: pointer;
 }
 
-.pgn-tree-position-comment-indicator:focus-visible,
+.pgn-tree-comment-indicator:focus-visible,
 .pgn-tree-move-comment-indicator:focus-visible {
   outline: 2px solid currentColor;
   outline-offset: 2px;
 }
 
-.pgn-tree-position-comment-indicator svg,
+.pgn-tree-comment-indicator svg,
 .pgn-tree-move-comment-indicator svg {
   width: 100%;
   height: 100%;
