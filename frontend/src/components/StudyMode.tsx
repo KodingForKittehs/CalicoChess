@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useAppState } from '../contexts/useAppState'
 import {
+  getAllStudyPositionIds,
   getDueStudyPositionIds,
   getLastMoveToPosition,
   getNextStudyDueAt,
@@ -28,19 +29,25 @@ function StudyMode({ isOpen, isActive, onStart, onEnd, onClose }: StudyModeProps
     updateBoardSize
   } = useAppState()
   const [selectedTagIds, setSelectedTagIds] = useState<string[]>([])
+  const [studyAllPositions, setStudyAllPositions] = useState(false)
   const [currentPositionId, setCurrentPositionId] = useState<string | null>(null)
   const [skippedPositionIds, setSkippedPositionIds] = useState<Set<string>>(new Set())
+  const [completedPositionIds, setCompletedPositionIds] = useState<Set<string>>(new Set())
   const [result, setResult] = useState<{
     succeeded: boolean
     expectedMoves: string[]
     wrongMoveComment?: string
   } | null>(null)
   const studyTags = state.tags.filter(tag => tag.usedForStudies !== false)
+  const studyPositionIds = studyAllPositions
+    ? getAllStudyPositionIds(state, selectedTagIds)
+    : getDueStudyPositionIds(state, selectedTagIds)
 
   const startStudy = () => {
-    const firstPositionId = getDueStudyPositionIds(state, selectedTagIds)[0] || null
+    const firstPositionId = studyPositionIds[0] || null
     setCurrentPositionId(firstPositionId)
     setSkippedPositionIds(new Set())
+    setCompletedPositionIds(new Set())
     setResult(null)
     if (firstPositionId) navigateToPosition(firstPositionId)
     onStart()
@@ -54,6 +61,7 @@ function StudyMode({ isOpen, isActive, onStart, onEnd, onClose }: StudyModeProps
     const succeeded = Boolean(matchedMove)
     if (!succeeded) playIncorrectMoveSound()
     recordStudyAttempt(currentPositionId, succeeded)
+    setCompletedPositionIds(current => new Set(current).add(currentPositionId))
     const wrongMoveComment = succeeded
       ? undefined
       : state.positions[currentPositionId]?.moves.find(move => move.uci === uci)?.comment
@@ -61,8 +69,9 @@ function StudyMode({ isOpen, isActive, onStart, onEnd, onClose }: StudyModeProps
   }
 
   const showNextPosition = () => {
-    const nextPositionId = getDueStudyPositionIds(state, selectedTagIds)
-      .find(positionId => !skippedPositionIds.has(positionId)) || null
+    const nextPositionId = studyPositionIds.find(positionId =>
+      !skippedPositionIds.has(positionId) && !completedPositionIds.has(positionId)
+    ) || null
     setCurrentPositionId(nextPositionId)
     setResult(null)
     if (nextPositionId) navigateToPosition(nextPositionId)
@@ -73,8 +82,9 @@ function StudyMode({ isOpen, isActive, onStart, onEnd, onClose }: StudyModeProps
     const nextSkippedPositionIds = new Set(skippedPositionIds)
     nextSkippedPositionIds.add(currentPositionId)
     setSkippedPositionIds(nextSkippedPositionIds)
-    const nextPositionId = getDueStudyPositionIds(state, selectedTagIds)
-      .find(positionId => !nextSkippedPositionIds.has(positionId)) || null
+    const nextPositionId = studyPositionIds.find(positionId =>
+      !nextSkippedPositionIds.has(positionId) && !completedPositionIds.has(positionId)
+    ) || null
     setCurrentPositionId(nextPositionId)
     setResult(null)
     if (nextPositionId) navigateToPosition(nextPositionId)
@@ -99,8 +109,9 @@ function StudyMode({ isOpen, isActive, onStart, onEnd, onClose }: StudyModeProps
       ? currentPosition
       : null
     const nextDueAt = getNextStudyDueAt(state, selectedTagIds)
-    const remainingPositionCount = getDueStudyPositionIds(state, selectedTagIds)
-      .filter(positionId => !skippedPositionIds.has(positionId)).length
+    const remainingPositionCount = studyPositionIds.filter(positionId =>
+      !skippedPositionIds.has(positionId) && !completedPositionIds.has(positionId)
+    ).length
     const reviewTotals = Object.values(state.reviewSchedule).reduce(
       (totals, review) => ({
         attempts: totals.attempts + review.attempts,
@@ -173,7 +184,13 @@ function StudyMode({ isOpen, isActive, onStart, onEnd, onClose }: StudyModeProps
             ) : (
               skippedPositionIds.size > 0 ? (
                 <p role="status" data-testid="study-skipped">
-                  No more unskipped positions in this session. Skipped positions remain due.
+                  No more unskipped positions in this session. {studyAllPositions
+                    ? 'Skipped positions remain available for another session.'
+                    : 'Skipped positions remain due.'}
+                </p>
+              ) : studyAllPositions && completedPositionIds.size > 0 ? (
+                <p role="status" data-testid="study-complete">
+                  No more positions to study in this session.
                 </p>
               ) : nextDueAt && (
                 <p role="status" data-testid="study-caught-up">
@@ -195,7 +212,7 @@ function StudyMode({ isOpen, isActive, onStart, onEnd, onClose }: StudyModeProps
 
   if (!isOpen) return null
 
-  const selectedPositionCount = getDueStudyPositionIds(state, selectedTagIds).length
+  const selectedPositionCount = studyPositionIds.length
 
   return (
     <div className="study-overlay" onClick={handleOverlayClick}>
@@ -245,7 +262,17 @@ function StudyMode({ isOpen, isActive, onStart, onEnd, onClose }: StudyModeProps
                 : 'No tags yet. Add tags and assign them to positions before studying.'}
             </p>
           )}
-          <p>{selectedPositionCount} positions due now</p>
+          <label className="study-all-positions-option">
+            <input
+              type="checkbox"
+              checked={studyAllPositions}
+              onChange={event => setStudyAllPositions(event.target.checked)}
+            />
+            Study all positions and moves with selected tags, regardless of review history
+          </label>
+          <p>
+            {selectedPositionCount} {studyAllPositions ? 'positions to study' : 'positions due now'}
+          </p>
           <div className="study-setup-actions">
             <button type="button" className="study-action" onClick={startStudy} disabled={!selectedTagIds.length}>
               Start study

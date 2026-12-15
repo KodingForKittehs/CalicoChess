@@ -75,6 +75,22 @@ export function getDueStudyPositionIds(
   selectedTagIds: string[],
   now: Date = new Date()
 ): string[] {
+  return getStudyPositionIds(state, selectedTagIds, now, false)
+}
+
+export function getAllStudyPositionIds(
+  state: AppState,
+  selectedTagIds: string[]
+): string[] {
+  return getStudyPositionIds(state, selectedTagIds, new Date(), true)
+}
+
+function getStudyPositionIds(
+  state: AppState,
+  selectedTagIds: string[],
+  now: Date,
+  includeFutureReviews: boolean
+): string[] {
   const selectedTags = getSelectedStudyTags(state, selectedTagIds)
   if (selectedTags.size === 0) return []
 
@@ -82,7 +98,8 @@ export function getDueStudyPositionIds(
     .filter(position =>
       position.moves.length > 0 &&
       hasSelectedPositionOrMoveTag(state, position.id, selectedTags) &&
-      (!state.reviewSchedule[position.id] ||
+      (includeFutureReviews ||
+        !state.reviewSchedule[position.id] ||
         new Date(state.reviewSchedule[position.id].dueAt).getTime() <= now.getTime())
     )
     .map(position => position.id)

@@ -270,6 +270,47 @@ describe('StudyMode', () => {
     emptyView.unmount()
   })
 
+  it('studies scheduled positions when all tagged positions are requested and records new attempts', async () => {
+    const futureReview: PositionReview = {
+      repetitions: 1,
+      intervalDays: 1,
+      easeFactor: 2.5,
+      dueAt: '2999-01-01T00:00:00.000Z',
+      attempts: 1,
+      successes: 1,
+      failures: 0,
+      lastReviewedAt: '2026-01-01T00:00:00.000Z'
+    }
+    const onStart = vi.fn()
+    const view = renderWithProvider(
+      <StudyMode isOpen isActive={false} onStart={onStart} onEnd={vi.fn()} onClose={vi.fn()} />,
+      makeState({ [positionId]: futureReview })
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'White' }))
+    expect(screen.getByText('0 positions due now')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('checkbox', {
+      name: 'Study all positions and moves with selected tags, regardless of review history'
+    }))
+    expect(screen.getByText('1 positions to study')).toBeInTheDocument()
+    fireEvent.click(screen.getByText('Start study'))
+    view.rerender(
+      <StudyMode isOpen={false} isActive onStart={onStart} onEnd={vi.fn()} onClose={vi.fn()} />
+    )
+
+    fireEvent.click(screen.getByText('Submit recorded move'))
+    expect(screen.getByText('0 positions remaining to be studied')).toBeInTheDocument()
+    fireEvent.click(screen.getByText('Next position'))
+    expect(screen.getByTestId('study-complete')).toHaveTextContent(
+      'No more positions to study in this session.'
+    )
+    expect(screen.queryByRole('button', { name: 'Submit recorded move' })).not.toBeInTheDocument()
+    await waitFor(() => {
+      const savedState = JSON.parse(localStorage.getItem('calicoChessGraphState') || '{}')
+      expect(savedState.reviewSchedule[positionId].attempts).toBe(2)
+    })
+  })
+
   it('uses selected move tags to constrain study answers while retaining alternate moves', () => {
     const state = makeState()
     state.positions = {

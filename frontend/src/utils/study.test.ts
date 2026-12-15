@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { DEFAULT_STATE, type AppState } from './appState'
 import {
+  getAllStudyPositionIds,
   getDueStudyPositionIds,
   getNextStudyDueAt,
   getStudyMoves,
@@ -67,6 +68,9 @@ describe('spaced repetition scheduling', () => {
       .toEqual(['a', 'a2', 'untagged', 'b'])
     expect(getDueStudyPositionIds(state, ['other-tag'], now)).toEqual([])
     expect(getDueStudyPositionIds(state, [], now)).toEqual([])
+    expect(getAllStudyPositionIds(state, ['tag-white', 'tag-french-advance']))
+      .toEqual(['a', 'a2', 'untagged', 'b', 'future'])
+    expect(getAllStudyPositionIds(state, ['other-tag'])).toEqual([])
     expect(getNextStudyDueAt(state, ['tag-white'])).toBe('2026-01-02T00:00:00.000Z')
     expect(getNextStudyDueAt(state, [])).toBeNull()
   })
