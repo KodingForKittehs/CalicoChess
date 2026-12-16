@@ -228,6 +228,28 @@
   gap: 0.5rem;
 }
 
+.move-navigation-section {
+  margin-bottom: 2rem;
+}
+
+.move-navigation-section h3 {
+  margin: 0 0 1rem;
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+
+.move-navigation-option label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.move-navigation-option p {
+  margin: 0.5rem 0 0;
+  font-size: 0.9rem;
+  opacity: 0.85;
+}
+
 .preset-themes {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));

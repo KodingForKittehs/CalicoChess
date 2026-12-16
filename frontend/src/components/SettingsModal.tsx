@@ -15,7 +15,7 @@ function SettingsModal({
   onClose,
   onStats
 }: SettingsModalProps) {
-  const { state, currentTheme, updateLightSquareColor, updateDarkSquareColor, updateTheme, exportAppState, importAppState, importPgn, resetAppState, updateSwapBoardExplorer, updateLockWindowResizing } = useAppState()
+  const { state, currentTheme, updateLightSquareColor, updateDarkSquareColor, updateTheme, exportAppState, importAppState, importPgn, resetAppState, updateSwapBoardExplorer, updateLockWindowResizing, updateAutoSelectFirstMove } = useAppState()
   const { confirm } = useConfirmationDialog()
   const [message, setMessage] = useState<{ text: string; type: 'success' | 'error' } | null>(null)
 
@@ -246,6 +246,21 @@ function SettingsModal({
                   <span>Board on right</span>
                 </label>
               </div>
+            </div>
+          </div>
+
+          <div className="move-navigation-section">
+            <h3>Move Navigation</h3>
+            <div className="move-navigation-option">
+              <label>
+                <input
+                  type="checkbox"
+                  checked={state.preferences.autoSelectFirstMove}
+                  onChange={event => updateAutoSelectFirstMove(event.target.checked)}
+                />
+                <span>Choose first move automatically</span>
+              </label>
+              <p>Automatically follow the first available move when navigating through positions.</p>
             </div>
           </div>
 

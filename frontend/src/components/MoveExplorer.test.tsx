@@ -112,21 +112,12 @@ describe('MoveExplorer', () => {
     expect(detailsTab).toHaveStyle({ borderBottomColor: '#b84a00' })
   })
 
-  it('saves the automatic first-move preference from the Move Tree header', async () => {
+  it('keeps the automatic first-move preference out of the Move Tree header', () => {
     renderWithProvider(<MoveExplorer />, graphState())
 
-    const autoPlayCheckbox = screen.getByRole('checkbox', {
+    expect(screen.queryByRole('checkbox', {
       name: 'Choose first move automatically'
-    })
-    expect(autoPlayCheckbox).not.toBeChecked()
-
-    fireEvent.click(autoPlayCheckbox)
-
-    expect(autoPlayCheckbox).toBeChecked()
-    await waitFor(() => {
-      expect(JSON.parse(localStorage.getItem('calicoChessGraphState') || '{}')
-        .preferences.autoSelectFirstMove).toBe(true)
-    })
+    })).not.toBeInTheDocument()
   })
 
   it('navigates to a position by FEN while ignoring move counters', () => {

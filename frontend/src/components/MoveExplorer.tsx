@@ -59,8 +59,7 @@ const MoveExplorer: React.FC = () => {
     updatePositionComment,
     updateMoveComment,
     toggleMoveTreeNodeCollapsed,
-    collapseMoveTreeExceptCurrentPosition,
-    updateAutoSelectFirstMove
+    collapseMoveTreeExceptCurrentPosition
   } = useAppState()
   const { confirm } = useConfirmationDialog()
   const dimensions = {
@@ -822,14 +821,6 @@ const MoveExplorer: React.FC = () => {
               {currentPosition?.fen || ''}
             </button>
           )}
-          <label className="move-tree-auto-select-first">
-            <input
-              type="checkbox"
-              checked={state.preferences.autoSelectFirstMove}
-              onChange={event => updateAutoSelectFirstMove(event.target.checked)}
-            />
-            Choose first move automatically
-          </label>
           {rootMoves.length > 0 && (
             <button
               type="button"

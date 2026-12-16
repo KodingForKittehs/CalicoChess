@@ -297,4 +297,23 @@ describe('SettingsModal', () => {
     const saved = JSON.parse(localStorage.getItem('calicoChessGraphState')!)
     expect(saved.preferences.swapBoardExplorer).toBe(true)
   })
+
+  it('updates the automatic first-move preference from Settings', async () => {
+    renderWithProvider(
+      <SettingsModal isOpen={true} onClose={mockOnClose} />
+    )
+
+    const autoSelectFirstMove = screen.getByRole('checkbox', {
+      name: 'Choose first move automatically'
+    })
+    expect(autoSelectFirstMove).not.toBeChecked()
+
+    fireEvent.click(autoSelectFirstMove)
+
+    expect(autoSelectFirstMove).toBeChecked()
+    await waitFor(() => {
+      expect(JSON.parse(localStorage.getItem('calicoChessGraphState') || '{}')
+        .preferences.autoSelectFirstMove).toBe(true)
+    })
+  })
 })
