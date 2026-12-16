@@ -5,6 +5,14 @@ import App from './App.tsx'
 import { AppStateProvider } from './contexts/AppStateContext.tsx'
 import { ConfirmationDialogProvider } from './contexts/ConfirmationDialogContext.tsx'
 
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`).catch((error: unknown) => {
+      console.error('Calico Chess service worker registration failed:', error)
+    })
+  })
+}
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <AppStateProvider>
