@@ -431,6 +431,29 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     })
   }
 
+  const updatePositionEvaluation = (positionId: string, evaluation: number | null) => {
+    if (evaluation !== null && !Number.isFinite(evaluation)) {
+      throw new RangeError('Position evaluation must be a finite number')
+    }
+
+    setState(prev => {
+      const position = prev.positions[positionId]
+      if (!position) return prev
+
+      const updatedPosition = { ...position }
+      if (evaluation === null) delete updatedPosition.evaluation
+      else updatedPosition.evaluation = String(evaluation)
+
+      return {
+        ...prev,
+        positions: {
+          ...prev.positions,
+          [positionId]: updatedPosition
+        }
+      }
+    })
+  }
+
   const updateMoveComment = (sourcePositionId: string, uci: string, comment: string) => {
     const trimmedComment = comment.trim()
     setState(prev => {
@@ -591,6 +614,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
         toggleMoveTag,
         reorderMoves,
         updatePositionComment,
+        updatePositionEvaluation,
         updateMoveComment,
         recordStudyAttempt,
         addMove,

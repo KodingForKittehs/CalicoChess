@@ -8,6 +8,7 @@ Keeps the positions you like to play close by for easy study and review
 ## Features
 - Shared position graph with moves connecting positions
 - Tagging positions for organization
+- Enter manual position evaluations and view calculated scores propagated through analyzed continuations
 - Visual board interface for position review
 - Positions, tags, and preferences are stored in the browser and can be exported/imported as app state
 - After loading once while online, the app can be refreshed and used offline; the first visit and app updates require an internet connection

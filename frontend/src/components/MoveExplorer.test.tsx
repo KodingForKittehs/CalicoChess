@@ -703,7 +703,41 @@ describe('MoveExplorer', () => {
     fireEvent.click(screen.getByRole('tab', { name: 'Details' }))
 
     expect(screen.getByText('A common opening move')).toBeInTheDocument()
-    expect(screen.getByText('Evaluation: +0.3')).toBeInTheDocument()
+    expect(screen.getByText('Manual evaluation: +0.3')).toBeInTheDocument()
+  })
+
+  it('edits a manual evaluation and displays a separately propagated score', async () => {
+    const initialGraph = graphState()
+    renderWithProvider(<MoveExplorer />, {
+      ...initialGraph,
+      positions: {
+        ...initialGraph.positions,
+        [afterE4]: {
+          ...initialGraph.positions[afterE4],
+          evaluation: '0.2'
+        },
+        [afterE4E5]: {
+          ...initialGraph.positions[afterE4E5],
+          evaluation: '0.6'
+        }
+      }
+    })
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Details' }))
+    expect(screen.getByText('Manual evaluation: +0.2')).toBeInTheDocument()
+    expect(screen.getByText('Calculated evaluation: +0.6')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Edit manual evaluation' }))
+    fireEvent.change(screen.getByRole('textbox', { name: 'Manual evaluation (pawns)' }), {
+      target: { value: '-0.4' }
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Save evaluation' }))
+
+    expect(screen.getByText('Manual evaluation: -0.4')).toBeInTheDocument()
+    await waitFor(() => {
+      const savedState = JSON.parse(localStorage.getItem('calicoChessGraphState') || '{}')
+      expect(savedState.positions[afterE4].evaluation).toBe('-0.4')
+    })
   })
 
   it('confirms the total deletion count, cancels safely, and removes orphaned positions and moves', async () => {

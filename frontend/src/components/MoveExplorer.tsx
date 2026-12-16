@@ -3,6 +3,7 @@ import { useAppState } from '../contexts/useAppState'
 import { useConfirmationDialog } from '../contexts/useConfirmationDialog'
 import { getPositionIdsToDelete, INITIAL_POSITION_ID, positionIdFromFen } from '../utils/appState'
 import type { PositionMove, PositionNode } from '../utils/appState'
+import { formatEvaluationScore, getPropagatedEvaluation, parseEvaluationScore } from '../utils/evaluation'
 import {
   logPerformanceMetric,
   performanceMetricsEnabled
@@ -40,6 +41,9 @@ const MoveExplorer: React.FC = () => {
   const [moveTagRemovalTarget, setMoveTagRemovalTarget] = useState<MoveTagRemovalTarget | null>(null)
   const [isEditingComment, setIsEditingComment] = useState(false)
   const [draftPositionComment, setDraftPositionComment] = useState('')
+  const [isEditingEvaluation, setIsEditingEvaluation] = useState(false)
+  const [draftPositionEvaluation, setDraftPositionEvaluation] = useState('')
+  const [evaluationError, setEvaluationError] = useState<string | null>(null)
   const [draftMoveComment, setDraftMoveComment] = useState('')
   const [copyFenStatus, setCopyFenStatus] = useState<'copied' | 'error' | null>(null)
   const [fenSearch, setFenSearch] = useState('')
@@ -57,6 +61,7 @@ const MoveExplorer: React.FC = () => {
     toggleMoveTag,
     reorderMoves,
     updatePositionComment,
+    updatePositionEvaluation,
     updateMoveComment,
     toggleMoveTreeNodeCollapsed,
     collapseMoveTreeExceptCurrentPosition
@@ -99,6 +104,10 @@ const MoveExplorer: React.FC = () => {
 
   const currentPositionId = state.currentPositionId
   const currentPosition = state.positions[currentPositionId]
+  const manualEvaluationScore = parseEvaluationScore(currentPosition?.evaluation)
+  const propagatedEvaluation = currentPosition
+    ? getPropagatedEvaluation(currentPositionId, state.positions)
+    : undefined
   const currentPositionTagIds = state.positionTags[currentPositionId] || []
   const currentPositionTags = state.tags.filter(tag => currentPositionTagIds.includes(tag.id))
   const tagEditorTagIds = tagEditorTarget?.kind === 'position'
@@ -110,6 +119,8 @@ const MoveExplorer: React.FC = () => {
   if (previousPositionId !== currentPositionId) {
     setPreviousPositionId(currentPositionId)
     setIsEditingComment(false)
+    setIsEditingEvaluation(false)
+    setEvaluationError(null)
   }
   const incomingMovesByTarget = useMemo(() => {
     const incomingByTarget = new Map<
@@ -414,6 +425,34 @@ const MoveExplorer: React.FC = () => {
     event.preventDefault()
     updatePositionComment(currentPositionId, draftPositionComment)
     setIsEditingComment(false)
+  }
+
+  const openEvaluationEditor = () => {
+    const score = parseEvaluationScore(currentPosition?.evaluation)
+    setDraftPositionEvaluation(score === undefined ? '' : String(score))
+    setEvaluationError(null)
+    setIsEditingEvaluation(true)
+  }
+
+  const savePositionEvaluation = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    const trimmedEvaluation = draftPositionEvaluation.trim()
+    if (!trimmedEvaluation) {
+      updatePositionEvaluation(currentPositionId, null)
+      setEvaluationError(null)
+      setIsEditingEvaluation(false)
+      return
+    }
+
+    const evaluation = parseEvaluationScore(trimmedEvaluation)
+    if (evaluation === undefined) {
+      setEvaluationError('Enter a numeric evaluation, such as +0.5 or -1.2.')
+      return
+    }
+
+    updatePositionEvaluation(currentPositionId, evaluation)
+    setEvaluationError(null)
+    setIsEditingEvaluation(false)
   }
 
   const saveMoveComment = (event: React.FormEvent<HTMLFormElement>) => {
@@ -913,7 +952,54 @@ const MoveExplorer: React.FC = () => {
                   </button>
                 )}
                 {currentPosition.evaluation && (
-                  <div className="position-evaluation">Evaluation: {currentPosition.evaluation}</div>
+                  <div className="position-evaluation">
+                    Manual evaluation: {manualEvaluationScore === undefined
+                      ? currentPosition.evaluation
+                      : formatEvaluationScore(manualEvaluationScore)}
+                  </div>
+                )}
+                {propagatedEvaluation !== undefined && (
+                  <div className="position-evaluation">
+                    Calculated evaluation: {formatEvaluationScore(propagatedEvaluation)}
+                  </div>
+                )}
+                {isEditingEvaluation ? (
+                  <form className="position-evaluation-editor" onSubmit={savePositionEvaluation}>
+                    <label htmlFor="position-evaluation-input">Manual evaluation (pawns)</label>
+                    <div className="position-evaluation-help">
+                      Positive values favor White; negative values favor Black.
+                    </div>
+                    <input
+                      id="position-evaluation-input"
+                      type="text"
+                      inputMode="decimal"
+                      autoFocus
+                      value={draftPositionEvaluation}
+                      onChange={event => {
+                        setDraftPositionEvaluation(event.target.value)
+                        setEvaluationError(null)
+                      }}
+                      placeholder="+0.5 or -1.2"
+                    />
+                    {evaluationError && <div role="alert">{evaluationError}</div>}
+                    <div className="position-comment-actions">
+                      <button type="submit" style={{ backgroundColor: currentTheme.accent }}>
+                        Save evaluation
+                      </button>
+                      <button type="button" onClick={() => setIsEditingEvaluation(false)}>
+                        Cancel
+                      </button>
+                    </div>
+                  </form>
+                ) : (
+                  <button
+                    type="button"
+                    className="edit-position-evaluation"
+                    onClick={openEvaluationEditor}
+                    style={{ color: currentTheme.accent }}
+                  >
+                    {currentPosition.evaluation ? 'Edit manual evaluation' : 'Add evaluation'}
+                  </button>
                 )}
                 <div className="position-tags">
                   <div className="current-position-label">Tags</div>
