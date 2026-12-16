@@ -18,19 +18,6 @@ type MoveTagRemovalTarget = {
   tagName: string
 }
 
-type MoveExplorerResizeMetrics = {
-  startedAt: number
-  lastWidth: number
-  lastHeight: number
-  mouseMoveEvents: number
-  dimensionChanges: number
-  handlerTotalMs: number
-  handlerMaxMs: number
-  renderCommits: number
-  renderTotalMs: number
-  renderMaxMs: number
-}
-
 const MoveExplorer: React.FC = () => {
   const [activeView, setActiveView] = useState<'moves' | 'details'>('moves')
   const [tagEditorTarget, setTagEditorTarget] = useState<
@@ -54,7 +41,6 @@ const MoveExplorer: React.FC = () => {
   const {
     currentTheme,
     state,
-    updateMoveExplorerDimensions,
     navigateToPosition,
     deletePosition,
     togglePositionTag,
@@ -67,19 +53,12 @@ const MoveExplorer: React.FC = () => {
     collapseMoveTreeExceptCurrentPosition
   } = useAppState()
   const { confirm } = useConfirmationDialog()
-  const dimensions = {
-    width: state.preferences.moveExplorerWidth,
-    height: state.preferences.moveExplorerHeight
-  }
-
-  const isDraggingRef = useRef(false)
-  const startPosRef = useRef({ x: 0, y: 0, width: 0, height: 0 })
+  const height = state.preferences.moveExplorerHeight
   const moveTreeScrollRef = useRef<HTMLDivElement>(null)
   const outgoingMovesRef = useRef<HTMLDivElement>(null)
   const previousMoveRectsRef = useRef<Map<string, DOMRect> | null>(null)
   const lastPreviewTargetUciRef = useRef<string | null>(null)
   const draggedMoveUciRef = useRef<string | null>(null)
-  const resizeMetricsRef = useRef<MoveExplorerResizeMetrics | null>(null)
 
   const scrollMoveIntoView = useCallback((move: HTMLElement) => {
     const scrollContainer = moveTreeScrollRef.current
@@ -185,78 +164,6 @@ const MoveExplorer: React.FC = () => {
     ).find(move => move.dataset.positionId === currentPositionId)
     if (currentMove) scrollMoveIntoView(currentMove)
   }, [activeView, currentPositionId, scrollMoveIntoView, state.positions])
-
-  const handleResizeStart = (e: React.MouseEvent) => {
-    e.preventDefault()
-    isDraggingRef.current = true
-    startPosRef.current = {
-      x: e.clientX,
-      y: e.clientY,
-      width: dimensions.width,
-      height: dimensions.height
-    }
-    resizeMetricsRef.current = performanceMetricsEnabled() ? {
-      startedAt: performance.now(),
-      lastWidth: dimensions.width,
-      lastHeight: dimensions.height,
-      mouseMoveEvents: 0,
-      dimensionChanges: 0,
-      handlerTotalMs: 0,
-      handlerMaxMs: 0,
-      renderCommits: 0,
-      renderTotalMs: 0,
-      renderMaxMs: 0
-    } : null
-
-    const handleMove = (ev: MouseEvent) => {
-      if (!isDraggingRef.current) return
-      const metrics = resizeMetricsRef.current
-      const handlerStartedAt = metrics ? performance.now() : 0
-      if (metrics) metrics.mouseMoveEvents += 1
-      const deltaX = ev.clientX - startPosRef.current.x
-      const deltaY = ev.clientY - startPosRef.current.y
-      const newWidth = Math.max(280, Math.min(600, startPosRef.current.width + deltaX))
-      const newHeight = Math.max(300, Math.min(800, startPosRef.current.height + deltaY))
-      if (metrics) {
-        if (newWidth !== metrics.lastWidth || newHeight !== metrics.lastHeight) {
-          metrics.dimensionChanges += 1
-        }
-        metrics.lastWidth = newWidth
-        metrics.lastHeight = newHeight
-      }
-      updateMoveExplorerDimensions(newWidth, newHeight)
-      if (metrics) {
-        const handlerDuration = performance.now() - handlerStartedAt
-        metrics.handlerTotalMs += handlerDuration
-        metrics.handlerMaxMs = Math.max(metrics.handlerMaxMs, handlerDuration)
-      }
-    }
-
-    const handleEnd = () => {
-      isDraggingRef.current = false
-      const metrics = resizeMetricsRef.current
-      resizeMetricsRef.current = null
-      if (metrics) {
-        logPerformanceMetric('move-explorer-resize', {
-          dragDurationMs: Number((performance.now() - metrics.startedAt).toFixed(1)),
-          mouseMoveEvents: metrics.mouseMoveEvents,
-          dimensionChanges: metrics.dimensionChanges,
-          handlerTotalMs: Number(metrics.handlerTotalMs.toFixed(1)),
-          handlerMaxMs: Number(metrics.handlerMaxMs.toFixed(1)),
-          renderCommits: metrics.renderCommits,
-          renderTotalMs: Number(metrics.renderTotalMs.toFixed(1)),
-          renderMaxMs: Number(metrics.renderMaxMs.toFixed(1)),
-          finalWidth: metrics.lastWidth,
-          finalHeight: metrics.lastHeight
-        })
-      }
-      document.removeEventListener('mousemove', handleMove)
-      document.removeEventListener('mouseup', handleEnd)
-    }
-
-    document.addEventListener('mousemove', handleMove)
-    document.addEventListener('mouseup', handleEnd)
-  }
 
   const handleMoveClick = (targetNodeId: string) => {
     navigateToPosition(targetNodeId)
@@ -746,12 +653,6 @@ const MoveExplorer: React.FC = () => {
     <React.Profiler
       id="MoveExplorer"
       onRender={(_, phase, actualDuration, baseDuration) => {
-        const resizeMetrics = resizeMetricsRef.current
-        if (resizeMetrics) {
-          resizeMetrics.renderCommits += 1
-          resizeMetrics.renderTotalMs += actualDuration
-          resizeMetrics.renderMaxMs = Math.max(resizeMetrics.renderMaxMs, actualDuration)
-        }
         if (!performanceMetricsEnabled() || activeView !== 'moves') return
         logPerformanceMetric('move-tree-render', {
           phase,
@@ -767,8 +668,7 @@ const MoveExplorer: React.FC = () => {
       <div
         className="move-explorer"
         style={{
-          width: `${dimensions.width}px`,
-          height: `${dimensions.height}px`,
+          height: `${height}px`,
           backgroundColor: currentTheme.cardBackground,
           color: currentTheme.foreground
         }}
@@ -1310,9 +1210,6 @@ const MoveExplorer: React.FC = () => {
         </div>
       )}
 
-      {!state.preferences.lockWindowResizing && (
-        <div className="resize-handle" onMouseDown={handleResizeStart} title="Drag to resize" />
-      )}
       </div>
     </React.Profiler>
   )

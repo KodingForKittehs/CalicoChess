@@ -58,33 +58,12 @@ describe('MoveExplorer', () => {
     }
   })
 
-  it('logs resize interaction and render timings when performance logging is enabled', () => {
-    const consoleInfo = vi.spyOn(console, 'info').mockImplementation(() => {})
-    window.history.replaceState(null, '', '/?calicoPerf=1')
+  it('fills available horizontal space without exposing a resize handle', () => {
+    const { container } = renderWithProvider(<MoveExplorer />)
+    const explorer = container.querySelector('.move-explorer') as HTMLElement
 
-    try {
-      const { container } = renderWithProvider(<MoveExplorer />)
-      const resizeHandle = container.querySelector('.resize-handle') as HTMLElement
-
-      fireEvent.mouseDown(resizeHandle, { clientX: 100, clientY: 100 })
-      fireEvent.mouseMove(document, { clientX: 120, clientY: 140 })
-      fireEvent.mouseMove(document, { clientX: 120, clientY: 140 })
-      fireEvent.mouseUp(document)
-
-      const resizeMetric = consoleInfo.mock.calls.find(
-        ([name]) => name === '[CalicoChess performance] move-explorer-resize'
-      )
-      expect(resizeMetric?.[1]).toEqual(expect.objectContaining({
-        mouseMoveEvents: 2,
-        dimensionChanges: 1,
-        finalWidth: 340,
-        finalHeight: 440
-      }))
-      expect((resizeMetric?.[1] as Record<string, number>).renderCommits).toBeGreaterThan(0)
-    } finally {
-      consoleInfo.mockRestore()
-      window.history.replaceState(null, '', '/')
-    }
+    expect(explorer.style.width).toBe('')
+    expect(container.querySelector('.resize-handle')).not.toBeInTheDocument()
   })
 
   it('renders compact move sequences and stops when a line loops to an earlier position', () => {
@@ -1057,19 +1036,6 @@ describe('MoveExplorer', () => {
       currentPositionId: INITIAL_POSITION_ID
     })
     expect(screen.getByText(/No moves yet/)).toBeInTheDocument()
-  })
-
-  it('resizes within the allowed dimensions', () => {
-    const { container } = renderWithProvider(<MoveExplorer />)
-    const explorer = container.querySelector('.move-explorer') as HTMLElement
-    const resizeHandle = container.querySelector('.resize-handle') as HTMLElement
-
-    fireEvent.mouseDown(resizeHandle, { clientX: 100, clientY: 100 })
-    fireEvent.mouseMove(document, { clientX: -1000, clientY: -1000 })
-    fireEvent.mouseUp(document)
-
-    expect(parseInt(explorer.style.width)).toBe(280)
-    expect(parseInt(explorer.style.height)).toBe(300)
   })
 
   it('uses the initial FEN for the starting node', () => {
