@@ -74,11 +74,17 @@
 
 .move-tree-content {
   overflow: hidden;
+  padding: 0;
+  padding-left: 8px;
 }
 
 .move-tree-content .move-explorer-panel {
   display: flex;
   flex-direction: column;
+}
+
+.move-tree-content .moves-display {
+  margin-top: 0;
 }
 
 .position-info {
@@ -474,6 +480,10 @@
   scrollbar-color: rgba(0, 0, 0, 0.3) rgba(0, 0, 0, 0.1);
 }
 
+.move-tree-content .pgn-tree-scroll {
+  padding-top: 8px;
+}
+
 .pgn-tree-scroll::-webkit-scrollbar {
   width: 8px;
 }
@@ -498,6 +508,10 @@
 
 .pgn-tree-line {
   margin: 2px 0;
+}
+
+.pgn-tree > .pgn-tree-line:first-child {
+  margin-top: 0;
 }
 
 .pgn-tree-row {
