@@ -9,8 +9,8 @@
 ```
 
 - Do not declare work complete unless this script exits successfully.
-- The script runs `npm audit`, unit tests with coverage, checks the coverage thresholds (85%+ lines, 83%+ functions, 88%+ branches), builds/type-checks the frontend, and runs the full Playwright end-to-end suite.
-- On a fresh machine, install the Playwright browser first with `cd frontend && npx playwright install chromium` (Linux may also need `npx playwright install-deps chromium`).
+- The script runs `npm audit`, unit tests with coverage (80% minimum for lines, functions, branches, and statements), builds/type-checks the frontend, and runs the full Playwright end-to-end suite.
+- If Playwright reports that Chromium is missing, install it with `cd frontend && npx playwright install chromium`. Install Linux browser dependencies only if Chromium reports missing system libraries.
 - Run it after refactoring, adding features, fixing bugs, or modifying source code or end-to-end tests.
 
 ## Project Structure
@@ -22,6 +22,7 @@
 ## Project Documentation and Decisions
 
 - Start with [`docs/README.md`](../docs/README.md) for the documentation index and current architectural context.
+- Before wrapping up non-trivial work, follow [`docs/agent-postmortems.md`](../docs/agent-postmortems.md) to identify reusable environment, verification, documentation, design, or skill improvements.
 - Keep current behavior and data-model invariants in `docs/specs/`.
 - Record significant architectural choices and their rationale in `docs/adr/`.
 - When a code change materially affects the data model, persistence/import format, architecture, or user-facing workflows, update the relevant spec in the same change.
@@ -33,7 +34,7 @@
 
 - Use TypeScript with strict mode
 - Follow React best practices (hooks, functional components)
-- Maintain test coverage above 85%
+- Maintain test coverage at or above the configured 80% thresholds.
 - Use `type` imports for TypeScript types (`import type { ... }`)
 - Exclude test files from production builds
 

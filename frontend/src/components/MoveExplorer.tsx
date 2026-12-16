@@ -1,4 +1,4 @@
-import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useAppState } from '../contexts/useAppState'
 import { useConfirmationDialog } from '../contexts/useConfirmationDialog'
 import { getPositionIdsToDelete, INITIAL_POSITION_ID, positionIdFromFen } from '../utils/appState'
@@ -77,6 +77,27 @@ const MoveExplorer: React.FC = () => {
   const draggedMoveUciRef = useRef<string | null>(null)
   const resizeMetricsRef = useRef<MoveExplorerResizeMetrics | null>(null)
 
+  const scrollMoveIntoView = useCallback((move: HTMLElement) => {
+    const scrollContainer = moveTreeScrollRef.current
+    if (!scrollContainer) return
+
+    const containerRect = scrollContainer.getBoundingClientRect()
+    const moveRect = move.getBoundingClientRect()
+    const centeredTop = scrollContainer.scrollTop +
+      moveRect.top +
+      moveRect.height / 2 -
+      containerRect.top -
+      scrollContainer.clientHeight / 2
+    const maxScrollTop = scrollContainer.scrollHeight - scrollContainer.clientHeight
+
+    const top = Math.max(0, Math.min(centeredTop, maxScrollTop))
+    if (typeof scrollContainer.scrollTo === 'function') {
+      scrollContainer.scrollTo({ top, behavior: 'smooth' })
+    } else {
+      scrollContainer.scrollTop = top
+    }
+  }, [])
+
   const currentPositionId = state.currentPositionId
   const currentPosition = state.positions[currentPositionId]
   const currentPositionTagIds = state.positionTags[currentPositionId] || []
@@ -152,8 +173,8 @@ const MoveExplorer: React.FC = () => {
     const currentMove = Array.from(
       moveTreeScrollRef.current?.querySelectorAll<HTMLButtonElement>('.pgn-tree-move') || []
     ).find(move => move.dataset.positionId === currentPositionId)
-    currentMove?.scrollIntoView?.({ block: 'center', inline: 'nearest', behavior: 'smooth' })
-  }, [activeView, currentPositionId, state.positions])
+    if (currentMove) scrollMoveIntoView(currentMove)
+  }, [activeView, currentPositionId, scrollMoveIntoView, state.positions])
 
   const handleResizeStart = (e: React.MouseEvent) => {
     e.preventDefault()
@@ -555,11 +576,7 @@ const MoveExplorer: React.FC = () => {
                       if (!nextMove) return
 
                       nextMove.focus({ preventScroll: true })
-                      nextMove.scrollIntoView?.({
-                        block: 'center',
-                        inline: 'nearest',
-                        behavior: 'smooth'
-                      })
+                      scrollMoveIntoView(nextMove)
                       const nextPositionId = nextMove.dataset.positionId
                       if (nextPositionId) handleMoveClick(nextPositionId)
                     }}
@@ -826,7 +843,7 @@ const MoveExplorer: React.FC = () => {
         </div>
       )}
 
-      <div className="move-explorer-content">
+      <div className={`move-explorer-content${activeView === 'moves' ? ' move-tree-content' : ''}`}>
         <div
           id="move-explorer-panel"
           className="move-explorer-panel"

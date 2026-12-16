@@ -8,6 +8,10 @@ Use the shared `useConfirmationDialog()` hook from `frontend/src/contexts/Confir
 
 Append `?calicoPerf=1` to the app URL and reload to enable performance metrics in the browser console. The `[CalicoChess performance]` entries report state load and save timings, Move Tree render duration and rendered item counts, Move Explorer resize event and render timings, and PGN import duration and graph counts. Resize metrics are logged once when each drag ends; import metrics are logged when a PGN is imported. Diagnostics are otherwise silent when the query parameter is absent.
 
+## Agent workflow
+
+- [Agent post-mortems](./agent-postmortems.md): review environment friction, verification failures, durable documentation/design updates, and opportunities for reusable skills before wrapping up non-trivial work.
+
 Use these documents as durable project context when changing CalicoChess:
 
 - [Data model spec](./specs/data-model.md): current position graph, tag relationships, identity rules, and persistence behavior.

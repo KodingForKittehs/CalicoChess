@@ -627,28 +627,21 @@ describe('MoveExplorer', () => {
     expect(d6Move).toHaveClass('current-position')
   })
 
-  it('scrolls the current move into view', () => {
-    const scrollIntoViewDescriptor = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'scrollIntoView')
-    const scrollIntoView = vi.fn()
-    Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', {
-      configurable: true,
-      value: scrollIntoView
-    })
+  it('scrolls the move tree container to show the current move', () => {
+    const { container } = renderWithProvider(<MoveExplorer />, graphState(INITIAL_POSITION_ID))
+    const moveTreeScroll = container.querySelector('.pgn-tree-scroll') as HTMLDivElement
+    const currentMove = screen.getByRole('button', { name: 'Move e4; position after e4, Black to move' })
+    const scrollTo = vi.fn()
+    Object.defineProperty(moveTreeScroll, 'scrollTo', { value: scrollTo })
+    Object.defineProperty(moveTreeScroll, 'clientHeight', { value: 100 })
+    Object.defineProperty(moveTreeScroll, 'scrollHeight', { value: 500 })
+    Object.defineProperty(moveTreeScroll, 'scrollTop', { value: 20, writable: true })
+    vi.spyOn(moveTreeScroll, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 100, 200, 100))
+    vi.spyOn(currentMove, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 180, 50, 20))
 
-    try {
-      renderWithProvider(<MoveExplorer />, graphState(INITIAL_POSITION_ID))
-      expect(scrollIntoView).toHaveBeenCalledWith({
-        block: 'center',
-        inline: 'nearest',
-        behavior: 'smooth'
-      })
-    } finally {
-      if (scrollIntoViewDescriptor) {
-        Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', scrollIntoViewDescriptor)
-      } else {
-        Reflect.deleteProperty(HTMLElement.prototype, 'scrollIntoView')
-      }
-    }
+    fireEvent.click(currentMove)
+
+    expect(scrollTo).toHaveBeenCalledWith({ top: 60, behavior: 'smooth' })
   })
 
   it('shows only assigned tags and edits them in a multi-select dialog', () => {

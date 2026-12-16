@@ -38,6 +38,7 @@
 
 .move-explorer-content {
   flex: 1;
+  min-height: 0;
   padding: 16px;
   overflow-y: auto;
   font-family: 'Courier New', monospace;
@@ -68,6 +69,16 @@
 
 .move-explorer-panel {
   flex: 1;
+  min-height: 0;
+}
+
+.move-tree-content {
+  overflow: hidden;
+}
+
+.move-tree-content .move-explorer-panel {
+  display: flex;
+  flex-direction: column;
 }
 
 .position-info {
@@ -353,6 +364,10 @@
 }
 
 .moves-display {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
   margin-top: 8px;
 }
 
@@ -450,6 +465,8 @@
 }
 
 .pgn-tree-scroll {
+  flex: 1;
+  min-height: 0;
   max-width: 100%;
   overflow: auto;
   padding: 2px 0 8px;
