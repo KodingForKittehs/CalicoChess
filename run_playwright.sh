@@ -9,10 +9,11 @@ if [[ ! -x node_modules/.bin/playwright ]]; then
   exit 1
 fi
 
-if [[ "$(uname -s)" == "Linux" ]]; then
-  npx playwright install-deps chromium
+browser_executable="$(node -e 'console.log(require("@playwright/test").chromium.executablePath())')"
+if [[ ! -x "$browser_executable" ]]; then
+  echo "Playwright Chromium is missing; installing the browser." >&2
+  npx playwright install chromium
 fi
-npx playwright install chromium
 
 if [[ -n "${DISPLAY:-}" || -n "${WAYLAND_DISPLAY:-}" || "$(uname -s)" == "Darwin" ]]; then
   export PLAYWRIGHT_HEADLESS=0

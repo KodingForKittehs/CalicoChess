@@ -10,9 +10,11 @@ cd frontend
 # Run unit tests with coverage thresholds
 npm run test:coverage -- --run
 
-# Run Playwright end-to-end tests (installs Chromium once if needed)
-npx playwright install chromium
+# Run Playwright end-to-end tests
 npm run test:e2e
+
+# If Playwright reports that Chromium is missing, install it once
+npx playwright install chromium
 
 # Run tests in watch mode
 npm test
