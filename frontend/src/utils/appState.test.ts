@@ -316,6 +316,115 @@ describe('appState utility', () => {
     expect(merged.currentPositionId).toBe(INITIAL_POSITION_ID)
   })
 
+  it('merges distinct review attempts once and replays the combined schedule', () => {
+    const baseline = {
+      repetitions: 1,
+      intervalDays: 1,
+      easeFactor: 2.5,
+      dueAt: '2026-01-02T00:00:00.000Z',
+      attempts: 4,
+      successes: 3,
+      failures: 1,
+      lastReviewedAt: '2026-01-01T00:00:00.000Z'
+    }
+    const existing = {
+      ...DEFAULT_STATE,
+      reviewSchedule: { [INITIAL_POSITION_ID]: baseline },
+      reviewHistory: {
+        [INITIAL_POSITION_ID]: {
+          baseline,
+          attempts: [{
+            id: 'pc-attempt',
+            succeeded: true,
+            reviewedAt: '2026-01-03T00:00:00.000Z'
+          }]
+        }
+      }
+    }
+    const imported = {
+      ...DEFAULT_STATE,
+      reviewSchedule: { [INITIAL_POSITION_ID]: baseline },
+      reviewHistory: {
+        [INITIAL_POSITION_ID]: {
+          baseline,
+          attempts: [
+            {
+              id: 'tablet-attempt-1',
+              succeeded: true,
+              reviewedAt: '2026-01-02T00:00:00.000Z'
+            },
+            {
+              id: 'tablet-attempt-2',
+              succeeded: false,
+              reviewedAt: '2026-01-04T00:00:00.000Z'
+            }
+          ]
+        }
+      }
+    }
+
+    const merged = mergeImportedState(existing, imported)
+    const mergedAgain = mergeImportedState(merged, imported)
+
+    expect(merged.reviewHistory[INITIAL_POSITION_ID].attempts).toHaveLength(3)
+    expect(merged.reviewSchedule[INITIAL_POSITION_ID]).toMatchObject({
+      attempts: 7,
+      successes: 5,
+      failures: 2,
+      repetitions: 0,
+      easeFactor: 2.3,
+      lastReviewedAt: '2026-01-04T00:00:00.000Z'
+    })
+    expect(mergedAgain.reviewHistory[INITIAL_POSITION_ID].attempts).toHaveLength(3)
+    expect(mergedAgain.reviewSchedule[INITIAL_POSITION_ID]).toEqual(
+      merged.reviewSchedule[INITIAL_POSITION_ID]
+    )
+  })
+
+  it('imports review attempts for a position without a previous schedule', () => {
+    const imported = {
+      ...DEFAULT_STATE,
+      reviewSchedule: {
+        [INITIAL_POSITION_ID]: {
+          repetitions: 1,
+          intervalDays: 1,
+          easeFactor: 2.5,
+          dueAt: '2026-01-02T00:00:00.000Z',
+          attempts: 1,
+          successes: 1,
+          failures: 0,
+          lastReviewedAt: '2026-01-01T00:00:00.000Z'
+        }
+      },
+      reviewHistory: {
+        [INITIAL_POSITION_ID]: {
+          baseline: null,
+          attempts: [
+            {
+              id: 'first-attempt',
+              succeeded: true,
+              reviewedAt: '2026-01-01T00:00:00.000Z'
+            },
+            {
+              id: 'second-attempt',
+              succeeded: false,
+              reviewedAt: '2026-01-02T00:00:00.000Z'
+            }
+          ]
+        }
+      }
+    }
+
+    const merged = mergeImportedState(DEFAULT_STATE, imported)
+
+    expect(merged.reviewSchedule[INITIAL_POSITION_ID]).toMatchObject({
+      attempts: 2,
+      successes: 1,
+      failures: 1,
+      repetitions: 0
+    })
+  })
+
   it('returns the configured theme or the default fallback', () => {
     const state = loadState()
     state.preferences.theme = 'dark'

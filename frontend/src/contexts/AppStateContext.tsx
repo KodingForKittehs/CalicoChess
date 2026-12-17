@@ -4,6 +4,7 @@ import type { AppState, PositionTag } from '../utils/appState'
 import { importPgnIntoState } from '../utils/pgnImport'
 import type { PgnImportResult } from '../utils/pgnImport'
 import { gradePositionReview } from '../utils/study'
+import type { ReviewAttempt } from '../utils/reviewSchedule'
 import { AppStateContext } from './useAppState'
 import { 
   loadState, 
@@ -327,6 +328,10 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
           Object.entries(prev.reviewSchedule)
             .filter(([positionId]) => !deletedPositionIds.has(positionId))
         ),
+        reviewHistory: Object.fromEntries(
+          Object.entries(prev.reviewHistory)
+            .filter(([positionId]) => !deletedPositionIds.has(positionId))
+        ),
         collapsedMoveTreeNodes: prev.collapsedMoveTreeNodes.filter(
           positionId => !deletedPositionIds.has(positionId)
         ),
@@ -484,11 +489,32 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       if (!prev.positions[positionId]) {
         throw new Error(`Position "${positionId}" does not exist`)
       }
+      const reviewedAt = new Date().toISOString()
+      const previousHistory = prev.reviewHistory[positionId]
+      const attempt: ReviewAttempt = {
+        id: crypto.randomUUID(),
+        succeeded,
+        reviewedAt
+      }
+      const history = {
+        baseline: previousHistory
+          ? previousHistory.baseline
+          : prev.reviewSchedule[positionId] ?? null,
+        attempts: [...(previousHistory?.attempts || []), attempt]
+      }
       return {
         ...prev,
+        reviewHistory: {
+          ...prev.reviewHistory,
+          [positionId]: history
+        },
         reviewSchedule: {
           ...prev.reviewSchedule,
-          [positionId]: gradePositionReview(prev.reviewSchedule[positionId], succeeded)
+          [positionId]: gradePositionReview(
+            prev.reviewSchedule[positionId],
+            succeeded,
+            new Date(reviewedAt)
+          )
         }
       }
     })

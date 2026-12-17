@@ -218,15 +218,26 @@ describe('AppStateContext', () => {
   it('persists spaced-repetition attempt outcomes', async () => {
     renderWithProvider(<TestComponent />)
     fireEvent.click(screen.getByText('Record Study Success'))
+    fireEvent.click(screen.getByText('Record Study Success'))
 
     await waitFor(() => {
       const state = JSON.parse(localStorage.getItem('calicoChessGraphState') || '{}')
       expect(state.reviewSchedule[INITIAL_POSITION_ID]).toMatchObject({
-        attempts: 1,
-        successes: 1,
+        attempts: 2,
+        successes: 2,
         failures: 0,
-        repetitions: 1,
-        intervalDays: 1
+        repetitions: 2,
+        intervalDays: 6
+      })
+      expect(state.reviewHistory[INITIAL_POSITION_ID]).toMatchObject({
+        baseline: null,
+        attempts: [
+          { succeeded: true },
+          {
+            succeeded: true,
+            reviewedAt: state.reviewSchedule[INITIAL_POSITION_ID].lastReviewedAt
+          }
+        ]
       })
     })
   })

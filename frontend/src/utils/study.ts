@@ -1,8 +1,6 @@
-import { INITIAL_POSITION_ID, type AppState, type PositionMove, type PositionReview } from "./appState"
+import { INITIAL_POSITION_ID, type AppState, type PositionMove } from "./appState"
 
-const DAY_IN_MILLISECONDS = 24 * 60 * 60 * 1000
-const INITIAL_EASE_FACTOR = 2.5
-const MINIMUM_EASE_FACTOR = 1.3
+export { gradePositionReview } from "./reviewSchedule"
 
 export function getLastMoveToPosition(state: AppState, positionId: string): PositionMove | null {
   const findMove = (sourcePositionId: string, visited: Set<string>): PositionMove | null => {
@@ -125,33 +123,4 @@ export function getNextStudyDueAt(
     .sort()
 
   return dueDates[0] || null
-}
-
-export function gradePositionReview(
-  previous: PositionReview | undefined,
-  succeeded: boolean,
-  now: Date = new Date()
-): PositionReview {
-  const repetitions = succeeded ? (previous?.repetitions || 0) + 1 : 0
-  const easeFactor = succeeded
-    ? previous?.easeFactor || INITIAL_EASE_FACTOR
-    : Math.max(MINIMUM_EASE_FACTOR, (previous?.easeFactor || INITIAL_EASE_FACTOR) - 0.2)
-  const intervalDays = succeeded
-    ? repetitions === 1
-      ? 1
-      : repetitions === 2
-        ? 6
-        : Math.max(1, Math.round((previous?.intervalDays || 1) * easeFactor))
-    : 1
-
-  return {
-    repetitions,
-    intervalDays,
-    easeFactor,
-    dueAt: new Date(now.getTime() + intervalDays * DAY_IN_MILLISECONDS).toISOString(),
-    attempts: (previous?.attempts || 0) + 1,
-    successes: (previous?.successes || 0) + Number(succeeded),
-    failures: (previous?.failures || 0) + Number(!succeeded),
-    lastReviewedAt: now.toISOString()
-  }
 }

@@ -4,6 +4,10 @@ import {
   performanceMetricsEnabled
 } from './performanceMetrics'
 import { COMPRESSED_STATE_PREFIX, encodeState } from './stateEncoding'
+import {
+  replayPositionReviewHistory,
+  type PositionReviewHistory
+} from './reviewSchedule'
 
 /**
  * Application State Management
@@ -82,6 +86,7 @@ export interface AppState {
   positionTags: Record<string, string[]>
   moveTags: Record<string, Record<string, string[]>>
   reviewSchedule: Record<string, PositionReview>
+  reviewHistory: Record<string, PositionReviewHistory>
   collapsedMoveTreeNodes: string[]
   currentPositionId: string
   positionHistory: string[]
@@ -221,6 +226,7 @@ export const DEFAULT_STATE: AppState = {
   positionTags: {},
   moveTags: {},
   reviewSchedule: {},
+  reviewHistory: {},
   collapsedMoveTreeNodes: [],
   currentPositionId: INITIAL_POSITION_ID,
   positionHistory: [INITIAL_POSITION_ID],
@@ -502,6 +508,33 @@ export function mergeImportedState(existing: AppState, imported: AppState): AppS
     currentPositionId,
     positions
   )
+  const reviewHistory: AppState['reviewHistory'] = {
+    ...(imported.reviewHistory || {}),
+    ...(existing.reviewHistory || {})
+  }
+  const reviewSchedule = {
+    ...imported.reviewSchedule,
+    ...existing.reviewSchedule
+  }
+
+  for (const [positionId, importedHistory] of Object.entries(imported.reviewHistory || {})) {
+    const existingHistory = existing.reviewHistory?.[positionId]
+    if (!existingHistory) continue
+
+    const attempts = new Map(
+      [...importedHistory.attempts, ...existingHistory.attempts]
+        .map(attempt => [attempt.id, attempt])
+    )
+    reviewHistory[positionId] = {
+      baseline: existingHistory.baseline ?? importedHistory.baseline,
+      attempts: [...attempts.values()]
+    }
+  }
+
+  for (const [positionId, history] of Object.entries(reviewHistory)) {
+    const review = replayPositionReviewHistory(history)
+    if (review) reviewSchedule[positionId] = review
+  }
 
   return {
     ...imported,
@@ -514,10 +547,8 @@ export function mergeImportedState(existing: AppState, imported: AppState): AppS
     tags,
     positionTags,
     moveTags,
-    reviewSchedule: {
-      ...imported.reviewSchedule,
-      ...existing.reviewSchedule
-    },
+    reviewSchedule,
+    reviewHistory,
     collapsedMoveTreeNodes: [
       ...new Set([...existing.collapsedMoveTreeNodes, ...imported.collapsedMoveTreeNodes])
     ],
@@ -560,6 +591,7 @@ export function loadState(): AppState {
         positionTags: parsed.positionTags || {},
         moveTags: parsed.moveTags || {},
         reviewSchedule: parsed.reviewSchedule || {},
+        reviewHistory: parsed.reviewHistory || {},
         currentPositionId: positions[parsed.currentPositionId] ? parsed.currentPositionId : INITIAL_POSITION_ID,
         ...normalizePositionHistory(
           parsed.positionHistory,
@@ -769,6 +801,7 @@ export function importState(): Promise<AppState> {
             positionTags: importedState.positionTags,
             moveTags: importedState.moveTags || {},
             reviewSchedule: importedState.reviewSchedule || {},
+            reviewHistory: importedState.reviewHistory || {},
             currentPositionId: (
               importedState.currentPositionId &&
               importedState.positions[importedState.currentPositionId]
