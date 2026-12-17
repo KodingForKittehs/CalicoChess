@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { renderWithProvider } from '../test/testUtils'
 import { DEFAULT_STATE, INITIAL_POSITION_ID, type AppState } from '../utils/appState'
@@ -57,6 +57,46 @@ describe('StudyMode', () => {
       <StudyMode isOpen={false} isActive={false} onStart={vi.fn()} onEnd={vi.fn()} onClose={vi.fn()} />
     )
     expect(container).toBeEmptyDOMElement()
+  })
+
+  it('automatically advances after the configured delay and persists that setting', async () => {
+    vi.useFakeTimers()
+    try {
+      const onStart = vi.fn()
+      const view = renderWithProvider(
+        <StudyMode isOpen isActive={false} onStart={onStart} onEnd={vi.fn()} onClose={vi.fn()} />,
+        makeState()
+      )
+
+      const delayInput = screen.getByLabelText(
+        'Automatically continue after (seconds; 0 disables)'
+      )
+      fireEvent.change(delayInput, { target: { value: '2' } })
+      expect(delayInput).toHaveValue(2)
+      expect(JSON.parse(localStorage.getItem('calicoChessGraphState') || '{}')
+        .preferences.studyAutoAdvanceSeconds).toBe(2)
+
+      fireEvent.click(screen.getByRole('button', { name: 'White' }))
+      fireEvent.click(screen.getByText('Start study'))
+      view.rerender(
+        <StudyMode isOpen={false} isActive onStart={onStart} onEnd={vi.fn()} onClose={vi.fn()} />
+      )
+      fireEvent.click(screen.getByText('Submit recorded move'))
+      expect(screen.getByRole('status')).toHaveTextContent('Correct!')
+
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(1999)
+      })
+      expect(screen.getByRole('status')).toHaveTextContent('Correct!')
+
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(1)
+      })
+      expect(screen.getByTestId('study-caught-up')).toHaveTextContent('Next review:')
+      expect(screen.queryByRole('button', { name: 'Next position' })).not.toBeInTheDocument()
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('only offers tags enabled for study', () => {

@@ -154,6 +154,20 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     }))
   }
 
+  const updateStudyAutoAdvanceSeconds = (seconds: number) => {
+    if (!Number.isFinite(seconds) || seconds < 0) {
+      throw new RangeError('Study auto-advance delay must be a non-negative number')
+    }
+
+    setState(prev => ({
+      ...prev,
+      preferences: {
+        ...prev.preferences,
+        studyAutoAdvanceSeconds: seconds
+      }
+    }))
+  }
+
   const updateMoveExplorerDimensions = (width: number, height: number) => {
     setState(prev => ({
       ...prev,
@@ -630,6 +644,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
         updateMoveExplorerDimensions,
         updateLockWindowResizing,
         updateAutoSelectFirstMove,
+        updateStudyAutoAdvanceSeconds,
         toggleMoveTreeNodeCollapsed,
         collapseMoveTreeExceptCurrentPosition,
         addTag,

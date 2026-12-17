@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useAppState } from '../contexts/useAppState'
 import {
   getAllStudyPositionIds,
@@ -26,7 +26,8 @@ function StudyMode({ isOpen, isActive, onStart, onEnd, onClose }: StudyModeProps
     currentTheme,
     navigateToPosition,
     recordStudyAttempt,
-    updateBoardSize
+    updateBoardSize,
+    updateStudyAutoAdvanceSeconds
   } = useAppState()
   const [selectedTagIds, setSelectedTagIds] = useState<string[]>([])
   const [studyAllPositions, setStudyAllPositions] = useState(false)
@@ -39,9 +40,12 @@ function StudyMode({ isOpen, isActive, onStart, onEnd, onClose }: StudyModeProps
     wrongMoveComment?: string
   } | null>(null)
   const studyTags = state.tags.filter(tag => tag.usedForStudies !== false)
-  const studyPositionIds = studyAllPositions
-    ? getAllStudyPositionIds(state, selectedTagIds)
-    : getDueStudyPositionIds(state, selectedTagIds)
+  const studyPositionIds = useMemo(
+    () => studyAllPositions
+      ? getAllStudyPositionIds(state, selectedTagIds)
+      : getDueStudyPositionIds(state, selectedTagIds),
+    [selectedTagIds, state, studyAllPositions]
+  )
 
   const startStudy = () => {
     const firstPositionId = studyPositionIds[0] || null
@@ -68,14 +72,35 @@ function StudyMode({ isOpen, isActive, onStart, onEnd, onClose }: StudyModeProps
     setResult({ succeeded, expectedMoves, wrongMoveComment })
   }
 
-  const showNextPosition = () => {
+  const showNextPosition = useCallback(() => {
     const nextPositionId = studyPositionIds.find(positionId =>
       !skippedPositionIds.has(positionId) && !completedPositionIds.has(positionId)
     ) || null
     setCurrentPositionId(nextPositionId)
     setResult(null)
     if (nextPositionId) navigateToPosition(nextPositionId)
-  }
+  }, [
+    completedPositionIds,
+    navigateToPosition,
+    skippedPositionIds,
+    studyPositionIds
+  ])
+
+  const studyAutoAdvanceSeconds = state.preferences.studyAutoAdvanceSeconds
+  useEffect(() => {
+    if (
+      !isActive ||
+      !result ||
+      !Number.isFinite(studyAutoAdvanceSeconds) ||
+      studyAutoAdvanceSeconds <= 0
+    ) return
+
+    const timeoutId = window.setTimeout(
+      showNextPosition,
+      Math.min(studyAutoAdvanceSeconds * 1000, 2_147_483_647)
+    )
+    return () => window.clearTimeout(timeoutId)
+  }, [isActive, result, showNextPosition, studyAutoAdvanceSeconds])
 
   const skipPosition = () => {
     if (!currentPositionId) return
@@ -270,6 +295,24 @@ function StudyMode({ isOpen, isActive, onStart, onEnd, onClose }: StudyModeProps
             />
             Study all positions and moves with selected tags, regardless of review history
           </label>
+          <div className="study-auto-advance-option">
+            <label htmlFor="study-auto-advance-seconds">
+              Automatically continue after (seconds; 0 disables)
+            </label>
+            <input
+              id="study-auto-advance-seconds"
+              type="number"
+              min="0"
+              step="any"
+              value={studyAutoAdvanceSeconds}
+              onChange={event => {
+                const seconds = Number(event.target.value)
+                if (Number.isFinite(seconds) && seconds >= 0) {
+                  updateStudyAutoAdvanceSeconds(seconds)
+                }
+              }}
+            />
+          </div>
           <p>
             {selectedPositionCount} {studyAllPositions ? 'positions to study' : 'positions due now'}
           </p>

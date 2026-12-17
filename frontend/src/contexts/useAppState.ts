@@ -14,6 +14,7 @@ export interface AppStateContextType {
   updateMoveExplorerDimensions: (width: number, height: number) => void
   updateLockWindowResizing: (locked: boolean) => void
   updateAutoSelectFirstMove: (enabled: boolean) => void
+  updateStudyAutoAdvanceSeconds: (seconds: number) => void
   toggleMoveTreeNodeCollapsed: (positionId: string) => void
   collapseMoveTreeExceptCurrentPosition: () => void
   addTag: (name: string) => void

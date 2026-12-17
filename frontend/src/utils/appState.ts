@@ -35,6 +35,7 @@ export interface BoardPreferences {
   swapBoardExplorer?: boolean
   lockWindowResizing?: boolean
   autoSelectFirstMove: boolean
+  studyAutoAdvanceSeconds: number
 }
 
 /**
@@ -217,7 +218,8 @@ export const DEFAULT_STATE: AppState = {
     moveExplorerHeight: 400,
     swapBoardExplorer: false,
     lockWindowResizing: false,
-    autoSelectFirstMove: false
+    autoSelectFirstMove: false,
+    studyAutoAdvanceSeconds: 0
   },
   positions: {
     [INITIAL_POSITION_ID]: createInitialPosition()
