@@ -91,6 +91,7 @@ function StudyMode({ isOpen, isActive, onStart, onEnd, onClose }: StudyModeProps
     if (
       !isActive ||
       !result ||
+      !result.succeeded ||
       !Number.isFinite(studyAutoAdvanceSeconds) ||
       studyAutoAdvanceSeconds <= 0
     ) return

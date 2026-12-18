@@ -99,6 +99,54 @@ describe('StudyMode', () => {
     }
   })
 
+  it('does not automatically advance after an incorrect answer', async () => {
+    vi.useFakeTimers()
+    try {
+      const onStart = vi.fn()
+      const state = makeState()
+      const secondPositionId = 'study-position-2'
+      state.positions = {
+        ...state.positions,
+        [secondPositionId]: {
+          ...position,
+          id: secondPositionId
+        }
+      }
+      state.positionTags = {
+        ...state.positionTags,
+        [secondPositionId]: [tag.id]
+      }
+      const view = renderWithProvider(
+        <StudyMode isOpen isActive={false} onStart={onStart} onEnd={vi.fn()} onClose={vi.fn()} />,
+        state
+      )
+
+      fireEvent.change(
+        screen.getByLabelText('Automatically continue after (seconds; 0 disables)'),
+        { target: { value: '2' } }
+      )
+      fireEvent.click(screen.getByRole('button', { name: 'White' }))
+      fireEvent.click(screen.getByText('Start study'))
+      view.rerender(
+        <StudyMode isOpen={false} isActive onStart={onStart} onEnd={vi.fn()} onClose={vi.fn()} />
+      )
+      fireEvent.click(screen.getByText('Submit unrecorded move'))
+
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(2000)
+      })
+
+      expect(screen.getByRole('status')).toHaveTextContent(
+        'Not in your repertoire. Recorded moves: e4'
+      )
+      expect(screen.getByRole('button', { name: 'Next position' })).toBeInTheDocument()
+      expect(screen.getByText('1 position remaining to be studied')).toBeInTheDocument()
+    } finally {
+      vi.mocked(playIncorrectMoveSound).mockClear()
+      vi.useRealTimers()
+    }
+  })
+
   it('only offers tags enabled for study', () => {
     renderWithProvider(
       <StudyMode isOpen isActive={false} onStart={vi.fn()} onEnd={vi.fn()} onClose={vi.fn()} />,
