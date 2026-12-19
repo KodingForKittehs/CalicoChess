@@ -486,8 +486,12 @@ describe('MoveExplorer', () => {
     })
     fireEvent.contextMenu(e4Move)
     const commentInput = screen.getByRole('textbox', { name: 'Comment for move e4' })
+    const saveCommentButton = screen.getByRole('button', { name: 'Save comment' })
+    expect(saveCommentButton).toBeDisabled()
     fireEvent.change(commentInput, { target: { value: '  A strong move  ' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Save comment' }))
+    expect(saveCommentButton).toBeEnabled()
+    fireEvent.click(saveCommentButton)
+    expect(saveCommentButton).toBeDisabled()
     fireEvent.click(screen.getByRole('button', { name: 'Done' }))
 
     expect(screen.queryByText('{A strong move}')).not.toBeInTheDocument()
@@ -499,10 +503,15 @@ describe('MoveExplorer', () => {
     })
 
     fireEvent.contextMenu(e4Move)
-    fireEvent.change(screen.getByRole('textbox', { name: 'Comment for move e4' }), {
+    const editCommentInput = screen.getByRole('textbox', { name: 'Comment for move e4' })
+    const editSaveCommentButton = screen.getByRole('button', { name: 'Save comment' })
+    expect(editSaveCommentButton).toBeDisabled()
+    fireEvent.change(editCommentInput, {
       target: { value: 'Updated move note' }
     })
-    fireEvent.click(screen.getByRole('button', { name: 'Save comment' }))
+    expect(editSaveCommentButton).toBeEnabled()
+    fireEvent.click(editSaveCommentButton)
+    expect(editSaveCommentButton).toBeDisabled()
     fireEvent.click(screen.getByRole('button', { name: 'Done' }))
 
     expect(screen.queryByText('{Updated move note}')).not.toBeInTheDocument()

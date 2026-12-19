@@ -243,6 +243,10 @@
   cursor: pointer;
 }
 
+.position-comment-actions button:disabled {
+  cursor: not-allowed;
+}
+
 .position-fen {
   overflow-wrap: anywhere;
   opacity: 0.75;

@@ -94,6 +94,11 @@ const MoveExplorer: React.FC = () => {
     : tagEditorTarget?.kind === 'move'
       ? state.moveTags[tagEditorTarget.sourcePositionId]?.[tagEditorTarget.uci] || []
       : []
+  const savedMoveComment = tagEditorTarget?.kind === 'move'
+    ? state.positions[tagEditorTarget.sourcePositionId]?.moves
+      .find(move => move.uci === tagEditorTarget.uci)?.comment || ''
+    : ''
+  const isMoveCommentChanged = draftMoveComment.trim() !== savedMoveComment.trim()
   const [previousPositionId, setPreviousPositionId] = useState(currentPositionId)
   if (previousPositionId !== currentPositionId) {
     setPreviousPositionId(currentPositionId)
@@ -366,6 +371,7 @@ const MoveExplorer: React.FC = () => {
     event.preventDefault()
     if (tagEditorTarget?.kind !== 'move') return
     updateMoveComment(tagEditorTarget.sourcePositionId, tagEditorTarget.uci, draftMoveComment)
+    setDraftMoveComment(draftMoveComment.trim())
   }
 
   const handleDeletePosition = async (positionId = currentPositionId) => {
@@ -1151,7 +1157,11 @@ const MoveExplorer: React.FC = () => {
                     placeholder="Add a comment about this move"
                   />
                   <div className="position-comment-actions">
-                    <button type="submit" style={{ backgroundColor: currentTheme.accent }}>
+                    <button
+                      type="submit"
+                      disabled={!isMoveCommentChanged}
+                      style={{ backgroundColor: isMoveCommentChanged ? currentTheme.accent : '#999999' }}
+                    >
                       Save comment
                     </button>
                   </div>
