@@ -113,8 +113,7 @@
   margin-bottom: 8px;
 }
 
-.copy-fen-button,
-.lichess-analysis-link {
+.copy-fen-button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -129,19 +128,16 @@
   cursor: pointer;
 }
 
-.copy-fen-button:hover,
-.lichess-analysis-link:hover {
+.copy-fen-button:hover {
   background: rgba(0, 0, 0, 0.1);
 }
 
-.copy-fen-button:focus-visible,
-.lichess-analysis-link:focus-visible {
+.copy-fen-button:focus-visible {
   outline: 2px solid currentColor;
   outline-offset: 2px;
 }
 
-.copy-fen-button svg,
-.lichess-analysis-link svg {
+.copy-fen-button svg {
   width: 18px;
   height: 18px;
   fill: none;

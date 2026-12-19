@@ -129,9 +129,26 @@ describe('Chessboard', () => {
     expect(screen.getByTestId('mock-board')).toHaveAttribute('data-orientation', 'black')
   })
 
+  it('opens the current position in Lichess analysis next to the flip control', () => {
+    renderWithProvider(<Chessboard />)
+
+    const flipButton = screen.getByTitle('Flip board')
+    const analysisLink = screen.getByRole('link', { name: 'Open position in Lichess analysis' })
+    expect(flipButton.compareDocumentPosition(analysisLink) & Node.DOCUMENT_POSITION_FOLLOWING)
+      .toBeTruthy()
+    expect(analysisLink).toHaveAttribute(
+      'href',
+      'https://lichess.org/analysis/fromPosition/rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR_w_KQkq_-_0_1'
+    )
+    expect(analysisLink).toHaveAttribute('target', '_blank')
+    expect(analysisLink).toHaveAttribute('rel', 'noopener noreferrer')
+  })
+
   it('does not render a manual flip control during study', () => {
     renderWithProvider(<Chessboard trainingMode />)
     expect(screen.queryByTitle('Flip board')).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Open position in Lichess analysis' }))
+      .not.toBeInTheDocument()
   })
 
   it('highlights the origin and destination squares of the last study move', () => {
