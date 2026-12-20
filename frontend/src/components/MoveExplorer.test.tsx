@@ -726,6 +726,9 @@ describe('MoveExplorer', () => {
       const savedState = JSON.parse(localStorage.getItem('calicoChessGraphState') || '{}')
       expect(savedState.positions[afterE4].evaluation).toBe('-0.4')
     })
+
+    fireEvent.click(screen.getByRole('button', { name: 'View source position' }))
+    expect(screen.getByText(initialGraph.positions[afterE4E5].fen)).toBeInTheDocument()
   })
 
   it('confirms the total deletion count, cancels safely, and removes orphaned positions and moves', async () => {

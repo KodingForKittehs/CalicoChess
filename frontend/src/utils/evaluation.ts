@@ -1,5 +1,10 @@
 import type { PositionNode } from './appState'
 
+export interface PropagatedEvaluation {
+  score: number
+  sourcePositionId: string
+}
+
 export function parseEvaluationScore(evaluation?: string): number | undefined {
   if (!evaluation || !/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(evaluation.trim())) {
     return undefined
@@ -13,14 +18,14 @@ export function formatEvaluationScore(score: number): string {
   return `${score > 0 ? '+' : ''}${score}`
 }
 
-export function getPropagatedEvaluation(
+export function getPropagatedEvaluationResult(
   positionId: string,
   positions: Record<string, PositionNode>
-): number | undefined {
-  const evaluatedPositions = new Map<string, number | undefined>()
+): PropagatedEvaluation | undefined {
+  const evaluatedPositions = new Map<string, PropagatedEvaluation | undefined>()
   const visiting = new Set<string>()
 
-  const evaluate = (id: string): number | undefined => {
+  const evaluate = (id: string): PropagatedEvaluation | undefined => {
     if (evaluatedPositions.has(id)) return evaluatedPositions.get(id)
     if (visiting.has(id)) return undefined
 
@@ -29,8 +34,9 @@ export function getPropagatedEvaluation(
 
     const manualScore = parseEvaluationScore(position.evaluation)
     if (manualScore !== undefined) {
-      evaluatedPositions.set(id, manualScore)
-      return manualScore
+      const manualEvaluation = { score: manualScore, sourcePositionId: id }
+      evaluatedPositions.set(id, manualEvaluation)
+      return manualEvaluation
     }
 
     if (position.moves.length === 0) {
@@ -39,35 +45,47 @@ export function getPropagatedEvaluation(
     }
 
     visiting.add(id)
-    const childScores = position.moves
+    const childEvaluations = position.moves
       .map(move => evaluate(move.targetPositionId))
-      .filter((score): score is number => score !== undefined)
+      .filter((evaluation): evaluation is PropagatedEvaluation => evaluation !== undefined)
     visiting.delete(id)
 
-    const sideToMove = position.fen.split(' ')[1]
-    const propagatedScore = childScores.length === 0 || (sideToMove !== 'w' && sideToMove !== 'b')
-      ? undefined
-      : sideToMove === 'w'
-        ? Math.max(...childScores)
-        : Math.min(...childScores)
-
-    evaluatedPositions.set(id, propagatedScore)
-    return propagatedScore
+    const propagatedEvaluation = getBestEvaluation(position, childEvaluations)
+    evaluatedPositions.set(id, propagatedEvaluation)
+    return propagatedEvaluation
   }
 
   const position = positions[positionId]
   if (!position || position.moves.length === 0) return undefined
 
   visiting.add(positionId)
-  const childScores = position.moves
+  const childEvaluations = position.moves
     .map(move => evaluate(move.targetPositionId))
-    .filter((score): score is number => score !== undefined)
+    .filter((evaluation): evaluation is PropagatedEvaluation => evaluation !== undefined)
   visiting.delete(positionId)
 
+  return getBestEvaluation(position, childEvaluations)
+}
+
+export function getPropagatedEvaluation(
+  positionId: string,
+  positions: Record<string, PositionNode>
+): number | undefined {
+  return getPropagatedEvaluationResult(positionId, positions)?.score
+}
+
+function getBestEvaluation(
+  position: PositionNode,
+  evaluations: PropagatedEvaluation[]
+): PropagatedEvaluation | undefined {
   const sideToMove = position.fen.split(' ')[1]
-  if (childScores.length === 0 || (sideToMove !== 'w' && sideToMove !== 'b')) {
+  if (evaluations.length === 0 || (sideToMove !== 'w' && sideToMove !== 'b')) {
     return undefined
   }
 
-  return sideToMove === 'w' ? Math.max(...childScores) : Math.min(...childScores)
+  return evaluations.reduce((best, evaluation) => (
+    sideToMove === 'w'
+      ? evaluation.score > best.score
+      : evaluation.score < best.score
+  ) ? evaluation : best)
 }

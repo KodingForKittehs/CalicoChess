@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { getPropagatedEvaluation, parseEvaluationScore } from './evaluation'
+import {
+  getPropagatedEvaluation,
+  getPropagatedEvaluationResult,
+  parseEvaluationScore
+} from './evaluation'
 import type { PositionNode } from './appState'
 
 function position(
@@ -41,6 +45,10 @@ describe('evaluation utilities', () => {
 
     expect(getPropagatedEvaluation('white', positions)).toBe(0.8)
     expect(getPropagatedEvaluation('black', positions)).toBe(-0.3)
+    expect(getPropagatedEvaluationResult('white', positions)).toEqual({
+      score: 0.8,
+      sourcePositionId: 'positive'
+    })
   })
 
   it('uses manual evaluations as anchors and stops safely at cycles', () => {
@@ -57,6 +65,10 @@ describe('evaluation utilities', () => {
 
     expect(getPropagatedEvaluation('current', positions)).toBe(-0.4)
     expect(getPropagatedEvaluation('cycle', positions)).toBe(-0.4)
+    expect(getPropagatedEvaluationResult('current', positions)).toEqual({
+      score: -0.4,
+      sourcePositionId: 'manual'
+    })
   })
 
   it('calculates child scores even when the current position has a manual score', () => {
@@ -68,5 +80,6 @@ describe('evaluation utilities', () => {
     }
 
     expect(getPropagatedEvaluation('current', positions)).toBe(0.6)
+    expect(getPropagatedEvaluationResult('current', positions)?.sourcePositionId).toBe('manual')
   })
 })

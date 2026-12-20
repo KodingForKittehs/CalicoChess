@@ -3,7 +3,11 @@ import { useAppState } from '../contexts/useAppState'
 import { useConfirmationDialog } from '../contexts/useConfirmationDialog'
 import { getPositionIdsToDelete, INITIAL_POSITION_ID, positionIdFromFen } from '../utils/appState'
 import type { PositionMove, PositionNode } from '../utils/appState'
-import { formatEvaluationScore, getPropagatedEvaluation, parseEvaluationScore } from '../utils/evaluation'
+import {
+  formatEvaluationScore,
+  getPropagatedEvaluationResult,
+  parseEvaluationScore
+} from '../utils/evaluation'
 import {
   logPerformanceMetric,
   performanceMetricsEnabled
@@ -85,7 +89,7 @@ const MoveExplorer: React.FC = () => {
   const currentPosition = state.positions[currentPositionId]
   const manualEvaluationScore = parseEvaluationScore(currentPosition?.evaluation)
   const propagatedEvaluation = currentPosition
-    ? getPropagatedEvaluation(currentPositionId, state.positions)
+    ? getPropagatedEvaluationResult(currentPositionId, state.positions)
     : undefined
   const currentPositionTagIds = state.positionTags[currentPositionId] || []
   const currentPositionTags = state.tags.filter(tag => currentPositionTagIds.includes(tag.id))
@@ -853,7 +857,16 @@ const MoveExplorer: React.FC = () => {
                 )}
                 {propagatedEvaluation !== undefined && (
                   <div className="position-evaluation">
-                    Calculated evaluation: {formatEvaluationScore(propagatedEvaluation)}
+                    Calculated evaluation: {formatEvaluationScore(propagatedEvaluation.score)}
+                    {' '}
+                    <button
+                      type="button"
+                      className="evaluation-source-link"
+                      onClick={() => navigateToPosition(propagatedEvaluation.sourcePositionId)}
+                      style={{ color: currentTheme.accent }}
+                    >
+                      View source position
+                    </button>
                   </div>
                 )}
                 {isEditingEvaluation ? (

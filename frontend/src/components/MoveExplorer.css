@@ -169,6 +169,7 @@
 
 .edit-position-comment:focus-visible,
 .edit-position-evaluation:focus-visible,
+.evaluation-source-link:focus-visible,
 .position-comment-editor textarea:focus-visible,
 .position-evaluation-editor input:focus-visible,
 .position-comment-actions button:focus-visible {
@@ -209,6 +210,16 @@
   background: transparent;
   font: inherit;
   font-weight: 600;
+  cursor: pointer;
+}
+
+.evaluation-source-link {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
   cursor: pointer;
 }
 
