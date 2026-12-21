@@ -379,6 +379,225 @@ describe('MoveExplorer', () => {
     expect(screen.queryByRole('button', { name: 'Remove tag Openings from move e4' })).not.toBeInTheDocument()
   })
 
+  it('migrates a move tag through shared and exclusive positions', async () => {
+    const state = graphState(INITIAL_POSITION_ID)
+    const exclusiveBranch = 'exclusive-branch'
+    const untaggedPosition = 'untagged-position'
+    state.positions[afterE4].moves.push({
+      san: 'Nf3',
+      uci: 'g1f3',
+      targetPositionId: exclusiveBranch
+    })
+    const positions = {
+      ...state.positions,
+      [exclusiveBranch]: {
+        id: exclusiveBranch,
+        fen: 'rnbqkbnr/pppppppp/8/8/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 1',
+        moves: [
+          { san: 'loop', uci: 'a7a6', targetPositionId: afterE4 },
+          { san: 'h6', uci: 'h7h6', targetPositionId: untaggedPosition }
+        ]
+      },
+      [untaggedPosition]: {
+        id: untaggedPosition,
+        fen: 'rnbqkbnr/ppppppp1/7p/8/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 0 2',
+        moves: []
+      }
+    }
+    state.positions[INITIAL_POSITION_ID].moves.push({
+      san: 'd4',
+      uci: 'd2d4',
+      targetPositionId: afterE4E5
+    })
+    const destinationTag = { ...testTag, id: 'tag-2', name: 'Endgames' }
+    renderWithProvider(<MoveExplorer />, {
+      ...state,
+      positions,
+      tags: [testTag, destinationTag],
+      positionTags: {
+        [afterE4]: [testTag.id, destinationTag.id],
+        [afterE4E5]: [testTag.id],
+        [exclusiveBranch]: [testTag.id]
+      },
+      moveTags: {
+        [afterE4]: { 'e7e5': [testTag.id] },
+        [afterE4E5]: { 'g1f3': [testTag.id] },
+        [exclusiveBranch]: { 'a7a6': [testTag.id] }
+      }
+    })
+
+    fireEvent.contextMenu(screen.getByRole('button', {
+      name: 'Move e4; position after e4, Black to move'
+    }))
+    fireEvent.click(screen.getByRole('button', { name: 'Update subtree tags' }))
+    expect(screen.getByRole('dialog', { name: 'Update subtree tags' })).toBeInTheDocument()
+    expect(screen.getByRole('combobox', { name: 'Tag to update' })).toHaveValue(testTag.id)
+    expect(screen.getByRole('combobox', { name: 'Replacement tag' })).toHaveValue(destinationTag.id)
+    fireEvent.click(screen.getByRole('button', { name: 'Apply update' }))
+
+    await waitFor(() => {
+      const savedState = JSON.parse(localStorage.getItem('calicoChessGraphState') || '{}')
+      expect(savedState.moveTags[INITIAL_POSITION_ID]?.['e2e4'] || []).toEqual([])
+      expect(savedState.positionTags[afterE4]).toEqual([destinationTag.id])
+      expect(savedState.moveTags[afterE4]['e7e5']).toEqual([destinationTag.id])
+      expect(savedState.positionTags[exclusiveBranch]).toEqual([destinationTag.id])
+      expect(savedState.moveTags[exclusiveBranch]['a7a6']).toEqual([destinationTag.id])
+      expect(savedState.positionTags[afterE4E5]).toEqual([destinationTag.id])
+      expect(savedState.moveTags[afterE4E5]['g1f3']).toEqual([destinationTag.id])
+    })
+  })
+
+  it('includes tags from shared descendants in the Nf6 subtree update dialog', async () => {
+    const state = graphState(INITIAL_POSITION_ID)
+    const afterNf3 = 'after-nf3'
+    const afterD6 = 'after-d6'
+    const afterC3 = 'after-c3'
+    const afterNf6 = 'after-nf6'
+    const afterBe2 = 'after-be2'
+    const positions = {
+      ...state.positions,
+      [afterE4E5]: {
+        ...state.positions[afterE4E5],
+        moves: [{ san: 'Nf3', uci: 'g1f3', targetPositionId: afterNf3 }]
+      },
+      [afterNf3]: {
+        id: afterNf3,
+        fen: 'rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2',
+        moves: [{ san: 'd6', uci: 'd7d6', targetPositionId: afterD6 }]
+      },
+      [afterD6]: {
+        id: afterD6,
+        fen: 'rnbqkbnr/ppp2ppp/3p4/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 0 3',
+        moves: [{ san: 'c3', uci: 'c2c3', targetPositionId: afterC3 }]
+      },
+      [afterC3]: {
+        id: afterC3,
+        fen: 'rnbqkbnr/ppp2ppp/3p4/4p3/4P3/2P2N2/PP1P1PPP/RNBQKB1R b KQkq - 0 3',
+        moves: [{ san: 'Nf6', uci: 'g8f6', targetPositionId: afterNf6 }]
+      },
+      [afterNf6]: {
+        id: afterNf6,
+        fen: 'rnbqkb1r/ppp2ppp/3p1n2/4p3/4P3/2P2N2/PP1P1PPP/RNBQKB1R w KQkq - 1 4',
+        moves: [{ san: 'Be2', uci: 'f1e2', targetPositionId: afterBe2 }]
+      },
+      [afterBe2]: {
+        id: afterBe2,
+        fen: 'rnbqkb1r/ppp2ppp/3p1n2/4p3/4P3/2P2N2/PP1PBPPP/RNBQK2R b KQkq - 2 4',
+        moves: []
+      }
+    }
+    state.positions[INITIAL_POSITION_ID].moves.push({
+      san: 'd4',
+      uci: 'd2d4',
+      targetPositionId: afterNf6
+    })
+    const destinationTag = { ...testTag, id: 'tag-2', name: 'Endgames' }
+    renderWithProvider(<MoveExplorer />, {
+      ...state,
+      positions,
+      tags: [testTag, destinationTag],
+      positionTags: { [afterNf6]: [testTag.id] },
+      moveTags: { [afterNf6]: { 'f1e2': [testTag.id] } }
+    })
+
+    fireEvent.contextMenu(screen.getByRole('button', {
+      name: 'Move Nf6; position after Nf6, White to move'
+    }))
+    fireEvent.click(screen.getByRole('button', { name: 'Update subtree tags' }))
+    const updateDialog = screen.getByRole('dialog', { name: 'Update subtree tags' })
+    expect(within(updateDialog).getByRole('combobox', { name: 'Tag to update' }))
+      .toHaveValue(testTag.id)
+    expect(within(updateDialog).getByRole('combobox', { name: 'Replacement tag' }))
+      .toHaveValue(destinationTag.id)
+    fireEvent.click(within(updateDialog).getByRole('button', { name: 'Apply update' }))
+
+    await waitFor(() => {
+      const savedState = JSON.parse(localStorage.getItem('calicoChessGraphState') || '{}')
+      expect(savedState.positionTags[afterNf6]).toEqual([destinationTag.id])
+      expect(savedState.moveTags[afterNf6]['f1e2']).toEqual([destinationTag.id])
+    })
+  })
+
+  it('offers subtree tag actions for an untagged move leading to White to move', () => {
+    const destinationTag = { ...testTag, id: 'tag-2', name: 'Endgames' }
+    renderWithProvider(<MoveExplorer />, {
+      ...graphState(INITIAL_POSITION_ID),
+      tags: [testTag, destinationTag],
+      positionTags: { [afterE4E5]: [testTag.id] }
+    })
+
+    fireEvent.contextMenu(screen.getByRole('button', {
+      name: 'Move e5; position after e5, White to move'
+    }))
+    expect(screen.getAllByRole('button', { name: 'Update subtree tags' })).toHaveLength(1)
+    fireEvent.click(screen.getByRole('button', { name: 'Update subtree tags' }))
+    expect(screen.getByRole('combobox', { name: 'Tag to update' })).toHaveValue(testTag.id)
+    expect(screen.getByRole('combobox', { name: 'Replacement tag' })).toHaveValue(destinationTag.id)
+  })
+
+  it('deletes a tag through untagged moves including shared positions', async () => {
+    const state = graphState(INITIAL_POSITION_ID)
+    const exclusiveBranch = 'exclusive-branch'
+    state.positions[afterE4].moves.push({
+      san: 'Nf3',
+      uci: 'g1f3',
+      targetPositionId: exclusiveBranch
+    })
+    const positions = {
+      ...state.positions,
+      [exclusiveBranch]: {
+        id: exclusiveBranch,
+        fen: 'rnbqkbnr/pppppppp/8/8/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 1',
+        moves: [{ san: 'loop', uci: 'a7a6', targetPositionId: afterE4 }]
+      }
+    }
+    state.positions[INITIAL_POSITION_ID].moves.push({
+      san: 'd4',
+      uci: 'd2d4',
+      targetPositionId: afterE4E5
+    })
+    renderWithProvider(<MoveExplorer />, {
+      ...state,
+      positions,
+      tags: [testTag],
+      positionTags: {
+        [afterE4]: [testTag.id],
+        [afterE4E5]: [testTag.id],
+        [exclusiveBranch]: [testTag.id]
+      },
+      moveTags: {
+        [afterE4]: { 'e7e5': [testTag.id] },
+        [afterE4E5]: { 'g1f3': [testTag.id] },
+        [exclusiveBranch]: { 'a7a6': [testTag.id] }
+      }
+    })
+
+    fireEvent.contextMenu(screen.getByRole('button', {
+      name: 'Move e4; position after e4, Black to move'
+    }))
+    fireEvent.click(screen.getByRole('button', { name: 'Update subtree tags' }))
+    fireEvent.change(screen.getByRole('combobox', { name: 'Action' }), {
+      target: { value: 'delete' }
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Apply update' }))
+    const confirmation = screen.getByRole('alertdialog')
+    expect(confirmation).toHaveTextContent('including shared positions that may appear elsewhere.')
+    fireEvent.click(within(confirmation).getByRole('button', {
+      name: 'Delete tag from subtree'
+    }))
+
+    await waitFor(() => {
+      const savedState = JSON.parse(localStorage.getItem('calicoChessGraphState') || '{}')
+      expect(savedState.moveTags[INITIAL_POSITION_ID]?.['e2e4'] || []).toEqual([])
+      expect(savedState.positionTags[afterE4]).toEqual([])
+      expect(savedState.moveTags[afterE4]['e7e5']).toEqual([])
+      expect(savedState.positionTags[exclusiveBranch]).toEqual([])
+      expect(savedState.moveTags[exclusiveBranch]['a7a6']).toEqual([])
+      expect(savedState.positionTags[afterE4E5]).toEqual([])
+      expect(savedState.moveTags[afterE4E5]['g1f3']).toEqual([])
+    })
+  })
+
   it('opens the move-tag removal dialog from the move tree and removes only after confirmation', async () => {
     renderWithProvider(<MoveExplorer />, {
       ...graphState(INITIAL_POSITION_ID),

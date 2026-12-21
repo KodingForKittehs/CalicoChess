@@ -139,6 +139,51 @@ export function getPositionIdsToDelete(
   )
 }
 
+export function getMoveSubtreePositionIds(
+  positions: AppState['positions'],
+  sourcePositionId: string,
+  uci: string
+): Set<string> | null {
+  const selectedMove = positions[sourcePositionId]?.moves.find(move => move.uci === uci)
+  if (!selectedMove) return null
+
+  const subtreePositionIds = new Set<string>()
+  const subtreeStack = [selectedMove.targetPositionId]
+  while (subtreeStack.length > 0) {
+    const positionId = subtreeStack.pop()!
+    if (subtreePositionIds.has(positionId)) continue
+    const position = positions[positionId]
+    if (!position) continue
+    subtreePositionIds.add(positionId)
+    position.moves.forEach(move => subtreeStack.push(move.targetPositionId))
+  }
+
+  return subtreePositionIds
+}
+
+export function getMoveSubtreeTagIds(
+  state: Pick<AppState, 'positions' | 'positionTags' | 'moveTags'>,
+  sourcePositionId: string,
+  uci: string
+): string[] {
+  if (!state.positions[sourcePositionId]?.moves.some(move => move.uci === uci)) return []
+  const subtreePositionIds = getMoveSubtreePositionIds(
+    state.positions,
+    sourcePositionId,
+    uci
+  )
+  if (!subtreePositionIds) return []
+
+  const tagIds = new Set(state.moveTags[sourcePositionId]?.[uci] || [])
+  subtreePositionIds.forEach(positionId => {
+    state.positionTags[positionId]?.forEach(tagId => tagIds.add(tagId))
+    state.positions[positionId].moves.forEach(move => {
+      state.moveTags[positionId]?.[move.uci]?.forEach(tagId => tagIds.add(tagId))
+    })
+  })
+  return [...tagIds]
+}
+
 export function createInitialPosition(): PositionNode {
   return {
     id: INITIAL_POSITION_ID,

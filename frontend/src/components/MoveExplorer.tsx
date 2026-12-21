@@ -1,7 +1,12 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useAppState } from '../contexts/useAppState'
 import { useConfirmationDialog } from '../contexts/useConfirmationDialog'
-import { getPositionIdsToDelete, INITIAL_POSITION_ID, positionIdFromFen } from '../utils/appState'
+import {
+  getMoveSubtreeTagIds,
+  getPositionIdsToDelete,
+  INITIAL_POSITION_ID,
+  positionIdFromFen
+} from '../utils/appState'
 import type { PositionMove, PositionNode } from '../utils/appState'
 import {
   formatEvaluationScore,
@@ -30,6 +35,10 @@ const MoveExplorer: React.FC = () => {
     | null
   >(null)
   const [moveTagRemovalTarget, setMoveTagRemovalTarget] = useState<MoveTagRemovalTarget | null>(null)
+  const [isUpdatingMoveTagSubtree, setIsUpdatingMoveTagSubtree] = useState(false)
+  const [subtreeTagOperation, setSubtreeTagOperation] = useState<'replace' | 'delete'>('replace')
+  const [migrationSourceTagId, setMigrationSourceTagId] = useState('')
+  const [migrationDestinationTagId, setMigrationDestinationTagId] = useState('')
   const [isEditingComment, setIsEditingComment] = useState(false)
   const [draftPositionComment, setDraftPositionComment] = useState('')
   const [isEditingEvaluation, setIsEditingEvaluation] = useState(false)
@@ -49,6 +58,8 @@ const MoveExplorer: React.FC = () => {
     deletePosition,
     togglePositionTag,
     toggleMoveTag,
+    migrateMoveTagSubtree,
+    deleteMoveTagSubtree: deleteMoveTagSubtreeFromState,
     reorderMoves,
     updatePositionComment,
     updatePositionEvaluation,
@@ -98,6 +109,16 @@ const MoveExplorer: React.FC = () => {
     : tagEditorTarget?.kind === 'move'
       ? state.moveTags[tagEditorTarget.sourcePositionId]?.[tagEditorTarget.uci] || []
       : []
+  const subtreeTagIds = useMemo(() => {
+    if (tagEditorTarget?.kind !== 'move') return []
+    return getMoveSubtreeTagIds(
+      state,
+      tagEditorTarget.sourcePositionId,
+      tagEditorTarget.uci
+    )
+  }, [state, tagEditorTarget])
+  const migrationSourceTags = state.tags.filter(tag => subtreeTagIds.includes(tag.id))
+  const migrationDestinationTags = state.tags.filter(tag => tag.id !== migrationSourceTagId)
   const savedMoveComment = tagEditorTarget?.kind === 'move'
     ? state.positions[tagEditorTarget.sourcePositionId]?.moves
       .find(move => move.uci === tagEditorTarget.uci)?.comment || ''
@@ -272,7 +293,50 @@ const MoveExplorer: React.FC = () => {
     }
   }
 
+  const openMoveTagSubtreeUpdate = () => {
+    if (tagEditorTarget?.kind !== 'move') return
+    const sourceTagId = migrationSourceTags[0]?.id || ''
+    const destinationTagId = state.tags.find(tag => tag.id !== sourceTagId)?.id || ''
+    setMigrationSourceTagId(sourceTagId)
+    setMigrationDestinationTagId(destinationTagId)
+    setSubtreeTagOperation('replace')
+    setIsUpdatingMoveTagSubtree(true)
+  }
+
+  const applyMoveTagSubtreeUpdate = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    if (tagEditorTarget?.kind !== 'move') return
+    const tag = state.tags.find(item => item.id === migrationSourceTagId)
+    if (!tag) return
+
+    if (subtreeTagOperation === 'delete') {
+      const confirmed = await confirm({
+        title: 'Delete tag from subtree?',
+        message: `Remove “${tag.name}” from this move and all reachable positions and moves, including shared positions that may appear elsewhere.`,
+        confirmLabel: 'Delete tag from subtree',
+        destructive: true
+      })
+      if (!confirmed) return
+      deleteMoveTagSubtreeFromState(
+        tagEditorTarget.sourcePositionId,
+        tagEditorTarget.uci,
+        migrationSourceTagId
+      )
+    } else {
+      migrateMoveTagSubtree(
+        tagEditorTarget.sourcePositionId,
+        tagEditorTarget.uci,
+        migrationSourceTagId,
+        migrationDestinationTagId
+      )
+    }
+
+    setTagEditorTarget(null)
+    setIsUpdatingMoveTagSubtree(false)
+  }
+
   const openTagEditor = () => {
+    setIsUpdatingMoveTagSubtree(false)
     setTagEditorTarget({ kind: 'position', positionId: currentPositionId })
   }
 
@@ -281,6 +345,7 @@ const MoveExplorer: React.FC = () => {
     move: PositionMove
   ) => {
     setDraftMoveComment(move.comment || '')
+    setIsUpdatingMoveTagSubtree(false)
     setTagEditorTarget({
       kind: 'move',
       sourcePositionId,
@@ -1091,7 +1156,7 @@ const MoveExplorer: React.FC = () => {
         </div>
       </div>
 
-      {tagEditorTarget && (
+      {tagEditorTarget && !isUpdatingMoveTagSubtree && (
         <div className="position-tag-editor-overlay">
           <section
             className="position-tag-editor"
@@ -1122,6 +1187,15 @@ const MoveExplorer: React.FC = () => {
               <p>
                 Select any tags to assign to this {tagEditorTarget.kind === 'position' ? 'position' : 'move'}.
               </p>
+              {tagEditorTarget.kind === 'move' && (
+                <div className="move-tag-migration">
+                  <div className="move-tag-subtree-actions">
+                    <button type="button" onClick={openMoveTagSubtreeUpdate}>
+                      Update subtree tags
+                    </button>
+                  </div>
+                </div>
+              )}
               {state.tags.length ? (
                 <div className="position-tag-options">
                   {state.tags.map(tag => {
@@ -1147,25 +1221,27 @@ const MoveExplorer: React.FC = () => {
                 <p>No tags yet. Create one in the Tag Manager.</p>
               )}
               {tagEditorTarget.kind === 'move' && (
-                <form className="position-comment-editor" onSubmit={saveMoveComment}>
-                  <label htmlFor="move-comment-input">Comment for move {tagEditorTarget.san}</label>
-                  <textarea
-                    id="move-comment-input"
-                    rows={3}
-                    value={draftMoveComment}
-                    onChange={event => setDraftMoveComment(event.target.value)}
-                    placeholder="Add a comment about this move"
-                  />
-                  <div className="position-comment-actions">
-                    <button
-                      type="submit"
-                      disabled={!isMoveCommentChanged}
-                      style={{ backgroundColor: isMoveCommentChanged ? currentTheme.accent : '#999999' }}
-                    >
-                      Save comment
-                    </button>
-                  </div>
-                </form>
+                <>
+                  <form className="position-comment-editor" onSubmit={saveMoveComment}>
+                    <label htmlFor="move-comment-input">Comment for move {tagEditorTarget.san}</label>
+                    <textarea
+                      id="move-comment-input"
+                      rows={3}
+                      value={draftMoveComment}
+                      onChange={event => setDraftMoveComment(event.target.value)}
+                      placeholder="Add a comment about this move"
+                    />
+                    <div className="position-comment-actions">
+                      <button
+                        type="submit"
+                        disabled={!isMoveCommentChanged}
+                        style={{ backgroundColor: isMoveCommentChanged ? currentTheme.accent : '#999999' }}
+                      >
+                        Save comment
+                      </button>
+                    </div>
+                  </form>
+                </>
               )}
               <div className="position-tag-editor-actions">
                 <button type="button" onClick={() => setTagEditorTarget(null)}>Done</button>
@@ -1180,6 +1256,106 @@ const MoveExplorer: React.FC = () => {
                     </button>
                   )}
               </div>
+            </div>
+          </section>
+        </div>
+      )}
+
+      {tagEditorTarget?.kind === 'move' && isUpdatingMoveTagSubtree && (
+        <div className="position-tag-editor-overlay">
+          <section
+            className="position-tag-editor subtree-tag-update-dialog"
+            style={{ backgroundColor: currentTheme.cardBackground, color: currentTheme.foreground }}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="subtree-tag-update-title"
+          >
+            <header
+              className="position-tag-editor-header"
+              style={{
+                backgroundColor: currentTheme.headerBackground,
+                color: currentTheme.headerForeground
+              }}
+            >
+              <h2 id="subtree-tag-update-title">Update subtree tags</h2>
+              <button
+                type="button"
+                onClick={() => setIsUpdatingMoveTagSubtree(false)}
+                aria-label="Close subtree tag update dialog"
+              >
+                ×
+              </button>
+            </header>
+            <div className="position-tag-editor-content">
+              <p>
+                Update tags from move {tagEditorTarget.san} through positions and moves
+                reachable from it. Shared positions are updated everywhere they occur.
+              </p>
+              <form className="move-tag-subtree-form" onSubmit={applyMoveTagSubtreeUpdate}>
+                {migrationSourceTags.length > 0 ? (
+                  <>
+                    <label htmlFor="migration-source-tag">Tag to update</label>
+                    <select
+                      id="migration-source-tag"
+                      value={migrationSourceTagId}
+                      onChange={event => {
+                        setMigrationSourceTagId(event.target.value)
+                        if (event.target.value === migrationDestinationTagId) {
+                          setMigrationDestinationTagId(
+                            state.tags.find(tag => tag.id !== event.target.value)?.id || ''
+                          )
+                        }
+                      }}
+                    >
+                      {migrationSourceTags.map(tag => (
+                        <option key={tag.id} value={tag.id}>{tag.name}</option>
+                      ))}
+                    </select>
+                    <label htmlFor="subtree-tag-operation">Action</label>
+                    <select
+                      id="subtree-tag-operation"
+                      value={subtreeTagOperation}
+                      onChange={event => setSubtreeTagOperation(
+                        event.target.value === 'delete' ? 'delete' : 'replace'
+                      )}
+                    >
+                      <option value="replace">Replace with another tag</option>
+                      <option value="delete">Delete selected tag</option>
+                    </select>
+                    {subtreeTagOperation === 'replace' && (
+                      migrationDestinationTags.length > 0 ? (
+                        <>
+                          <label htmlFor="migration-destination-tag">Replacement tag</label>
+                          <select
+                            id="migration-destination-tag"
+                            value={migrationDestinationTagId}
+                            onChange={event => setMigrationDestinationTagId(event.target.value)}
+                          >
+                            {migrationDestinationTags.map(tag => (
+                              <option key={tag.id} value={tag.id}>{tag.name}</option>
+                            ))}
+                          </select>
+                        </>
+                      ) : <p>Create another tag before replacing.</p>
+                    )}
+                  </>
+                ) : (
+                  <p>No tags are assigned in this move's reachable subtree.</p>
+                )}
+                <div className="position-tag-editor-actions">
+                  <button
+                    type="submit"
+                    disabled={!migrationSourceTagId ||
+                      (subtreeTagOperation === 'replace' &&
+                        (!migrationDestinationTagId || migrationDestinationTags.length === 0))}
+                  >
+                    Apply update
+                  </button>
+                  <button type="button" onClick={() => setIsUpdatingMoveTagSubtree(false)}>
+                    Cancel
+                  </button>
+                </div>
+              </form>
             </div>
           </section>
         </div>

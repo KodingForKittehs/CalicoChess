@@ -17,6 +17,8 @@ import {
   THEMES,
   INITIAL_POSITION_ID,
   POSITION_HISTORY_LIMIT,
+  getMoveSubtreePositionIds,
+  getMoveSubtreeTagIds,
   getPositionIdsToDelete,
   positionIdFromFen,
 } from '../utils/appState'
@@ -400,6 +402,103 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     })
   }
 
+  const migrateMoveTagSubtree = (
+    sourcePositionId: string,
+    uci: string,
+    fromTagId: string,
+    toTagId: string
+  ) => {
+    setState(prev => {
+      const subtreePositionIds = getMoveSubtreePositionIds(
+        prev.positions,
+        sourcePositionId,
+        uci
+      )
+      if (
+        !subtreePositionIds ||
+        fromTagId === toTagId ||
+        !prev.tags.some(tag => tag.id === fromTagId) ||
+        !prev.tags.some(tag => tag.id === toTagId) ||
+        !getMoveSubtreeTagIds(prev, sourcePositionId, uci).includes(fromTagId)
+      ) return prev
+
+      const replaceTag = (tagIds: string[]) => {
+        const withoutSource = tagIds.filter(tagId => tagId !== fromTagId)
+        return withoutSource.includes(toTagId) ? withoutSource : [...withoutSource, toTagId]
+      }
+      const positionTags = { ...prev.positionTags }
+      subtreePositionIds.forEach(positionId => {
+        const tagIds = positionTags[positionId] || []
+        if (tagIds.includes(fromTagId)) {
+          positionTags[positionId] = replaceTag(tagIds)
+        }
+      })
+
+      const moveTags = { ...prev.moveTags }
+      const affectedEdges = [
+        { positionId: sourcePositionId, uci },
+        ...[...subtreePositionIds].flatMap(positionId =>
+          prev.positions[positionId].moves.map(move => ({ positionId, uci: move.uci }))
+        )
+      ]
+      affectedEdges.forEach(({ positionId, uci: moveUci }) => {
+        const tagIds = moveTags[positionId]?.[moveUci] || []
+        if (!tagIds.includes(fromTagId)) return
+        moveTags[positionId] = {
+          ...moveTags[positionId],
+          [moveUci]: replaceTag(tagIds)
+        }
+      })
+
+      return { ...prev, positionTags, moveTags }
+    })
+  }
+
+  const deleteMoveTagSubtree = (
+    sourcePositionId: string,
+    uci: string,
+    tagId: string
+  ) => {
+    setState(prev => {
+      const subtreePositionIds = getMoveSubtreePositionIds(
+        prev.positions,
+        sourcePositionId,
+        uci
+      )
+      if (
+        !subtreePositionIds ||
+        !prev.tags.some(tag => tag.id === tagId) ||
+        !getMoveSubtreeTagIds(prev, sourcePositionId, uci).includes(tagId)
+      ) return prev
+
+      const positionTags = { ...prev.positionTags }
+      subtreePositionIds.forEach(positionId => {
+        const tagIds = positionTags[positionId] || []
+        if (tagIds.includes(tagId)) {
+          positionTags[positionId] = tagIds.filter(id => id !== tagId)
+        }
+      })
+
+      const moveTags = { ...prev.moveTags }
+      const affectedEdges = [
+        { positionId: sourcePositionId, uci },
+        ...[...subtreePositionIds].flatMap(positionId =>
+          prev.positions[positionId].moves.map(move => ({ positionId, uci: move.uci }))
+        )
+      ]
+      affectedEdges.forEach(({ positionId, uci: moveUci }) => {
+        const tagIds = moveTags[positionId]?.[moveUci] || []
+        if (!tagIds.includes(tagId)) return
+        moveTags[positionId] = {
+          ...moveTags[positionId],
+          [moveUci]: tagIds.filter(id => id !== tagId)
+        }
+      })
+
+      return { ...prev, positionTags, moveTags }
+    })
+  }
+
   const reorderMoves = (sourcePositionId: string, orderedMoveUcis: string[]) => {
     setState(prev => {
       const sourcePosition = prev.positions[sourcePositionId]
@@ -653,6 +752,8 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
         deletePosition,
         togglePositionTag,
         toggleMoveTag,
+        migrateMoveTagSubtree,
+        deleteMoveTagSubtree,
         reorderMoves,
         updatePositionComment,
         updatePositionEvaluation,

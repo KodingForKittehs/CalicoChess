@@ -334,7 +334,10 @@
 }
 
 .position-tag-editor {
+  display: flex;
+  flex-direction: column;
   width: min(440px, 100%);
+  max-height: calc(100vh - 2rem);
   overflow: hidden;
   border-radius: 8px;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
@@ -342,6 +345,7 @@
 
 .position-tag-editor-header {
   display: flex;
+  flex-shrink: 0;
   justify-content: space-between;
   align-items: center;
   padding: 0.75rem 1rem;
@@ -363,6 +367,7 @@
 
 .position-tag-editor-content {
   padding: 1rem;
+  overflow-y: auto;
 }
 
 .position-tag-options {
@@ -412,6 +417,44 @@
 .position-tag-editor-actions .delete-position-button {
   margin-top: 0;
   background: #f44336;
+}
+
+.move-tag-migration {
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid rgba(0, 0, 0, 0.15);
+}
+
+.move-tag-subtree-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.move-tag-subtree-actions button {
+  padding: 0.5rem 0.75rem;
+  border: 0;
+  border-radius: 5px;
+  background: #4b6cb7;
+  color: #ffffff;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.move-tag-subtree-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.move-tag-migration p,
+.move-tag-subtree-form p {
+  margin: 0 0 0.25rem;
+}
+
+.move-tag-subtree-form select {
+  padding: 0.5rem;
+  font: inherit;
 }
 
 .moves-display {

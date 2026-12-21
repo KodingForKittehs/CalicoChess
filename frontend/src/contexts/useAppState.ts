@@ -23,6 +23,13 @@ export interface AppStateContextType {
   deletePosition: (id: string) => void
   togglePositionTag: (positionId: string, tagId: string) => void
   toggleMoveTag: (sourcePositionId: string, uci: string, tagId: string) => void
+  migrateMoveTagSubtree: (
+    sourcePositionId: string,
+    uci: string,
+    fromTagId: string,
+    toTagId: string
+  ) => void
+  deleteMoveTagSubtree: (sourcePositionId: string, uci: string, tagId: string) => void
   reorderMoves: (sourcePositionId: string, orderedMoveUcis: string[]) => void
   updatePositionComment: (positionId: string, comment: string) => void
   updatePositionEvaluation: (positionId: string, evaluation: number | null) => void
