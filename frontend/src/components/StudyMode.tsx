@@ -38,6 +38,7 @@ function StudyMode({ isOpen, isActive, onStart, onEnd, onClose }: StudyModeProps
     succeeded: boolean
     expectedMoves: string[]
     wrongMoveComment?: string
+    expectedMoveComments: { uci: string; san: string; comment: string }[]
   } | null>(null)
   const studyTags = state.tags.filter(tag => tag.usedForStudies !== false)
   const studyPositionIds = useMemo(
@@ -69,7 +70,12 @@ function StudyMode({ isOpen, isActive, onStart, onEnd, onClose }: StudyModeProps
     const wrongMoveComment = succeeded
       ? undefined
       : state.positions[currentPositionId]?.moves.find(move => move.uci === uci)?.comment
-    setResult({ succeeded, expectedMoves, wrongMoveComment })
+    const expectedMoveComments = succeeded
+      ? []
+      : expectedStudyMoves.flatMap(move =>
+        move.comment ? [{ uci: move.uci, san: move.san, comment: move.comment }] : []
+      )
+    setResult({ succeeded, expectedMoves, wrongMoveComment, expectedMoveComments })
   }
 
   const showNextPosition = useCallback(() => {
@@ -194,6 +200,9 @@ function StudyMode({ isOpen, isActive, onStart, onEnd, onClose }: StudyModeProps
                       ? 'Correct!'
                       : `Not in your repertoire. Recorded moves: ${result.expectedMoves.join(', ')}`}
                     {result.wrongMoveComment && <p>{result.wrongMoveComment}</p>}
+                    {result.expectedMoveComments.map(move => (
+                      <p key={move.uci}><strong>{move.san}:</strong> {move.comment}</p>
+                    ))}
                   </div>
                 )}
                 {result && (

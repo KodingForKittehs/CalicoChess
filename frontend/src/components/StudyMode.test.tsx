@@ -406,7 +406,7 @@ describe('StudyMode', () => {
       [positionId]: {
         ...position,
         moves: [
-          ...position.moves,
+          { ...position.moves[0], comment: 'This is the repertoire move.' },
           {
             san: 'd4',
             uci: 'd2d4',
@@ -435,6 +435,7 @@ describe('StudyMode', () => {
     fireEvent.click(screen.getByText('Submit alternate recorded move'))
     expect(screen.getByRole('status')).toHaveTextContent('Not in your repertoire. Recorded moves: e4')
     expect(screen.getByRole('status')).toHaveTextContent('This move gives up the center.')
+    expect(screen.getByRole('status')).toHaveTextContent('e4: This is the repertoire move.')
     expect(playIncorrectMoveSound).toHaveBeenCalledTimes(2)
   })
 })
