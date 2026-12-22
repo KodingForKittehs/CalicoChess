@@ -3,6 +3,7 @@ import { screen, fireEvent, within } from '@testing-library/react'
 import { renderWithProvider } from './test/testUtils'
 import App from './App'
 import { DEFAULT_STATE, INITIAL_POSITION_ID } from './utils/appState'
+import versionFile from './version.json'
 
 describe('App', () => {
   it('renders without crashing', () => {
@@ -20,7 +21,7 @@ describe('App', () => {
     expect(projectLink).toHaveStyle({ color: '#ffffff' })
     expect(projectLink).not.toHaveTextContent('Version')
     expect(projectLink.parentElement).toHaveTextContent(
-      'Calico Chess - Version 0.0.0-local'
+      `Calico Chess - Version ${versionFile.version}`
     )
   })
 
