@@ -4,7 +4,7 @@
     "lightSquareColor": "#f0d9b5",
     "darkSquareColor": "#b58863",
     "boardSize": 480,
-    "theme": "calico",
+    "theme": "orangeTabby",
     "boardOrientation": "white",
     "moveExplorerWidth": 320,
     "moveExplorerHeight": 570,
@@ -801,5 +801,5 @@
     "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR|w|KQkq|-"
   ],
   "positionHistoryIndex": 0,
-  "lastModified": "2026-12-22T22:29:16.213Z"
+  "lastModified": "2026-12-22T22:51:48.093Z"
 }
