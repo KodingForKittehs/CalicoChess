@@ -17,7 +17,7 @@ See [`docs/README.md`](./docs/README.md) for the current data-model spec and arc
 
 ## See it in action
 
-![Calico Chess showing a populated opening move tree](./docs/demo/calico-chess-demo.png)
+![Calico Chess showing a populated opening move tree](./docs/demo/calico-chess-demo-orange-tabby.png)
 
 The screenshot uses the included sample opening database. To load it in the app,
 open **Settings → Import Settings** and select
