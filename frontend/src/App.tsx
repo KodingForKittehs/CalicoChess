@@ -107,8 +107,21 @@ function App() {
           onEnd={() => setIsStudying(false)}
           onClose={() => setIsStudySetupOpen(false)}
         />
-        <div style={{textAlign: 'center', marginTop: '12px', fontSize: '0.8rem', opacity: 0.8}}>
-          Version {versionFile.version}
+        <div style={{
+          textAlign: 'center',
+          marginTop: '12px',
+          fontSize: '0.8rem',
+          color: currentTheme.headerForeground
+        }}>
+          <a
+            href="https://github.com/KodingForKittehs/CalicoChess"
+            target="_blank"
+            rel="noopener noreferrer"
+            style={{ color: currentTheme.headerForeground }}
+          >
+            Calico Chess
+          </a>
+          {' - Version '}{versionFile.version}
         </div>
         <section className="visually-hidden" aria-labelledby="seo-intro-title">
           <h1 id="seo-intro-title">Study and organize chess positions</h1>

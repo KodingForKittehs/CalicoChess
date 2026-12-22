@@ -10,6 +10,20 @@ describe('App', () => {
     expect(screen.getByText('Study')).toBeInTheDocument()
   })
 
+  it('links the project name and displays the version separately', () => {
+    renderWithProvider(<App />, { preferences: { theme: 'blue' } })
+    const projectLink = screen.getByRole('link', { name: 'Calico Chess' })
+    expect(projectLink).toHaveAttribute(
+      'href',
+      'https://github.com/KodingForKittehs/CalicoChess'
+    )
+    expect(projectLink).toHaveStyle({ color: '#ffffff' })
+    expect(projectLink).not.toHaveTextContent('Version')
+    expect(projectLink.parentElement).toHaveTextContent(
+      'Calico Chess - Version 0.0.0-local'
+    )
+  })
+
   it('renders a visually hidden descriptive introduction', () => {
     const { container } = renderWithProvider(<App />)
     expect(container.querySelector('.visually-hidden')).toBeInTheDocument()
