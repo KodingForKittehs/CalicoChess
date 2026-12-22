@@ -590,8 +590,57 @@
       "moves": []
     }
   },
-  "tags": [],
-  "positionTags": {},
+  "tags": [
+    {
+      "id": "demo-italian-game",
+      "name": "Italian Game",
+      "createdAt": "2026-12-22T22:40:02.490Z",
+      "updatedAt": "2026-12-22T22:40:02.490Z",
+      "usedForStudies": false,
+      "showInMoveTree": true
+    },
+    {
+      "id": "demo-sicilian",
+      "name": "Sicilian",
+      "createdAt": "2026-12-22T22:40:02.490Z",
+      "updatedAt": "2026-12-22T22:40:02.490Z",
+      "usedForStudies": false,
+      "showInMoveTree": true
+    },
+    {
+      "id": "demo-train",
+      "name": "Train",
+      "createdAt": "2026-12-22T22:40:02.490Z",
+      "updatedAt": "2026-12-22T22:40:02.490Z",
+      "usedForStudies": true,
+      "showInMoveTree": true
+    },
+    {
+      "id": "demo-sicilian-a6",
+      "name": "a6 Sicilian",
+      "createdAt": "2026-12-22T22:43:55.021Z",
+      "updatedAt": "2026-12-22T22:43:55.021Z",
+      "usedForStudies": false,
+      "showInMoveTree": true
+    }
+  ],
+  "positionTags": {
+    "r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R|b|KQkq|-": [
+      "demo-italian-game"
+    ],
+    "rnbqkbnr/pp1ppppp/8/2p5/4P3/8/PPPP1PPP/RNBQKBNR|w|KQkq|-": [
+      "demo-sicilian"
+    ],
+    "rnbqkb1r/1p2pppp/p2p1n2/8/3NP3/2N5/PPP2PPP/R1BQKB1R|w|KQkq|-": [
+      "demo-sicilian-a6"
+    ],
+    "r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/2PP1N2/PP3PPP/RNBQK2R|b|KQkq|-": [
+      "demo-train"
+    ],
+    "rnbqkb1r/ppp2ppp/4pn2/3p2B1/2PP4/2N5/PP2PPPP/R2QKBNR|b|KQkq|-": [
+      "demo-train"
+    ]
+  },
   "moveTags": {
     "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR|w|KQkq|-": {
       "e2e4": [],

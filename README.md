@@ -23,8 +23,11 @@ The screenshot uses the included sample opening database. To load it in the app,
 open **Settings → Import Settings** and select
 [`calico-chess-demo.json`](./docs/demo/calico-chess-demo.json). The individual
 PGN files used to build the sample are also available in [`docs/demo`](./docs/demo).
-The prepared state keeps their moves but removes the tags automatically created
-by PGN import.
+The prepared state keeps their moves, removes the tags automatically created by
+PGN import, and adds four curated tags—**Italian Game**, **Sicilian**,
+**a6 Sicilian**, and **Train**—to selected positions. This is demo content, not
+a built-in repertoire; import your own opening PGNs through **Settings → Import
+PGN** to add your repertoire.
 
 ## Development
 
