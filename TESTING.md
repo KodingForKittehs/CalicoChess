@@ -7,6 +7,9 @@ Calico Chess is a browser-based React application. The frontend is tested with V
 ```bash
 cd frontend
 
+# Audit dependencies
+npm audit
+
 # Run unit tests with coverage thresholds
 npm run test:coverage -- --run
 
@@ -22,6 +25,8 @@ npm test
 # Run tests with the Vitest UI
 npm run test:ui
 ```
+
+Running `npm install` or `npm ci` in `frontend` installs a pre-commit hook that runs `npm audit` and blocks commits when the audit fails. If a custom `core.hooksPath` is already configured, hook setup leaves it unchanged.
 
 The GitHub Actions `CI` workflow runs unit tests, the frontend build, and Playwright E2E tests for pull requests to `main`. To block merges until they pass, configure a repository ruleset for `main` that requires pull requests and the `Unit tests and build` and `Playwright E2E` status checks.
 

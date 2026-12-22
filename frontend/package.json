@@ -7,6 +7,7 @@
     "node": "24"
   },
   "scripts": {
+    "prepare": "sh ../scripts/install-git-hooks.sh",
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
