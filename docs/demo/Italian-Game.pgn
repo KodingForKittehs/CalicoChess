@@ -1,0 +1,12 @@
+[Event "Calico Chess sample"]
+[Site "Calico Chess"]
+[Date "2026.12.22"]
+[Round "1"]
+[White "Sample line"]
+[Black "Sample line"]
+[Result "*"]
+[Opening "Italian Game"]
+
+1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5
+(3... Nf6 4. d3 d6)
+4. c3 Nf6 5. d3 d6 6. O-O O-O 7. Re1 a6 8. Bb3 Ba7 *

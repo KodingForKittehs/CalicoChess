@@ -260,7 +260,7 @@ export const DEFAULT_STATE: AppState = {
     theme: 'calico',
     boardOrientation: 'white',
     moveExplorerWidth: 320,
-    moveExplorerHeight: 400,
+    moveExplorerHeight: 570,
     swapBoardExplorer: false,
     lockWindowResizing: false,
     autoSelectFirstMove: false,

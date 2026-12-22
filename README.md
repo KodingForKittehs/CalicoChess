@@ -15,6 +15,17 @@ Keeps the positions you like to play close by for easy study and review
 
 See [`docs/README.md`](./docs/README.md) for the current data-model spec and architecture decision records.
 
+## See it in action
+
+![Calico Chess showing a populated opening move tree](./docs/demo/calico-chess-demo.png)
+
+The screenshot uses the included sample opening database. To load it in the app,
+open **Settings → Import Settings** and select
+[`calico-chess-demo.json`](./docs/demo/calico-chess-demo.json). The individual
+PGN files used to build the sample are also available in [`docs/demo`](./docs/demo).
+The prepared state keeps their moves but removes the tags automatically created
+by PGN import.
+
 ## Development
 
 Run the browser application locally:
